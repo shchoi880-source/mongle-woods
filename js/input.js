@@ -29,10 +29,10 @@
     kb(typeof matchMedia !== 'undefined' && matchMedia('(any-pointer: fine)').matches && !matchMedia('(pointer: coarse)').matches);
     addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') kb(true); else kb(false); }, true);
     addEventListener('keydown', () => kb(true), true);
-    addEventListener('pointerdown', (e) => { I.lastTouch = e.pointerType === 'touch' || e.pointerType === 'pen'; if (I.lastTouch) I.lastKey = false; }, true);
+    addEventListener('pointerdown', (e) => { I.lastInputAt = Date.now(); I.lastTouch = e.pointerType === 'touch' || e.pointerType === 'pen'; if (I.lastTouch) I.lastKey = false; }, true);
     addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-      I.lastTouch = false; I.lastKey = true;
+      I.lastTouch = false; I.lastKey = true; I.lastInputAt = Date.now();
       if (!e.repeat) {
         // Enter는 친구 채팅 전용. 일반 행동은 화면 표시와 동일하게 Space 하나만 쓴다.
         if ((e.code === 'Enter' || e.code === 'NumpadEnter') && G.net && G.net.active) { I.emit('chat'); e.preventDefault(); }

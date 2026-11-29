@@ -67,7 +67,7 @@
     UI.hud(false);
     G.on('wallet:change', (p) => { UI.refreshHud(); if (p.delta) bump(hud.money); });
     G.on('time:minute', () => UI.refreshHud());
-    G.on('save:fail', () => UI.toast('저장 공간이 부족해요. 설정에서 내보내기를 해 주세요.', { icon: '⚠️' }));
+    G.on('save:fail', () => UI.toast('이 기기 저장 공간이 부족해요. 계정에 연결해 두면 서버에 안전하게 저장돼요.', { icon: '⚠️' }));
     G.on('save:future', () => UI.toast('더 새로운 버전의 세이브예요. 새로고침해 주세요. (읽기 전용)', { icon: '⚠️' }));
     G.on('cloud:state', () => {
       const pane = UI.open && UI.open.body.querySelector('.pane[data-settings="1"]');
@@ -436,7 +436,7 @@
     for (const [id, nm] of TABS) { const b = $('button', 'tab', nm); b.dataset.t = id; b.onclick = () => { G.audio.sfx('tap'); show(id); }; tabs.append(b); }
     const sto = tab === 'storage'; if (sto) tab = 'bag';
     body.append(tabs, pane); show(tab); if (sto) storagePane(pane);
-    if (Date.now() - (G.settings.get('lastExport') || 0) > 7 * 864e5 && G.time.st.playDays > 1) tabs.querySelector('[data-t=set]').classList.add('badge');
+    // (예전: 7일마다 내보내기 알림 배지 — 서버 자동 저장이라 뺌)
   }, { wide: true, cls: 'nb' });
 
   // ---------- 꾸미기 (오너 요청: 이름·모습 언제든, 스타일 다양하게) ----------
@@ -908,20 +908,19 @@
     const vb = $('input'); vb.type = 'checkbox'; vb.checked = !!G.settings.get('vibrate'); vb.onchange = () => G.settings.set('vibrate', vb.checked);
     pane.append(row('진동', vb));
 
+    // 저장은 자동 (오너: 이게 있어야 돼? → 안내 한 줄만, 백업·초기화는 「고급」 안에 접어 둔다)
     const box = $('div', 'savebox');
-    const kb = (G.save.size() / 1024).toFixed(1);
-    const where = G.cloud.view().configured ? '이 기기에 항상 보관되고, 계정 연결 후 서버에도 동기화돼요.' : '이 기기에만 저장돼요. 가끔 내보내기로 백업해 주세요.';
-    box.append($('div', 'muted small', `세이브 크기 ${kb}KB · ${where}`));
-    const b1 = $('button', 'btn', '💾 지금 저장'); b1.onclick = () => { const r = G.save.now('manual'); UI.toast(r.ok ? '저장했어요!' : '저장하지 못했어요.', { icon: r.ok ? '💾' : '⚠️' }); };
-    const b2 = $('button', 'btn', '📤 내보내기'); b2.onclick = () => exportSave();
-    const b3 = $('button', 'btn', '📥 가져오기'); b3.onclick = () => importSave();
-    const b4 = $('button', 'btn ghost danger', '처음부터 하기'); b4.onclick = async () => {
-      if (!(await UI.confirm('지금 마을을 지우고 처음부터 시작할까요?', '지울래요', '아니요'))) return;
-      if (!(await UI.confirm('정말요? 되돌릴 수 없어요. (내보내기를 먼저 하면 안전해요)', '정말 지울래요', '그만둘래요'))) return;
+    box.append($('div', 'muted small', G.cloud.view().configured ? '☁️ 자동으로 저장되고, 계정에 연결하면 서버에도 저절로 올라가요.' : '💾 자동으로 저장돼요.'));
+    const adv = $('details', 'advsave'); adv.append($('summary', null, '🛠 고급'));
+    const b4 = $('button', 'btn small ghost danger', '🗑 캐릭터 삭제하기'); b4.onclick = async () => {
+      const online = G.cloud.view().user;
+      if (!(await UI.confirm(`「${G.player.name}」 캐릭터와 「${G.player.town}」 마을을 지우고 새 캐릭터를 만들까요?${online ? ' 계정(서버)에 저장된 마을도 함께 지워져요.' : ''}`, '지울래요', '아니요'))) return;
+      if (!(await UI.confirm('정말요? 지운 캐릭터는 되돌릴 수 없어요.', '정말 지울래요', '그만둘래요'))) return;
+      try { await G.cloud.deleteVillage(); } catch (e) { UI.toast('서버 마을을 지우지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.', { icon: '⚠️' }); return; }
       G.save.wipe(); location.reload();
     };
-    const r1 = $('div', 'row wrap'); r1.append(b1, b2, b3, b4);
-    box.append(r1);
+    const r1 = $('div', 'row wrap'); r1.append(b4); adv.append(r1);
+    box.append(adv);
     pane.append(box);
     pane.append(cloudBox());
     if (G.cloud.isAdmin && G.cloud.isAdmin()) {

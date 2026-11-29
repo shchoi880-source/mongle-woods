@@ -9,9 +9,10 @@
   const REQUIRED_CONFIG = ['apiKey', 'authDomain', 'databaseURL', 'projectId', 'appId'];
   const WAIT = new Set(['loading', 'checking', 'registering', 'signing-in', 'linking-google', 'redirecting', 'syncing', 'reloading']);
   let api = null, auth = null, db = null, userRef = null;
-  let initialized = false, applyingRemote = false, uploadTimer = 0, authRun = 0;
+  let initialized = false, applyingRemote = false, uploadTimer = 0, authRun = 0, deleting = false;
   let pendingCharacterName = '';
   let sessionRef = null, sessionOff = null;
+  const NOTE_KEY = 'mg.cloud.note';
   const st = { phase: 'unconfigured', configured: false, user: null, conflict: null, error: '', lastSyncAt: 0 };
 
   function readJSON(key) { try { return JSON.parse(G.store.getItem(key) || 'null'); } catch (e) { return null; } }
@@ -93,7 +94,7 @@
   }
 
   // 마지막 동기화 지문을 기준으로 한 순수 충돌 판정(자동 검증에서도 사용).
-  function decide(localFingerprint, established, remote, m, uid) {
+  function decide(localFingerprint, established, remote, m, uid, localSum) {
     if (!remote) return established ? 'upload' : 'wait-local';
     if (remote.fingerprint === localFingerprint) return 'same';
     if (!established) return 'remote';
@@ -105,8 +106,21 @@
     const remoteChanged = remote.fingerprint !== m.baseFingerprint;
     if (!localChanged && remoteChanged) return 'remote';
     if (localChanged && !remoteChanged) return 'upload';
-    return 'conflict';
+    // 둘 다 바뀜 (오너: 켤 때마다 묻지 말고 서버 기준으로 알아서) — 묻지 않고 자동으로 고른다
+    // 켜기만 해도 시간·작물 때문에 이 기기 저장이 바뀌므로, 이 기기에서 실제로 조작한 시간이 짧으면 서버를 쓴다
+    if ((m.activeSinceSync || 0) < 90) return 'remote';
+    return progressScore(localSum) > progressScore(remote.summary) ? 'upload-force' : 'remote';
   }
+  // 진행 정도: 접속일·도감이 많은 쪽이 더 앞선 마을
+  function progressScore(s) { s = s || {}; return (+s.playDays || 0) * 1000 + (+s.dex || 0) * 20 + Math.min(19, Math.log10(1 + (+s.money || 0))); }
+  // 이 기기에서 실제로 논 시간(조작이 있던 시간)을 마지막 동기화 이후로 센다
+  let activeAcc = 0;
+  setInterval(() => {
+    if (typeof document !== 'undefined' && document.hidden) return;
+    if (!(G.game && G.game.started) || !G.input || Date.now() - (G.input.lastInputAt || 0) > 30000) return;
+    activeAcc += 5;
+    if (activeAcc >= 20) { const mm = readJSON(META_KEY) || {}; mm.activeSinceSync = (mm.activeSinceSync || 0) + activeAcc; activeAcc = 0; writeJSON(META_KEY, mm); }
+  }, 5000);
 
   function storeBackup(local, reason) {
     if (!local.established) return;
@@ -129,7 +143,7 @@
   }
   async function upload(force) {
     clearTimeout(uploadTimer); uploadTimer = 0;
-    if (!st.user || !userRef || WAIT.has(st.phase) || st.phase === 'conflict') return false;
+    if (deleting || !st.user || !userRef || WAIT.has(st.phase) || st.phase === 'conflict') return false;
     const local = localCopy();
     if (!local.established) { state('waiting-local', { conflict: null }); return false; }
     const m = meta();
@@ -151,7 +165,7 @@
       remember(st.user.uid, record); state('synced', { conflict: null }); return true;
     } catch (e) { fail(e); return false; }
   }
-  function scheduleUpload(ms = 5000) {
+  function scheduleUpload(ms = 3000) {
     if (!st.user || st.phase === 'conflict' || st.phase === 'reloading') return;
     clearTimeout(uploadTimer); uploadTimer = setTimeout(() => upload(false), ms);
   }
@@ -182,9 +196,16 @@
       const remote = snap.exists() ? validRemote(snap.val()) : null;
       if (snap.exists() && !remote) throw new Error('서버 세이브 형식이 올바르지 않아 안전하게 중단했어요.');
       const local = localCopy(), m = meta();
-      const action = decide(local.fingerprint, local.established, remote, m, user.uid);
+      const action = decide(local.fingerprint, local.established, remote, m, user.uid, local.summary);
       if (action === 'same') { remember(user.uid, remote); state('synced', { conflict: null }); }
-      else if (action === 'remote') await applyRemote(remote, local.established ? 'remote-newer' : 'new-device');
+      else if (action === 'remote') {
+        if (local.established && m.uid === user.uid && local.fingerprint !== m.baseFingerprint && (m.activeSinceSync || 0) >= 90) writeJSON(NOTE_KEY, { kind: 'remote', at: Date.now() });
+        await applyRemote(remote, local.established ? 'remote-newer' : 'new-device');
+      } else if (action === 'upload-force') {
+        storeBackup({ payload: remote.payload, fingerprint: remote.fingerprint, summary: remote.summary, established: true }, 'remote-before-overwrite');
+        state('ready', { conflict: null }); await upload(true);
+        G.ui && G.ui.toast && G.ui.toast('이 기기에서 더 많이 진행해서 이 마을로 이어서 해요. 다른 기기 마을은 설정 → 이전 저장 복구에 보관했어요.', { icon: '☁️', ms: 5000 });
+      }
       else if (action === 'upload') {
         if (remote) remember(user.uid, remote);
         else writeJSON(META_KEY, { deviceId, uid: user.uid, baseRevision: 0, baseFingerprint: '', lastSyncAt: 0 });
@@ -342,8 +363,22 @@
       if (typeof location !== 'undefined' && location.reload) location.reload(); return true;
     },
     flush() { clearTimeout(uploadTimer); uploadTimer = 0; return upload(false); },
+    // 캐릭터 삭제 (오너: 처음부터 하기가 아니라 캐릭터 삭제) — 이 기기와 서버(계정) 마을을 함께 지우고 새로 만든다
+    async deleteVillage() {
+      deleting = true; clearTimeout(uploadTimer); uploadTimer = 0;
+      if (st.user && api && db) {
+        await api.db.set(api.db.ref(db, 'users/' + st.user.uid + '/save'), null);
+        try { await api.db.set(api.db.ref(db, 'directory/' + st.user.uid), null); } catch (e) { /* 목록은 없어도 됨 */ }
+      }
+      writeJSON(META_KEY, { deviceId });
+      try { G.store.removeItem(BACKUP_KEY); G.store.removeItem(NOTE_KEY); } catch (e) { /* 무시 */ }
+      return true;
+    },
   };
 
   G.on('save:done', () => { if (!applyingRemote) scheduleUpload(); });
+  // 다른 기기 마을로 자동으로 바꿨으면, 다시 켠 뒤 한 번 알려 준다
+  setTimeout(() => { const n = readJSON(NOTE_KEY); if (!n) return; try { G.store.removeItem(NOTE_KEY); } catch (e) { /* 무시 */ }
+    if (Date.now() - (n.at || 0) < 120000 && G.ui && G.ui.toast) G.ui.toast('다른 기기에서 한 최신 마을을 불러왔어요. 이 기기에서 하던 건 설정 → 이전 저장 복구에 보관했어요.', { icon: '☁️', ms: 5000 }); }, 5000);
   G.modules.add('cloud');
 })(globalThis.G);

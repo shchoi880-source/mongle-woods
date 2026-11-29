@@ -123,7 +123,7 @@
     },
     wipe() {
       for (const k of [KEY.A, KEY.B, KEY.META, KEY.PREMIG]) G.store.removeItem(k);
-      seq = 0; last = null; unknown = {};
+      seq = 0; last = null; unknown = {}; paused = true; clearTimeout(timer); timer = 0; // 지운 뒤 새로고침 전에 다시 저장되지 않게
       for (const sec of sections.values()) sec.set(sec.def());
     },
     size() { try { return JSON.stringify(save.envelope()).length; } catch (e) { return 0; } },
