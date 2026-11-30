@@ -544,3 +544,14 @@ html.kb .chatlog.under { display: none; }
 .chatbar { padding: 8px; border-radius: 18px; }
 html.kb .chatlog.open, html.kb .chatlog.under { display: flex; bottom: calc(70px + var(--safe-b)); }
 .chatlog.open .chatline { opacity: 1 !important; }
+.qtybox { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 4px; }
+.qtyrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: var(--paper2); border-radius: 14px; padding: 6px 8px; }
+.qtyrow img { width: 32px; height: 32px; } .qtyrow .qn { flex: 1; min-width: 80px; font-size: 13px; font-weight: 700; }
+.qtyrow .qnum { min-width: 4.5em; text-align: center; font-variant-numeric: tabular-nums; }
+.qtyctl { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.qtyin { width: 4.2em; text-align: center; font: inherit; font-weight: 800; border: 2px solid var(--line); border-radius: 10px; padding: 4px; background: #fff; user-select: text; -webkit-user-select: text; }
+.giftfoot { position: sticky; bottom: 0; margin-top: 10px; background: var(--paper); border: 2px solid var(--line); border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 -6px 16px rgba(91,70,54,.12); }
+.giftfoot .qn { font-weight: 800; }
+/* 팔기: 개수 칸과 팔기 버튼이 늘 아래에 보이게 */
+.qtybox.dockq { position: sticky; bottom: 62px; z-index: 2; background: var(--paper); padding-top: 6px; box-shadow: 0 -8px 12px -8px rgba(91,70,54,.2); max-height: 34vh; overflow-y: auto; }
+.shopfoot { position: sticky; bottom: 0; z-index: 3; background: var(--paper); padding-bottom: 4px; margin-bottom: 0; }

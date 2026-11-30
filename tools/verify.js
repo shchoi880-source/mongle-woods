@@ -276,8 +276,8 @@ ok('같은 종·같은 변이 생물은 한 칸에 겹친다(가장 큰 크기 �
 G.inv.add('fish:carp', 1, { size: 50, v: 1 });
 ok('변이가 다르면 다른 칸', G.inv.slots.length === 3);
 G.inv.slots.length = 0;
-for (let i = 0; i < 45; i++) G.inv.add('furn:sofa', 1, { c: i % 6 });
-ok('가방 40칸 상한', G.inv.slots.length === G.inv.size && G.inv.size === 40 && !G.inv.canFit('furn:sofa', { c: 0 }));
+for (let i = 0; i < 45; i++) G.inv.add('fossil_raw', 1, { f: 'f' + i });
+ok('가방 40칸 상한', G.inv.slots.length === G.inv.size && G.inv.size === 40 && !G.inv.canFit('fossil_raw', { f: 'zz' }));
 
 // 보관함: 넣고 빼기
 { G.inv.slots.length = 0; G.inv.add('branch', 25); G.storage.slots.length = 0;
