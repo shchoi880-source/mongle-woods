@@ -147,7 +147,7 @@
               if (G.player.unlocks?.[e.key]) return false;
               G.player.unlocks = Object.assign({}, G.player.unlocks, { [e.key]: 1 });
               G.save.mark('player');
-              G.ui.toast(`「${e.name}」을 열었어요! 잎첩 🪞 나에서 꾸며 봐요.`, { icon: '👕' });
+              G.ui.toast(`「${e.name}」을 열었어요! 잎첩 👕 나에서 꾸며 봐요.`, { icon: '👕' });
             });
             const btns = el('div', 'qbtns'); btns.append(btn); row.append(btns);
           }
