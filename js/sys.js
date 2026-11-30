@@ -37,17 +37,26 @@
     const it = G.items.get(id); if (!it) return 1;
     const c = it.cat;
     if (c === 'letter' || c === 'tool') return 1;
-    if (c === 'mat' || c === 'crop' || c === 'seed' || c === 'shell' || c === 'ranch' || c === 'dish' || c === 'fossil' || c === 'valuable' || CREATURE.has(c) || (it.stack || 1) > 1) return NOLIMIT;
+    if (c === 'mat' || c === 'crop' || c === 'seed' || c === 'shell' || c === 'ranch' || c === 'dish' || c === 'fossil' || c === 'valuable' || c === 'furn' || CREATURE.has(c) || (it.stack || 1) > 1) return NOLIMIT;
     return it.stack || 1;
   };
   // 같은 칸에 겹칠 수 있나: 부가 정보가 없거나, 생물이면 같은 변이(·계절빛)끼리
+  // 오너: 거대 작물 등도 다 겹쳐서 — 같은 물건·같은 변이(거대·알비노…·계절빛)면 어느 종류든 한 칸. 크기는 가장 큰 것만 남긴다
+  // 색이 있는 가구(c)·감정 전 화석(f)처럼 물건마다 다른 정보가 있으면 따로
   G.items.mergeable = (id, x, s) => {
     if (s.id !== id) return false;
-    if (!x && !s.x) return true;
-    const it = G.items.get(id); if (!it || !CREATURE.has(it.cat)) return false;
+    if (G.items.stack(id) <= 1) return false;
     const a = x || {}, b = s.x || {};
-    return (a.v || 0) === (b.v || 0) && (a.s || '') === (b.s || '') && !a.c && !b.c;
+    if (a.c !== undefined || b.c !== undefined || a.f !== undefined || b.f !== undefined) return (a.c ?? 0) === (b.c ?? 0) && a.f === b.f && !!x === !!s.x && (a.v || 0) === (b.v || 0);
+    return (a.v || 0) === (b.v || 0) && (a.s || '') === (b.s || '');
   };
+  // 이미 따로 놓인 칸들을 합친다 (예전 저장 불러올 때 한 번)
+  const compact = (slots) => {
+    const out = [];
+    for (const sl of slots) { const t = out.find((o) => G.items.mergeable(sl.id, sl.x, o)); if (t) { t.n += sl.n; mergeInto(t, sl.x); } else out.push(sl); }
+    return out;
+  };
+  G.items.compact = compact;
   const mergeInto = (s, x) => { if (x && x.size && (!s.x || !(s.x.size >= x.size))) s.x = Object.assign({}, s.x || {}, { size: x.size }); };
   const inv = { size: 40, slots: [] };
   G.inv = {
@@ -85,6 +94,7 @@
       return room >= n;
     },
     sort() {
+      const merged = compact(inv.slots); inv.slots.length = 0; inv.slots.push(...merged);
       const ord = { tool: 0, letter: 1, bug: 2, fish: 3, fossil: 4, shell: 5, mat: 6, sea: 7, crop: 8, seed: 9, dish: 10, ranch: 11, furn: 12, fest: 13, valuable: 14 };
       inv.slots.sort((a, b) => ((ord[G.items.get(a.id).cat] ?? 20) - (ord[G.items.get(b.id).cat] ?? 20)) || a.id.localeCompare(b.id) || ((b.x && b.x.size || 0) - (a.x && a.x.size || 0)));
       G.emit('inv:change', {});
@@ -95,7 +105,7 @@
     migrate: { 1: (d) => Object.assign({}, d, { size: Math.min(120, Math.max(d.size || 30, 30) + 10) }) }, // 12차 회의: 지금 가방 +10칸
     get: () => ({ size: inv.size, slots: inv.slots.map((s) => [s.id, s.n, s.x]) }),
     set: (d) => { inv.size = Math.min(120, Math.max(d.size || 20, 40)); // 6차 회의 30칸 → 12차 회의 40칸
-      inv.slots = (d.slots || []).filter((s) => G.items.get(s[0])).map((s) => ({ id: s[0], n: s[1], x: s[2] || null })); },
+      inv.slots = compact((d.slots || []).filter((s) => G.items.get(s[0])).map((s) => ({ id: s[0], n: s[1], x: s[2] || null }))); },
   });
   // ---------- 📦 집 보관함 100칸 (6차 회의) ----------
   const box = { size: 300, slots: [] }; // 12차 회의: 100 → 300칸
@@ -119,7 +129,7 @@
       G.save.mark('storage'); return true;
     },
   };
-  G.save.section('storage', { v: 1, def: () => ({ slots: [] }), get: () => ({ slots: box.slots.map((s) => [s.id, s.n, s.x]) }), set: (d) => { box.slots = (d.slots || []).filter((s) => G.items.get(s[0])).map((s) => ({ id: s[0], n: s[1], x: s[2] || null })); } });
+  G.save.section('storage', { v: 1, def: () => ({ slots: [] }), get: () => ({ slots: box.slots.map((s) => [s.id, s.n, s.x]) }), set: (d) => { box.slots = compact((d.slots || []).filter((s) => G.items.get(s[0])).map((s) => ({ id: s[0], n: s[1], x: s[2] || null }))); } });
 
 
   // ---------- 지갑·상점·유행 바람 ----------
@@ -138,14 +148,17 @@
     sell(indices) {
       // indices: 가방 칸 번호 배열 (내림차순으로 제거)
       let total = 0, earnedSales = 0; const sold = [];
-      for (const i of [...indices].sort((a, b) => b - a)) {
+      // indices: 칸 번호 또는 [칸 번호, 개수] (개수 없으면 전부)
+      const list = indices.map((e) => Array.isArray(e) ? e : [e, Infinity]).sort((a, b) => b[0] - a[0]);
+      for (const [i, want] of list) {
         const s = inv.slots[i]; if (!s) continue;
         const p = G.items.sellPrice(s.id, s.x); if (!p) continue;
-        const amount = p * s.n;
+        const cnt = Math.max(1, Math.min(s.n, want));
+        const amount = p * cnt;
         total += amount;
         // 귀중품을 되팔면 구매에 쓴 몽을 돌려받는다. 판매 목표는 일반 판매로 채운다.
         if (G.items.get(s.id).cat !== 'valuable') { earnedSales += amount; sold.push(s.id); }
-        G.inv.removeAt(i, s.n);
+        G.inv.removeAt(i, cnt);
       }
       if (total > 0) {
         if (earnedSales > 0) { econ.salesTotal += earnedSales; econ.firstSale = true; }
