@@ -25,7 +25,7 @@
     hud.chat.onclick = () => { press(hud.chat); UI.chat(); };
     // PC 단축키 표시: 지도 M, 잎첩 Tab
     for (const [b, k] of [[hud.bag, 'I'], [hud.map, 'M'], [hud.menu, 'Tab']]) b.append($('kbd', 'hud-key mini', k));
-    top.append(hud.bag, hud.map, hud.menu);
+    top.append(hud.chat, hud.bag, hud.map, hud.menu); // 💬는 위쪽 줄로 (오너: 아래 버튼들 사이에 있어 어색)
     hud.log = $('div', 'chatlog'); hud.log.title = '눌러서 대화 전체 보기'; hud.log.onclick = () => UI.chat(); root.append(hud.log);
     G.on('net:change', () => UI.refreshNet());
     G.on('net:chat', () => showLog());
@@ -56,7 +56,7 @@
     modes.append(runKey, sneakKey);
     const syncMode = () => { const l = G.input.modeLock; hud.run.classList.toggle('on', l === 'run'); hud.sneak.classList.toggle('on', l === 'sneak'); };
     G.on('input:mode', (p) => { syncMode(); UI.toast(p.lock === 'run' ? '달리기 모드! 다시 누르면 보통 걸음' : p.lock === 'sneak' ? '살금살금 모드! 곤충·물고기가 덜 놀라요' : '보통 걸음', { icon: p.lock === 'run' ? '🏃' : p.lock === 'sneak' ? '🐾' : '🚶', ms: 1400 }); });
-    br.append(modes, hud.chat, toolKey, actKey);
+    br.append(toolKey, actKey, modes); // 오너 그림: 달리기·살금은 행동 버튼 오른쪽에 작게
     root.append(br);
     hud.target = $('div', 'hud-target'); root.append(hud.target);
     hud.stick = $('div', 'stick', '<div class="nub"></div>'); root.append(hud.stick);
@@ -598,12 +598,16 @@
     box.innerHTML = G.net.chat.slice(-30).map((m) => `<div class="chatline${G.cloud._fb() && m.uid === G.cloud._fb().uid ? ' me' : ''}"><b>${esc(m.name)}</b> ${esc(m.text)}</div>`).join('') || '<div class="muted small">아직 대화가 없어요. 인사해 볼까요? 👋</div>';
     box.scrollTop = box.scrollHeight;
   }
-  function closeChat() { if (chatEl) { const i = chatEl.querySelector('input'); if (i) i.blur(); chatEl.remove(); chatEl = null; G.input.unlock('chat'); hud.log.classList.remove('under'); } }
+  function closeChat() { if (chatEl) { const i = chatEl.querySelector('input'); if (i) i.blur(); chatEl.remove(); chatEl = null; G.input.unlock('chat'); hud.log.classList.remove('open'); } }
+  // 폰 키보드가 올라오면 채팅창이 키보드 바로 위에 붙도록 (visualViewport)
+  if (globalThis.visualViewport) {
+    const vv = visualViewport, upd = () => { const kb = Math.max(0, innerHeight - vv.height - vv.offsetTop); document.documentElement.style.setProperty('--kbh', kb + 'px'); };
+    vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd);
+  }
   UI.chat = (fromKey) => {
     if (!G.net || !G.net.active) return;
     if (chatEl) { if (fromKey) { const i = chatEl.querySelector('input'); if (i) i.focus(); } else closeChat(); return; }
     chatEl = $('div', 'chatbar');
-    const full = $('div', 'chatfull'); chatEl.append(full);
     const row = $('div', 'chatrow');
     const inp = $('input'); inp.maxLength = 60; inp.placeholder = G.input.isTouch() ? '말하기 (60자)' : '말하기 (60자) · Enter 보내기 · Esc 닫기'; inp.enterKeyHint = 'send';
     const send = $('button', 'btn small', '보내기');
@@ -613,11 +617,9 @@
     send.onclick = () => go(false); x.onclick = closeChat;
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (!e.isComposing) go(true); } else if (e.key === 'Escape') { e.preventDefault(); closeChat(); } e.stopPropagation(); });
     row.append(inp, send, x); chatEl.append(row);
-    const em = $('div', 'emotes');
-    for (const [ico, text] of G.net.EMOTES) { const b = $('button', 'emote', ico); b.title = text; b.onclick = () => G.net.say(ico + ' ' + text); em.append(b); }
-    chatEl.append(em);
+    // 오너: 입력칸만 있어도 충분 — 지난 대화는 화면의 대화 줄(최근 5개)로 본다
     inp.onfocus = () => G.input.lock('chat'); inp.onblur = () => G.input.unlock('chat');
-    UI.root.append(chatEl); hud.log.classList.add('under');
+    UI.root.append(chatEl); hud.log.classList.add('open');
     renderChatLog();
     if (!G.input.isTouch()) setTimeout(() => inp.focus(), 50);
   };
