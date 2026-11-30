@@ -561,3 +561,15 @@ html.kb .chatlog.open, html.kb .chatlog.under { display: flex; bottom: calc(70px
 .gridsec:first-child { border-top: none; margin-top: 0; padding-top: 0; }
 .gridsec small { font-weight: 700; opacity: .7; margin-left: 2px; }
 .buycard.deal { border-color: #f0c860; background: #fffbea; }
+.slot.dim { opacity: .45; }
+.myanimals { margin-top: 12px; } .myanimals .qtyrow { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 12px; background: rgba(255,255,255,.55); margin-bottom: 6px; } .myanimals .qtyrow img { width: 36px; height: 36px; } .myanimals .qn { flex: 1; min-width: 0; }
+/* 오너: PC인데 대화가 너무 작다 → 게임 채팅창처럼 왼쪽 아래 넓은 상자, 큰 글씨 */
+html.kb .chatlog, html.kb .chatlog.open, html.kb .chatlog.under { display: flex; top: auto; left: calc(12px + var(--safe-l)); bottom: calc(76px + var(--safe-b)); width: min(42vw, 460px); max-width: none; gap: 2px; padding: 8px 10px; border-radius: 12px; background: rgba(38,30,26,.38); }
+html.kb .chatlog:empty { display: none; }
+html.kb .chatlog.open { background: rgba(38,30,26,.62); }
+html.kb .chatline { background: none; box-shadow: none; border-radius: 0; padding: 1px 2px; font-size: 16px; line-height: 1.45; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.75); font-weight: 600; }
+html.kb .chatline.fade { opacity: .78; }
+html.kb .chatline b { color: #ffb8d2; } html.kb .chatline.me b { color: #a8e2ff; }
+html.kb .chatbar { left: calc(12px + var(--safe-l)); bottom: calc(14px + var(--safe-b)); width: min(42vw, 460px); padding: 8px; border-radius: 14px; background: rgba(38,30,26,.62); box-shadow: none; }
+html.kb .chatrow input { font-size: 16px; padding: 10px 14px; border-color: rgba(255,255,255,.5); }
+html.kb .chatrow .btn { font-size: 15px; }

@@ -202,16 +202,27 @@
       const o = place('house', 4, 3, plx + Math.cos(ang) * 13 * plSide, ply + Math.sin(ang) * 9, { solid: true, owner });
       if (o) { sites[key] = o; o.door = doorOf(o); carvePath(o.door.x, o.door.y, plx, ply); }
     }
-    // 12) 조약돌 박물관(표지판 근처) — 역시 맨 끝에 덧붙인다
+    // 12) 예전 박물관 자리(내 집 바로 옆)는 비워 두기만 한다 — 다른 집들이 예전 자리 그대로 있게. 집 앞 빈 풀밭이 된다
     if (sites.museum) {
-      const o = place('museum', 4, 3, sites.museum.tx + 1, sites.museum.ty + 3, { solid: true }) || place('museum', 4, 3, plx - plSide * 12, ply - 8, { solid: true });
-      if (o) { sites.museum2 = o; o.door = doorOf(o); carvePath(o.door.x, o.door.y, plx, ply); }
+      const ghost = place('museum', 4, 3, sites.museum.tx + 1, sites.museum.ty + 3, { solid: true }) || place('museum', 4, 3, plx - plSide * 12, ply - 8, { solid: true });
+      if (ghost) objs.splice(objs.indexOf(ghost), 1);
     }
     // 13) 주민 집 4·5(쫑알·단추) — 맨 끝에 덧붙인다
     for (const [key, owner, ang] of [['house4', 'jjongal', 3.6], ['house5', 'danchu', 5.2], ['house6', 'hotteok', 0.3], ['house7', 'mungchi', 2.9], ['house8', 'mongsil', 4.4]]) {
       let o = null;
       for (let k = 0; k < 6 && !o; k++) { const a2 = ang + k * 1.05; o = place('house', 4, 3, plx + Math.cos(a2) * (14 + k), ply + Math.sin(a2) * (10 + k), { solid: true, owner }); }
       if (o) { sites[key] = o; o.door = doorOf(o); carvePath(o.door.x, o.door.y, plx, ply); }
+    }
+    // 12) 조약돌 박물관 — 오너: 내 집에 너무 붙어 있다 → 광장 건너편(집 반대쪽)으로. 다른 집 자리가 바뀌지 않게 주민 집 다음에 놓는다
+    if (sites.museum) {
+      // 내 집 둘레(텃밭·목장 자리 포함)는 잠시 막아 두고 찾는다
+      const tn = sites.tent, keep = [];
+      if (tn) for (let yy = tn.ty - 5; yy < tn.ty + tn.h + 9; yy++) for (let xx = tn.tx - 10; xx < tn.tx + tn.w + 10; xx++) if (inb(xx, yy) && !occ[yy * W + xx]) { occ[yy * W + xx] = 1; keep.push(yy * W + xx); }
+      let o = null;
+      for (let k = 0; k < 6 && !o; k++) o = place('museum', 4, 3, plx - plSide * (11 + k), ply + 5 - k * 3, { solid: true });
+      o = o || place('museum', 4, 3, plx - plSide * 12, ply - 8, { solid: true });
+      for (const i of keep) occ[i] = 0;
+      if (o) { sites.museum2 = o; o.door = doorOf(o); carvePath(o.door.x, o.door.y, plx, ply); }
     }
     // 14) 등불 기둥 10개 (L3) — 1번은 광장 옆, 나머지는 마을 곳곳. 맨 끝에 덧붙인다
     for (let n = 1; n <= 10; n++) {

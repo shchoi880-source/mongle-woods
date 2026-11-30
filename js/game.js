@@ -1035,7 +1035,7 @@
     if (G.nest.tick(G.time.day())) setTimeout(() => G.ui.toast(`${G.nest.cur().name} 공사가 끝났어요! 집이 넓어졌어요.`, { icon: '🏡', ms: 4000 }), 1500);
     G.requests.daily(G.time.day());
     G.tide.refresh(G.time.day());
-    G.farm.ensurePlots(); G.farm.tick(G.time.day()); G.ranch.tick(G.time.day());
+    G.farm.ensurePlots(); if (G.ranch.st.pen) G.ranch.ensurePen(); G.farm.tick(G.time.day()); G.ranch.tick(G.time.day());
     if (!fresh) awayGrow();
     setTimeout(() => GM.checkHigh(), 2500);
     A.loadPostkeeper(A.postkeeperId(pl.look));
