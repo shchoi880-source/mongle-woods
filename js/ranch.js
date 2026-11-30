@@ -64,12 +64,12 @@
     const p = st.pen, ox = p ? (spot[0] - p.x) * TILE : 0, oy = p ? (spot[1] - p.y) * TILE : 0;
     st.pen = { x: spot[0], y: spot[1], w, h };
     for (const a of st.animals) { if (a.id === st.riding) continue; a.x += ox; a.y += oy; a.tx = 0; a.ty = 0; }
-    G.world.clearNatural(spot[0], spot[1], w, h); G.save.mark('pen');
+    G.world.clearNatural(spot[0] - 1, spot[1] - 1, w + 2, h + 2); G.save.mark('pen');
   }
   RC.LAYOUT = 2; RC._findPen = (w, h) => findPen(w, h, false); RC._anchor = (w, h) => penAnchor(w, h);
   RC.ensurePen = () => {
     if (!G.world.map) return !!st.pen;
-    if (st.pen && st.lay === RC.LAYOUT) { G.world.clearNatural(st.pen.x, st.pen.y, st.pen.w, st.pen.h); return true; }
+    if (st.pen && st.lay === RC.LAYOUT) { G.world.clearNatural(st.pen.x - 1, st.pen.y - 1, st.pen.w + 2, st.pen.h + 2); return true; }
     // 새로 세우거나, 예전 배치(집 옆 아무 데나)였던 목장을 새 자리로 옮긴다
     const w = st.pen ? st.pen.w : PEN_W, h = st.pen ? st.pen.h : PEN_H;
     const spot = findPen(w, h, false) || (st.pen ? null : findPen(PEN_W, PEN_H, false));
@@ -90,7 +90,7 @@
     };
     for (const [dx, dy, dw, dh] of tries) {
       const n = { x: p.x + dx, y: p.y + dy, w: p.w + dw, h: p.h + dh };
-      if (okArea(n.x, n.y, n.w, n.h)) { st.pen = n; st.ext = (st.ext || 0) + 1; G.world.clearNatural(n.x, n.y, n.w, n.h); G.save.mark('pen'); return { ok: true, cap: RC.capacity() }; }
+      if (okArea(n.x, n.y, n.w, n.h)) { st.pen = n; st.ext = (st.ext || 0) + 1; G.world.clearNatural(n.x - 1, n.y - 1, n.w + 2, n.h + 2); G.save.mark('pen'); return { ok: true, cap: RC.capacity() }; }
     }
     // 옆에 자리가 없으면 마을에서 더 큰 빈 땅을 찾아 목장을 통째로 옮긴다 (동물도 함께) — 오너: 넓힐 땅이 없다는 말만 나왔다
     const grow = [[2, 1], [2, 0], [0, 1], [1, 1], [1, 0]];

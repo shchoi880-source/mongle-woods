@@ -346,11 +346,20 @@
       return n;
     },
     // 길 찾기 (타일 BFS, 4방향): 픽셀 (x,y) → 목표 (tx,ty) 근처 설 수 있는 칸까지. 타일 가운데 점 목록 또는 null
-    findPath(x, y, tx, ty, max = 9000) {
+    // 울타리 안(내 목장·텃밭): 이웃과 곤충은 들어오지 않는다 (오너: 밭·목장 안에 막 들어온다)
+    fenced(tx, ty) {
+      if (G.net && G.net.guest) return false;
+      const p = G.ranch && G.ranch.st.pen;
+      if (p && tx >= p.x - 1 && tx <= p.x + p.w && ty >= p.y && ty <= p.y + p.h) return true;
+      const f = G.farm && G.farm.st.field;
+      return !!f && tx >= f.x - 1 && tx <= f.x + f.w && ty >= f.y - 1 && ty <= f.y + f.h;
+    },
+    fencedAt(x, y) { return W.fenced(Math.floor(x / TILE), Math.floor(y / TILE)); },
+    findPath(x, y, tx, ty, max = 9000, avoidFence) {
       const m = W.map; if (!m) return null; const w = m.w, h = m.h;
       const sx = Math.floor(x / TILE), sy = Math.floor(y / TILE), gx = Math.floor(tx / TILE), gy = Math.floor(ty / TILE);
       if (sx === gx && sy === gy) return [];
-      const goal = (cx, cy) => Math.abs(cx - gx) + Math.abs(cy - gy) <= 1 && W.walkableTile(cx, cy);
+      const goal = (cx, cy) => Math.abs(cx - gx) + Math.abs(cy - gy) <= 1 && W.walkableTile(cx, cy) && !(avoidFence && W.fenced(cx, cy));
       const prev = new Map(), start = sy * w + sx; prev.set(start, start);
       const q = [start]; let end = -1;
       for (let qi = 0; qi < q.length && qi < max; qi++) {
@@ -358,7 +367,7 @@
         if (c !== start && goal(cx, cy)) { end = c; break; }
         for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
           const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-          const ni = ny * w + nx; if (prev.has(ni) || !W.walkableTile(nx, ny)) continue;
+          const ni = ny * w + nx; if (prev.has(ni) || !W.walkableTile(nx, ny) || (avoidFence && W.fenced(nx, ny) && !W.fenced(cx, cy))) continue;
           prev.set(ni, c); q.push(ni);
         }
       }

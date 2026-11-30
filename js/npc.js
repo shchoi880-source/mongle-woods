@@ -162,7 +162,7 @@
         if (n.wait > 0) { n.wait -= dt; n.moving = false; continue; }
         const dx = n.tx - n.x, dy = n.ty - n.y, len = Math.hypot(dx, dy);
         // 길 찾기 (오너 친구 제보: 이웃이 걷다가 길에 막혀 그대로 서 있다 — 직선으로만 걷던 탓)
-        const pick = (x, y) => { const path = G.world.findPath(n.x, n.y, x, y); if (path) { n.tx = x; n.ty = y; n.path = path; n.wait = 0; return true; } return false; };
+        const pick = (x, y) => { if (G.world.fencedAt(x, y)) return false; const path = G.world.findPath(n.x, n.y, x, y, 9000, true); if (path) { n.tx = x; n.ty = y; n.path = path; n.wait = 0; return true; } return false; };
         if (len < 4 || n.stuck > 1.2 || !n.path) {
           const wasStuck = n.stuck > 1.2; n.stuck = 0; n.path = null; n.wait = wasStuck ? 0.3 : 1 + Math.random() * 3;
           const far = u.dist(n.x, n.y, act.ax, act.ay);
@@ -364,7 +364,7 @@
     for (let k = 0; k < 40; k++) {
       const a = k * 2.4, d = (k / 40) * TILE * 4;
       const px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
-      if (G.world.canStand(px, py, r)) return { x: px, y: py };
+      if (G.world.canStand(px, py, r) && !G.world.fencedAt(px, py)) return { x: px, y: py };
     }
     return null;
   }
