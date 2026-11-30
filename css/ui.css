@@ -540,3 +540,7 @@ html.kb .chatlog.under { display: none; }
 .btn-mode { width: 30px; height: 30px; font-size: 14px; }
 .hud-modes .hud-key.mini, .hud-modes .hud-key { font-size: 9px; padding: 1px 4px; bottom: -7px; }
 @media (max-width: 370px) { .btn-mode { width: 28px; height: 28px; font-size: 13px; } }
+/* 오너: 채팅은 입력칸만 — 한 줄짜리 막대, 지난 대화는 화면의 대화 줄 */
+.chatbar { padding: 8px; border-radius: 18px; }
+html.kb .chatlog.open, html.kb .chatlog.under { display: flex; bottom: calc(70px + var(--safe-b)); }
+.chatlog.open .chatline { opacity: 1 !important; }
