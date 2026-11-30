@@ -516,3 +516,4 @@ html.kb .chatlog.under { display: none; }
   .nbs.on { background: #fff4d0; color: var(--ink); box-shadow: inset 3px 0 0 #e0a830; }
   .nbmain { overflow-y: auto; min-width: 0; padding-right: 4px; }
 }
+.qlabel { font-size: 12px; font-weight: 800; color: var(--ink2); min-width: 3em; align-self: center; }
