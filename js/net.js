@@ -454,16 +454,16 @@
     const w = c.measureText(text).width + 10; G.art.paint.rrect(c, x - w / 2, y - 7, w, 14, 7, bg); c.globalAlpha = 0.9; c.fillStyle = '#5b4636'; c.fillText(text, x, y + 0.5); c.restore();
   };
   N.bubble = (c, x, y, text, a) => {
-    c.save(); c.globalAlpha = a; c.font = G.fontPx ? G.fontPx(10) : '10px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.save(); c.globalAlpha = a; c.font = G.fontPx ? G.fontPx(8) : '8px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; // 오너: 머리 위 말풍선이 너무 크다 → 작게
     // 긴 말은 두 줄까지
     const lines = []; let cur = '';
-    for (const ch of text) { if (c.measureText(cur + ch).width > 110) { lines.push(cur); cur = ''; if (lines.length === 2) break; } cur += ch; }
+    for (const ch of text) { if (c.measureText(cur + ch).width > 96) { lines.push(cur); cur = ''; if (lines.length === 2) break; } cur += ch; }
     if (lines.length < 2 && cur) lines.push(cur); else if (cur && lines.length === 2) lines[1] = lines[1].slice(0, -1) + '…';
-    const w = Math.max(...lines.map((l) => c.measureText(l).width)) + 14, h = lines.length * 13 + 8, top = y - h;
+    const w = Math.max(...lines.map((l) => c.measureText(l).width)) + 12, h = lines.length * 10.5 + 7, top = y - h;
     G.art.paint.rrect(c, x - w / 2, top, w, h, 8, '#ffffff', '#5b4636', 1.2);
     c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(x - 4, top + h - 0.5); c.lineTo(x, top + h + 5); c.lineTo(x + 4, top + h - 0.5); c.fill();
     c.strokeStyle = '#5b4636'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x - 4, top + h); c.lineTo(x, top + h + 5); c.lineTo(x + 4, top + h); c.stroke();
-    c.fillStyle = '#5b4636'; lines.forEach((l, i) => c.fillText(l, x, top + 10 + i * 13));
+    c.fillStyle = '#5b4636'; lines.forEach((l, i) => c.fillText(l, x, top + 8.5 + i * 10.5));
     c.restore();
   };
 

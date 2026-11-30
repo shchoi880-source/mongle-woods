@@ -650,7 +650,7 @@
     // 이웃 말풍선 (이웃끼리 수다 — 11차 회의)
     for (const n of G.npc.list) if (n.vis && n.sayT > 0 && n.sayText) bubble(n.x, n.y - 70 - (n.species === 'rabbit' ? 10 : 0), n.sayText, Math.min(1, n.sayT * 3));
     if (pl.hold && !pl.swing) drawHeld(t);
-    if (kg.sayT > 0 && !G.ui.dialogOpen()) bubble(pl.x, pl.y - 74 - kg.jump, kg.say, Math.min(1, kg.sayT * 3));
+    if (kg.sayT > 0 && !G.ui.dialogOpen()) bubble(pl.x, pl.y - 74 - kg.jump - (pl.bubbleT > 0 && pl.bubble && G.net && G.net.active ? 26 : 0), kg.say, Math.min(1, kg.sayT * 3));
     G.fishing.drawPost(ctx, pl);
     G.events.drawMeteors(ctx);
     drawAim(t);

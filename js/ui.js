@@ -27,6 +27,7 @@
     for (const [b, k] of [[hud.bag, 'I'], [hud.map, 'M'], [hud.menu, 'Tab']]) b.append($('kbd', 'hud-key mini', k));
     top.append(hud.chat, hud.bag, hud.map, hud.menu); // 💬는 위쪽 줄로 (오너: 아래 버튼들 사이에 있어 어색)
     hud.log = $('div', 'chatlog'); hud.log.title = '눌러서 대화 전체 보기'; hud.log.onclick = () => UI.chat(); root.append(hud.log);
+    chatResize();
     G.on('net:change', () => UI.refreshNet());
     G.on('net:chat', () => showLog());
     // 지금 할 일 (누르면 지도)
@@ -585,10 +586,29 @@
     if (!hud.chat) return;
     const on = G.net && G.net.active;
     hud.chat.classList.toggle('hidden', !on);
-    if (!on) { closeChat(); hud.log.innerHTML = ''; }
+    if (!on) { closeChat(); hud.log.querySelectorAll('.chatline').forEach((x) => x.remove()); hud.log.classList.remove('has'); }
     const pane = UI.open && UI.open.body.querySelector('.pane[data-friends="1"]');
     if (pane) friendsPane(pane);
   };
+  // PC 채팅창: 오른쪽 위 모서리를 끌어 크기 조절, 가−/가+ 로 글자 크기 (오너: 채팅창은 조절할 수 있게)
+  function chatResize() {
+    const log = hud.log, tools = $('div', 'chattools');
+    const grip = $('button', 'chatgrip', '⤡'); grip.title = '끌어서 크기 조절';
+    const fs = (d) => { const v = Math.max(12, Math.min(24, (G.settings.get('chatFs') || 16) + d)); G.settings.set('chatFs', v); log.style.setProperty('--chatfs', v + 'px'); };
+    const minus = $('button', 'chatfs', '가−'), plus = $('button', 'chatfs', '가+');
+    minus.onclick = (e) => { e.stopPropagation(); fs(-1); }; plus.onclick = (e) => { e.stopPropagation(); fs(1); };
+    tools.append(minus, plus, grip); log.append(tools);
+    const apply = () => { const w = G.settings.get('chatW'), h = G.settings.get('chatH'); if (w) log.style.width = w + 'px'; if (h) log.style.height = h + 'px'; fs(0); };
+    try { apply(); } catch (e) { /* 설정이 아직 없으면 기본 크기 */ }
+    grip.onclick = (e) => e.stopPropagation();
+    grip.onpointerdown = (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const r = log.getBoundingClientRect(), sx = e.clientX, sy = e.clientY;
+      const mv = (ev) => { const w = Math.max(240, Math.min(innerWidth - 24, r.width + ev.clientX - sx)), h = Math.max(80, Math.min(innerHeight * 0.8, r.height - (ev.clientY - sy))); log.style.width = w + 'px'; log.style.height = h + 'px'; };
+      const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); G.settings.set('chatW', Math.round(log.offsetWidth)); G.settings.set('chatH', Math.round(log.offsetHeight)); log.scrollTop = log.scrollHeight; };
+      addEventListener('pointermove', mv); addEventListener('pointerup', up);
+    };
+  }
   let logSeen = new Set();
   function showLog() {
     const N = G.net; if (!N) return;
@@ -598,8 +618,10 @@
       const me = G.cloud._fb() && m.uid === G.cloud._fb().uid;
       const row = $('div', 'chatline' + (me ? ' me' : ''), `<b>${esc(m.name)}</b> ${esc(m.text)}`);
       // PC(키보드)는 게임 채팅창처럼 8줄, 폰은 5줄
-      const keep = document.documentElement.classList.contains('kb') ? 8 : 5;
-      hud.log.append(row); while (hud.log.children.length > keep) hud.log.firstChild.remove();
+      const kbd = document.documentElement.classList.contains('kb'), keep = kbd ? 40 : 5;
+      hud.log.append(row); hud.log.classList.add('has');
+      for (let lines = hud.log.querySelectorAll('.chatline'); lines.length > keep; lines = hud.log.querySelectorAll('.chatline')) lines[0].remove();
+      hud.log.scrollTop = hud.log.scrollHeight;
       setTimeout(() => row.classList.add('fade'), 12000);
     }
     if (chatEl) renderChatLog();
@@ -632,6 +654,7 @@
     // 오너: 입력칸만 있어도 충분 — 지난 대화는 화면의 대화 줄(최근 5개)로 본다
     inp.onfocus = () => G.input.lock('chat'); inp.onblur = () => G.input.unlock('chat');
     UI.root.append(chatEl); hud.log.classList.add('open');
+    if (document.documentElement.classList.contains('kb') && hud.log.offsetWidth) chatEl.style.width = hud.log.offsetWidth + 'px'; // 입력칸도 채팅창 폭에 맞춘다
     renderChatLog();
     if (!G.input.isTouch()) setTimeout(() => inp.focus(), 50);
   };
