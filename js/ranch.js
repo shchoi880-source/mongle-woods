@@ -84,8 +84,38 @@
       const n = { x: p.x + dx, y: p.y + dy, w: p.w + dw, h: p.h + dh };
       if (okArea(n.x, n.y, n.w, n.h)) { st.pen = n; st.ext = (st.ext || 0) + 1; G.save.mark('pen'); return { ok: true, cap: RC.capacity() }; }
     }
-    return { ok: false, why: '울타리 옆에 넓힐 빈 땅이 없어요. 둘레의 나무·가구를 치워 주세요.' };
+    // 옆에 자리가 없으면 마을에서 더 큰 빈 땅을 찾아 목장을 통째로 옮긴다 (동물도 함께) — 오너: 넓힐 땅이 없다는 말만 나왔다
+    const grow = [[2, 1], [2, 0], [0, 1], [1, 1], [1, 0]];
+    for (const [dw, dh] of grow) {
+      const nw = p.w + dw, nh = p.h + dh, spot = findPen(nw, nh, true);
+      if (!spot) continue;
+      const ox = (spot[0] - p.x) * TILE, oy = (spot[1] - p.y) * TILE;
+      st.pen = { x: spot[0], y: spot[1], w: nw, h: nh };
+      for (const a of st.animals) { a.x += ox; a.y += oy; a.tx = a.x; a.ty = a.y; }
+      st.ext = (st.ext || 0) + 1; G.save.mark('pen');
+      return { ok: true, cap: RC.capacity(), moved: true };
+    }
+    // 그래도 없으면 울타리는 그대로 두고 자리 수만 늘린다
+    st.ext = (st.ext || 0) + 1; G.save.mark('pen');
+    return { ok: true, cap: RC.capacity(), crowded: true };
   };
+  // w×h 울타리를 세울 집 근처 빈 땅 (이웃 집 문 앞·텃밭·나무 피함). 지금 목장 자리는 비어 있는 걸로 본다
+  function findPen(w, h, selfOk) {
+    const W = G.world, m = W.map, door = m.plots.tent.door, p = st.pen;
+    const inPen = (x, y) => selfOk && p && x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h;
+    const ok = (x0, y0) => {
+      if (Math.abs(x0 + w / 2 - door.x) < 3 && Math.abs(y0 + h / 2 - door.y) < 3) return false;
+      for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) if (!inPen(x, y) && !penFree(x, y)) return false;
+      for (let y = y0 - 1; y <= y0 + h; y++) for (const x of [x0 - 1, x0 + w]) if (!W.walkableTile(x, y) && W.tile(x, y) !== G.TERR.GRASS && !inPen(x, y)) return false;
+      return true;
+    };
+    let best = null, bd = 1e9;
+    for (let y0 = W.HIGH_ROWS + 2; y0 < m.h - h - 2; y0++) for (let x0 = 2; x0 < m.w - w - 2; x0++) {
+      const d = (x0 + w / 2 - door.x) ** 2 + (y0 + h / 2 - door.y) ** 2;
+      if (d < bd && ok(x0, y0)) { bd = d; best = [x0, y0]; }
+    }
+    return best;
+  }
   RC.buy = (kind) => {
     const k = KINDS[kind];
     if (st.animals.length >= RC.capacity()) return { ok: false, why: `목장이 꽉 찼어요. (${RC.capacity()}마리 · 땅굴상점에서 목장을 넓히거나 집을 넓히면 늘어나요)` };

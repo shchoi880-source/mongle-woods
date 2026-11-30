@@ -157,7 +157,7 @@
   }
 
   // ---------- 기기 설정 (세이브와 분리) ----------
-  const DEF_SETTINGS = { bgm: 0.6, sfx: 0.8, voice: 0.7, textSpeed: 32, view: 1, vibrate: true, lastExport: 0 };
+  const DEF_SETTINGS = { bgm: 0.6, sfx: 0.8, voice: 0.7, textSpeed: 32, view: 1, vibrate: true, lastExport: 0, bagSort: 'cat' };
   let settings = Object.assign({}, DEF_SETTINGS);
   try { const raw = G.store.getItem(KEY.SETTINGS); if (raw) settings = Object.assign(settings, JSON.parse(raw)); } catch (e) { /* 기본값 */ }
   G.settings = {
