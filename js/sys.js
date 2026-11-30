@@ -198,6 +198,7 @@
       }
       list.push(...G.shop.wardrobeStock());
       if (G.ranch) {
+        if (G.ranch.canExpand()) list.push({ kind: 'pen', id: 'pen', name: `목장 넓히기 (지금 ${G.ranch.capacity()}마리)`, price: G.ranch.expandPrice(), key: 'pen_' + (G.ranch.st.ext || 0), detail: '울타리가 커지고 3마리 더' });
         for (const [k, v] of Object.entries(G.ranch.KINDS)) list.push({ kind: 'animal', id: k, name: v.baby, price: v.price, key: 'an_' + k });
       }
       if (!G.house) return list;
@@ -227,6 +228,11 @@
         if (!G.wallet.spend(entry.price, 'buy')) return { ok: false, why: '몽이 조금 모자라요.' };
         G.player.unlocks = Object.assign({}, G.player.unlocks, { [entry.key]: 1 }); G.save.mark('unlock');
         G.emit('shop:buy', { id: entry.key, price: entry.price }); return { ok: true };
+      }
+      if (entry.kind === 'pen') {
+        if (G.wallet.get() < entry.price) return { ok: false, why: '몽이 조금 모자라요.' };
+        const r = G.ranch.expand(); if (!r.ok) return r;
+        G.wallet.spend(entry.price, 'buy'); G.emit('shop:buy', { id: 'pen', price: entry.price }); return { ok: true, cap: r.cap };
       }
       if (entry.kind === 'plot') {
         if (G.wallet.get() < entry.price) return { ok: false, why: '몽이 조금 모자라요.' };

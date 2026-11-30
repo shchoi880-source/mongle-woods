@@ -34,7 +34,11 @@
   const st = { pen: null, animals: [], trough: -1, seq: 0, lastTick: -1, collected: 0, riding: null };
   const RC = G.ranch = { st, KINDS };
   const PEN_W = 6, PEN_H = 4;
-  RC.capacity = () => 4 + (G.nest ? G.nest.st.stage : 0) * 2;
+  // 오너: 목장도 돈 주고 키우자 — 울타리 넓히기 4단계, 단계마다 +3마리
+  RC.EXT_MAX = 4;
+  RC.capacity = () => 4 + (G.nest ? G.nest.st.stage : 0) * 2 + (st.ext || 0) * 3;
+  RC.expandPrice = () => [8000, 20000, 45000, 90000][st.ext || 0] || 0;
+  RC.canExpand = () => !!st.pen && (st.ext || 0) < RC.EXT_MAX;
   RC.adult = (a) => G.time.day() - a.born >= 1;
   RC.TROUGH_MIN = 720;
   // 쓰다듬을 수 있나: 생산물을 기다리는 중이 아니고, 거둘 것도 없을 때
@@ -43,12 +47,13 @@
   RC.troughFull = () => (st.troughUntil || 0) > G.time.pmin();
 
   // 울타리 자리: 집 근처 6×4 풀밭(나무·텃밭·길 피함)
+  function penFree(x, y) { const W = G.world, farm = new Set((G.farm ? G.farm.st.plots : []).map((p) => p.tx + ',' + p.ty)); const t = W.tile(x, y), o = W.objAtTile(x, y); return (t === G.TERR.GRASS || t === G.TERR.PATH) && !(o && o.solid) && !farm.has(x + ',' + y) && !(G.farm && [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => G.farm.inField(x + a, y + b))); };
   RC.ensurePen = () => {
     if (st.pen || !G.world.map) return !!st.pen;
     const W = G.world, m = W.map, door = m.plots.tent.door;
     const farm = new Set((G.farm ? G.farm.st.plots : []).map((p) => p.tx + ',' + p.ty));
     // 안쪽 6×4는 풀·길이고 막는 물체(나무·바위·건물)가 없어야 한다. 꽃은 괜찮다. 바깥 1칸은 물·절벽만 아니면 된다
-    const inner = (x, y) => { const t = W.tile(x, y), o = W.objAtTile(x, y); return (t === G.TERR.GRASS || t === G.TERR.PATH) && !(o && o.solid) && !farm.has(x + ',' + y) && !(G.farm && [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => G.farm.inField(x + a, y + b))); };
+    const inner = penFree;
     const ok = (x0, y0) => {
       if (Math.abs(x0 + PEN_W / 2 - door.x) < 3 && Math.abs(y0 + PEN_H / 2 - door.y) < 3) return false; // 집 문 바로 앞은 피함
       for (let y = y0; y < y0 + PEN_H; y++) for (let x = x0; x < x0 + PEN_W; x++) if (!inner(x, y)) return false;
@@ -64,9 +69,26 @@
     if (best) { st.pen = { x: best[0], y: best[1], w: PEN_W, h: PEN_H }; G.save.mark('pen'); return true; }
     return false;
   };
+  // 울타리를 한 단계 넓힌다: 오른쪽 2칸 → 아래 1칸 → 왼쪽 2칸 → 위 1칸 순서로 자리가 되는 쪽
+  RC.expand = () => {
+    if (!RC.canExpand()) return { ok: false, why: '목장을 더는 넓힐 수 없어요.' };
+    const W = G.world, p = st.pen, door = G.world.map.plots.tent.door;
+    const tries = [[0, 0, 2, 0], [0, 0, 0, 1], [-2, 0, 2, 0], [0, -1, 0, 1], [0, 0, 1, 1], [-1, -1, 1, 1], [0, 0, 1, 0], [-1, 0, 1, 0]];
+    const okArea = (x0, y0, w, h) => {
+      if (x0 < 2 || y0 < W.HIGH_ROWS + 2 || x0 + w > W.map.w - 2 || y0 + h > W.map.h - 2) return false;
+      if (door.x >= x0 - 1 && door.x <= x0 + w && door.y >= y0 - 1 && door.y <= y0 + h) return false;
+      for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { if (x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h) continue; if (!penFree(x, y)) return false; }
+      return true;
+    };
+    for (const [dx, dy, dw, dh] of tries) {
+      const n = { x: p.x + dx, y: p.y + dy, w: p.w + dw, h: p.h + dh };
+      if (okArea(n.x, n.y, n.w, n.h)) { st.pen = n; st.ext = (st.ext || 0) + 1; G.save.mark('pen'); return { ok: true, cap: RC.capacity() }; }
+    }
+    return { ok: false, why: '울타리 옆에 넓힐 빈 땅이 없어요. 둘레의 나무·가구를 치워 주세요.' };
+  };
   RC.buy = (kind) => {
     const k = KINDS[kind];
-    if (st.animals.length >= RC.capacity()) return { ok: false, why: `목장이 꽉 찼어요. (${RC.capacity()}마리, 집을 넓히면 늘어나요)` };
+    if (st.animals.length >= RC.capacity()) return { ok: false, why: `목장이 꽉 찼어요. (${RC.capacity()}마리 · 땅굴상점에서 목장을 넓히거나 집을 넓히면 늘어나요)` };
     if (!RC.ensurePen()) return { ok: false, why: '집 근처에 울타리를 세울 자리가 없어요.' };
     if (!G.wallet.spend(k.price, 'animal')) return { ok: false, why: '몽이 조금 모자라요.' };
     const first = !st.animals.length;
@@ -258,8 +280,8 @@
     RC.tick(); return n;
   };
   G.save.section('ranch', {
-    v: 1, def: () => ({ pen: null, animals: [], trough: -1, troughUntil: 0, seq: 0, lastTick: -1, collected: 0, riding: null }),
-    get: () => ({ pen: st.pen, animals: st.animals.map((a) => ({ id: a.id, kind: a.kind, name: a.name, x: Math.round(a.x), y: Math.round(a.y), born: a.born, love: a.love, pet: a.pet, petAt: a.petAt || 0, fed: a.fed, ready: a.ready, gold: a.gold, double: a.double })), trough: st.trough, troughUntil: st.troughUntil || 0, seq: st.seq, lastTick: st.lastTick, collected: st.collected, riding: st.riding }),
+    v: 1, def: () => ({ pen: null, ext: 0, animals: [], trough: -1, troughUntil: 0, seq: 0, lastTick: -1, collected: 0, riding: null }),
+    get: () => ({ pen: st.pen, ext: st.ext || 0, animals: st.animals.map((a) => ({ id: a.id, kind: a.kind, name: a.name, x: Math.round(a.x), y: Math.round(a.y), born: a.born, love: a.love, pet: a.pet, petAt: a.petAt || 0, fed: a.fed, ready: a.ready, gold: a.gold, double: a.double })), trough: st.trough, troughUntil: st.troughUntil || 0, seq: st.seq, lastTick: st.lastTick, collected: st.collected, riding: st.riding }),
     set: (d) => { Object.assign(st, d); st.animals = (d.animals || []).map((a) => Object.assign({ tx: 0, ty: 0, wait: 0 }, a)); },
   });
   G.modules.add('ranch');
