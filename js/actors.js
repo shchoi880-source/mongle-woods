@@ -35,7 +35,7 @@
   };
 
   // 캐릭터 일러스트 (오너가 준비한 그림, assets/chars/s). 마을 이웃은 이 그림으로 그린다
-  const ILLU = ['bori', 'danchu', 'ddalang', 'hotteok', 'jjongal', 'lime', 'mongsil', 'mungchi', 'sogeum', 'tosil', 'todak', 'slowpoke', 'danpung'];
+  const ILLU = ['bori', 'danchu', 'ddalang', 'hotteok', 'jjongal', 'lime', 'mongsil', 'mungchi', 'sogeum', 'tosil', 'todak', 'slowpoke', 'danpung', 'bongbong', 'bogeul', 'dodam', 'sobok'];
   const illu = new Map();
   A.ILLU = ILLU;
   A.illuURL = (id, big) => `assets/chars/s/${id}${big ? '' : '-w'}.webp`;

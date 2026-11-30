@@ -263,7 +263,7 @@ ok('채팅 욕설 필터', G.net.filter('야 시발 뭐해').indexOf('시발') <
 
 // 이웃 이야기: 8명 × 4장, 선물 아이템이 모두 존재
 { let bad = []; for (const [id, arr] of Object.entries(G.story.S)) { if (arr.length !== 4) bad.push(id + ':len'); for (const sc of arr) if (sc.gift && !G.items.get(sc.gift.split('#')[0])) bad.push(sc.gift); }
-  ok('이웃 이야기 8명×4장·선물 확인', Object.keys(G.story.S).length === 8 && !bad.length, bad.join(',')); }
+  ok('이웃 이야기 12명×4장·선물 확인', Object.keys(G.story.S).length === Object.keys(G.npc.VILLAGERS).length && !bad.length, bad.join(',')); }
 
 // 축제: 4개, 조각 아이템·모자 잠금 번호
 ok('축제 4개·조각 아이템', G.fest.FESTS.length === 4 && G.fest.FESTS.every((f) => G.items.get(f.token) && f.hat >= 13 && f.hat <= 16));
