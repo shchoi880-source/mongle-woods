@@ -902,6 +902,7 @@
       q('🌿 재료', (sl) => catOf(sl.id) === 'mat', '재료');
       q('🦋 생물', (sl) => catOf(sl.id) === 'life', '생물');
       q('🥕 작물·요리', (sl) => catOf(sl.id) === 'food', '작물·요리');
+      q('🛋️ 가구', (sl) => catOf(sl.id) === 'furn', '가구');
       q('⬇ 전부', () => true, '');
       // 꺼내기 (보관함 → 가방) — 오너: 한 번에 다 빼는 게 없다
       const out = $('div', 'row wrap quick');
@@ -917,6 +918,7 @@
       o('🌿 재료', (b) => catOf(b.id) === 'mat', '재료');
       o('🦋 생물', (b) => catOf(b.id) === 'life', '생물');
       o('🥕 작물·요리', (b) => catOf(b.id) === 'food', '작물·요리');
+      o('🛋️ 가구', (b) => catOf(b.id) === 'furn', '가구');
       o('⬆ 전부', () => true, '');
       const col = (which) => {
         const list = which === 'bag' ? G.inv.slots : G.storage.slots, wrap = $('div', 'stocol ' + which + (side === which ? ' on' : ''));
