@@ -801,11 +801,28 @@
       const quick = $('div', 'row wrap quick');
       const moveAll = (test, msg) => { let n = 0; for (let i = G.inv.slots.length - 1; i >= 0; i--) { const sl = G.inv.slots[i], it = G.items.get(sl.id); if (it && it.cat !== 'letter' && test(sl, it) && G.storage.put(i)) n++; } G.audio.sfx(n ? 'pop' : 'error'); UI.toast(n ? `${msg} ${n}칸을 보관함에 넣었어요.` : '넣을 게 없어요.', { icon: '📦' }); render(); };
       const q = (label, test, msg) => { const b = $('button', 'btn small', label); b.onclick = () => moveAll(test, msg); quick.append(b); };
-      q('🔁 같은 물건 채우기', (sl) => G.storage.slots.some((b) => b.id === sl.id), '같은 물건');
-      q('🪵 재료 넣기', (sl) => catOf(sl.id) === 'mat', '재료');
-      q('🦋 생물 넣기', (sl) => catOf(sl.id) === 'life', '생물');
-      q('🥕 작물·요리 넣기', (sl) => catOf(sl.id) === 'food', '작물·요리');
-      q('⬇ 전부 넣기', () => true, '');
+      // 넣기 (가방 → 보관함)
+      quick.append($('span', 'qlabel', '넣기'));
+      q('🔁 보관함에 이미 있는 것만', (sl) => G.storage.slots.some((b) => b.id === sl.id), '보관함에 있던 종류');
+      q('🪵 재료', (sl) => catOf(sl.id) === 'mat', '재료');
+      q('🦋 생물', (sl) => catOf(sl.id) === 'life', '생물');
+      q('🥕 작물·요리', (sl) => catOf(sl.id) === 'food', '작물·요리');
+      q('⬇ 전부', () => true, '');
+      // 꺼내기 (보관함 → 가방) — 오너: 한 번에 다 빼는 게 없다
+      const out = $('div', 'row wrap quick');
+      out.append($('span', 'qlabel', '꺼내기'));
+      const takeAll = (test, msg) => {
+        let n = 0, full = false;
+        for (let i = G.storage.slots.length - 1; i >= 0; i--) { const b = G.storage.slots[i]; if (!test(b)) continue; if (G.storage.take(i)) n++; else full = true; }
+        G.audio.sfx(n ? 'pop' : 'error');
+        UI.toast(n ? `${msg} ${n}칸을 가방으로 꺼냈어요.${full ? ' 가방이 꽉 차서 일부는 남았어요.' : ''}` : full ? '가방이 꽉 찼어요.' : '꺼낼 게 없어요.', { icon: '🎒' }); render();
+      };
+      const o = (label, test, msg) => { const b = $('button', 'btn small ghost', label); b.onclick = () => takeAll(test, msg); out.append(b); };
+      o('🔁 가방에 이미 있는 것만', (b) => G.inv.slots.some((sl) => sl.id === b.id), '가방에 있던 종류');
+      o('🪵 재료', (b) => catOf(b.id) === 'mat', '재료');
+      o('🦋 생물', (b) => catOf(b.id) === 'life', '생물');
+      o('🥕 작물·요리', (b) => catOf(b.id) === 'food', '작물·요리');
+      o('⬆ 전부', () => true, '');
       const col = (which) => {
         const list = which === 'bag' ? G.inv.slots : G.storage.slots, wrap = $('div', 'stocol ' + which + (side === which ? ' on' : ''));
         wrap.append($('div', 'stohead', which === 'bag' ? `🎒 가방 ${list.length}/${G.inv.size} — 누르면 보관함으로` : `📦 보관함 ${list.length}/${G.storage.size} — 누르면 가방으로`));
@@ -825,7 +842,7 @@
         wrap.append(grid); return wrap;
       };
       const two = $('div', 'sto2'); two.append(col('bag'), col('box'));
-      pane.append(tabs, quick, two);
+      pane.append(tabs, quick, out, two);
     };
     render();
   }

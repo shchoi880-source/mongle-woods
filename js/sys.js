@@ -31,11 +31,13 @@
   // ---------- 가방 ----------
   // 12차 회의(가방·보관함): 많이 쌓기 — 재료·작물·씨앗·조개 99, 요리 30, 생물은 같은 종·같은 변이끼리 겹친다
   const CREATURE = new Set(['bug', 'fish', 'sea']);
+  // 오너: 같은 물건은 개수만 보여 주고 최대 수량은 무제한
+  const NOLIMIT = 1e9;
   G.items.stack = (id) => {
     const it = G.items.get(id); if (!it) return 1;
     const c = it.cat;
-    if (c === 'mat' || c === 'crop' || c === 'seed' || c === 'shell' || c === 'ranch' || CREATURE.has(c)) return Math.max(99, it.stack || 1);
-    if (c === 'dish') return Math.max(30, it.stack || 1);
+    if (c === 'letter' || c === 'tool') return 1;
+    if (c === 'mat' || c === 'crop' || c === 'seed' || c === 'shell' || c === 'ranch' || c === 'dish' || c === 'fossil' || c === 'valuable' || CREATURE.has(c) || (it.stack || 1) > 1) return NOLIMIT;
     return it.stack || 1;
   };
   // 같은 칸에 겹칠 수 있나: 부가 정보가 없거나, 생물이면 같은 변이(·계절빛)끼리
