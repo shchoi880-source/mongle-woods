@@ -12,8 +12,40 @@
   function hourIn(ranges, h) { return ranges.some(([a, b]) => h >= a && h < b); }
   // 13차 회의: 달력 대신 지역의 계절 — month 자리에 그 계절의 세 달 목록을 넘긴다
   const SEASON_MONTHS = { spring: [3, 4, 5], summer: [6, 7, 8], autumn: [9, 10, 11], winter: [12, 1, 2] };
-  const monthsAt = (x, y) => SEASON_MONTHS[G.world.seasonAt(x / TILE, y / TILE)] || [G.time.month()];
-  function available(sp, month, hour) { return (Array.isArray(month) ? month.some((m) => sp.months.includes(m)) : sp.months.includes(month)) && hourIn(sp.hours, hour); }
+  // 13차 회의 2단계: 지역마다 사는 생물을 고르게 나눈다 (예전 달 데이터가 여름에 몰려 있어서 여름이 거의 전부였다)
+  // 종마다 「사는 지역」 1~2곳: 달이 가장 많이 겹치는 계절부터, 지역마다 비슷한 수가 되게. 겨울 산은 땅·바위·나무 곤충이 겨울을 난다
+  const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+  let regionsDone = false;
+  function assignRegions() {
+    if (regionsDone) return; regionsDone = true;
+    for (const tb of ['bugs', 'fish']) {
+      const all = G.data.all(tb).filter((r) => r.months && !r.cloud);
+      const score = (r, q) => SEASON_MONTHS[q].filter((m) => r.months.includes(m)).length;
+      const cnt = { spring: 0, summer: 0, autumn: 0, winter: 0 };
+      const cap = Math.ceil(all.length / 4) + 1;
+      // 1) 주 지역: 갈 수 있는 계절이 적은 종부터, 덜 찬 지역으로
+      const order = all.slice().sort((a, b) => SEASONS.filter((q) => score(a, q)).length - SEASONS.filter((q) => score(b, q)).length || a.ix - b.ix);
+      for (const r of order) {
+        const ok = SEASONS.filter((q) => score(r, q) > 0).sort((a, b) => (cnt[a] >= cap) - (cnt[b] >= cap) || score(r, b) - score(r, a) || cnt[a] - cnt[b]);
+        const q = ok[0] || 'summer'; r.regions = [q]; cnt[q]++;
+      }
+      // 2) 두 번째 지역: 지역마다 cap×1.3이 될 때까지, 달이 겹치는 종을 하나 더 (겨울 산은 땅·바위·나무 곤충도)
+      const want = Math.round(cap * 1.3);
+      for (const q of SEASONS) {
+        const hardy = (r) => tb === 'bugs' && q === 'winter' && ['ground', 'rock', 'tree'].includes(r.loc);
+        const cand = all.filter((r) => r.regions.length < 2 && !r.regions.includes(q) && (score(r, q) > 0 || hardy(r))).sort((a, b) => score(b, q) - score(a, q) || a.ix - b.ix);
+        while (cnt[q] < want && cand.length) { cand.shift().regions.push(q); cnt[q]++; }
+      }
+    }
+  }
+  const monthsAt = (x, y) => G.world.seasonAt(x / TILE, y / TILE);
+  function available(sp, where, hour) {
+    if (!hourIn(sp.hours, hour)) return false;
+    if (sp.high) return true; // 고지대 곤충은 고지대 어디서나
+    if (typeof where === 'string') { assignRegions(); return sp.regions ? sp.regions.includes(where) : !sp.months || SEASON_MONTHS[where].some((m) => sp.months.includes(m)); }
+    return Array.isArray(where) ? where.some((m) => sp.months.includes(m)) : sp.months.includes(where);
+  }
+  const regionsOf = (sp) => { assignRegions(); return sp.regions || (sp.months ? SEASONS.filter((q) => SEASON_MONTHS[q].some((m) => sp.months.includes(m))) : SEASONS); };
   function scareScale(p) { return p.mode === 'sneak' ? 0 : p.mode === 'run' ? (p.tool === 'net' ? BUG_TUNE.netRunScare : BUG_TUNE.runScare) : p.tool === 'net' ? BUG_TUNE.netWalkScare : BUG_TUNE.walkScare; }
   function rollSize(sp, r, giant) {
     const s = u.lerp(sp.size[0], sp.size[1], Math.pow(r, 1.5));
@@ -434,5 +466,6 @@
     },
   };
 
+  E.regionsOf = regionsOf;
   G.modules.add('eco');
 })(globalThis.G);

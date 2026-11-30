@@ -26,6 +26,15 @@
       sched: [[7, 10, 'hill'], [10, 14, 'pond'], [14, 18, 'far'], [18, 23, 'garden']], tool: null },
     danchu: { name: '단추', species: 'penguin', pers: '꼼꼼', catch: '단정', bday: '06-02', plot: 'house5', look: { bow: '#ff6b6b' }, heart: '#46546a', moveIn: 2,
       sched: [[6, 9, 'home'], [9, 11, 'plaza'], [11, 13, 'stroll'], [13, 17, 'beach'], [17, 21, 'home']], tool: null },
+    // 13차 회의 3단계: 지역마다 새 이웃 하나 — 그림(assets/chars/s/<id>-w.webp)이 올라오면 이사 온다 (art)
+    bongbong: { name: '봉봉', species: 'duck', pers: '다정', catch: '뽀짝', bday: '04-05', plot: 'house9', look: { scarf: '#ffd24d' }, heart: '#f2b83a', art: true,
+      sched: [[6, 9, 'garden'], [9, 12, 'pond'], [12, 15, 'stroll'], [15, 18, 'plaza'], [18, 21, 'home']], tool: null },
+    bogeul: { name: '보글', species: 'crab', pers: '수줍', catch: '보글', bday: '07-27', plot: 'house10', look: { scarf: '#ff9a7a' }, heart: '#ff7a5a', art: true,
+      sched: [[6, 10, 'beach'], [10, 14, 'stroll'], [14, 18, 'beach'], [18, 22, 'home']], tool: null },
+    dodam: { name: '도담', species: 'raccoon', pers: '장난', catch: '헤헷', bday: '10-21', plot: 'house11', look: { scarf: '#e08a3a' }, heart: '#9c7a5a', art: true,
+      sched: [[7, 10, 'far'], [10, 13, 'river'], [13, 17, 'stroll'], [17, 20, 'garden'], [20, 23, 'home']], tool: null },
+    sobok: { name: '소복', species: 'owl', pers: '박식', catch: '부엉', bday: '12-20', plot: 'house12', look: { scarf: '#8c9ab8' }, heart: '#8c9ab8', art: true,
+      sched: [[5, 8, 'home'], [8, 12, 'far'], [12, 16, 'pond'], [16, 19, 'stroll'], [19, 24, 'hill']], tool: null },
   };
   const LV = [0, 5, 15, 35, 70]; // 하트 1~4 문턱
   // 좋아하는 선물: 아이템 id 또는 'cat:<분류>'
@@ -34,6 +43,8 @@
     lime: ['crop:strawberry', 'dish:pumpkin_pie', 'cat:shell'], jjongal: ['fruit_acorn', 'crop:corn', 'dish:grilled_corn', 'egg', 'dish:peanut_butter'],
     danchu: ['crop:radish', 'crop:spinach', 'cat:fossil'], hotteok: ['crop:sweet_potato', 'dish:matang', 'milk', 'dish:pancake', 'dish:pajeon'],
     mungchi: ['crop:wheat', 'crop:pumpkin', 'dish:carrot_soup'], mongsil: ['crop:cabbage', 'dish:cabbage_stew', 'star_fragment', 'dish:pumpkin_porridge'],
+    bongbong: ['crop:lettuce', 'crop:strawberry', 'dish:lettuce_salad', 'crop:pea'], bogeul: ['crop:watermelon', 'dish:hwachae', 'cat:shell', 'cat:sea'],
+    dodam: ['fruit_acorn', 'crop:sweet_potato', 'dish:pumpkin_pie', 'crop:peanut'], sobok: ['star_fragment', 'crop:garlic', 'dish:radish_soup', 'milk'],
   };
   const GIFT_SAY = {
     ddalang: ['우와아, 이거 내가 제일 좋아하는 거야! 어떻게 알았어?! 랄랄!', '고마워! 방울이 기뻐서 저절로 울려!'],
@@ -44,6 +55,10 @@
     hotteok: ['최고의 운동 간식이다! 힘이 솟아! 후끈!!', '고마워! 이걸로 열 바퀴 더 뛸 수 있어!'],
     mungchi: ['이거… 제일 좋아하는 거야…. 눈물 날 것 같아… 말랑….', '고마워…. 볼 주머니에 소중히 넣어 둘게….'],
     mongsil: ['예보에 없던 선물이야! 그것도 내가 제일 좋아하는 거! 포슬!', '고마워! 구름 병 옆에 둘게!'],
+    bongbong: ['어머나, 이거 내가 제일 좋아하는 거야! 꼭 안아 주고 싶어! 뽀짝!', '고마워! 오늘 밤 일기 첫 줄은 너야!'],
+    bogeul: ['…어, 이거… 제일 좋아하는 거야. 집게가 막 떨려. 보글….', '고, 고마워. 모래성 맨 꼭대기에 둘게.'],
+    dodam: ['헤헷! 이건 숨겨 둘 수가 없겠다. 너무 좋아서 자랑해야 해!', '고마워! 내 보물 굴에 일등으로 넣어 둘게!'],
+    sobok: ['오호… 이건 제가 아끼는 것이군요. 오늘 밤 별 관측 일지에 적어 두겠습니다. 부엉.', '고맙습니다. 책장 맨 윗칸에 모셔 두지요.'],
   };
   const isFav = (id, itemId) => (FAV[id] || []).some((f) => f === itemId || (f.startsWith('cat:') && (G.items.get(itemId) || {}).cat === f.slice(4)));
   const defSt = () => {
@@ -60,7 +75,7 @@
   const N = G.npc = {
     list, st, VILLAGERS, FAV, isFav,
     get: (id) => list.find((n) => n.id === id),
-    isResident(id) { const v = VILLAGERS[id]; if (!v) return false; if (!v.moveIn) return true; const created = (G.save.sections.get('meta').get() || {}).created || 0; return G.time.day() >= created + v.moveIn; },
+    isResident(id) { const v = VILLAGERS[id]; if (!v) return false; if (v.art && !(G.art && G.art.charImg && G.art.charImg(id))) return false; if (!v.moveIn) return true; const created = (G.save.sections.get('meta').get() || {}).created || 0; return G.time.day() >= created + v.moveIn; },
     level(id) { const fs = (st[id] || {}).fs || 0; let l = 0; for (let i = 1; i < LV.length; i++) if (fs >= LV[i]) l = i; return l; },
     init() {
       list.length = 0;
@@ -501,6 +516,74 @@
   add('danchu', 'net', ['잠자리채군요. 잡으신 곤충은 이름과 크기를 꼭 기록해 두세요. …도감이 해 준다고요? 편리하네요.']);
   add('danchu', 'rod', ['낚싯대를 드셨군요. 오늘 첫 캐스팅 시각을 여쭤봐도 될까요?']);
   add('danchu', 'hearts', ['{name} 님이 오신 날은 기록부에 별표를 칩니다. …요즘은 별표가 많아졌어요. 단정.']);
+  // 봉봉 (오리, 다정, 입버릇 "뽀짝") — 봄 마을 연못가
+  add('bongbong', 'first', ['어머, 새 얼굴! 나는 오리 봉봉이야. 연못가 꽃밭이 우리 집 마당이야. 뽀짝!', '배고프면 언제든 와. 상추 샐러드는 늘 넉넉히 만들어 두거든.']);
+  add('bongbong', 'greet_morning', ['좋은 아침! 이슬 맺힌 꽃 봤어? 오늘도 예쁘게 피었더라.', '아침은 먹었어? 안 먹었으면 우리 집 가자. 뽀짝.']);
+  add('bongbong', 'greet_day', ['{name}! 마침 꽃밭에 물 주고 있었어. 같이 할래?', '오늘 하늘이 꼭 갓 씻은 상추 같아. 파릇파릇!']);
+  add('bongbong', 'greet_evening', ['노을빛에 꽃잎이 주황색으로 물들었어. 이 시간이 제일 좋아.', '오늘 하루도 수고했어. 꼭 안아 줄까? 뽀짝.']);
+  add('bongbong', 'greet_night', ['밤엔 연못에 별이 떠. 꽃처럼 둥둥.', '늦었는데 따뜻하게 하고 다녀. 감기 걸리면 내가 수프 끓여 줄게.']);
+  add('bongbong', 'chat', [
+    '연못에서 헤엄치다가 개구리랑 눈이 마주쳤어. 서로 꾸벅 인사했지.',
+    '딸랑이 방울 소리가 들리면 봄이 왔다는 뜻이래. 난 그 소리가 참 좋아.',
+    '꽃 이름표를 만들고 있어. 「노랑이」「분홍이」… 라임이 보더니 흥칫하더라.',
+    '상추는 아침에 따야 제일 아삭해. 비밀인데 너한테만 알려 줄게.',
+    '겨울 산에 부엉이 박사가 산대. 언젠가 꽃씨 들고 놀러 가 보고 싶어.',
+    '여름 바닷가 보글이는 부끄럼쟁이야. 말 걸면 집게 뒤로 숨어. 귀엽지?',
+  ]);
+  add('bongbong', 'net', ['잠자리채구나! 꽃밭 나비들은 살살 잡아 줘. 꽃이 놀라거든.']);
+  add('bongbong', 'rod', ['낚시하러 가? 연못 물고기들한테 안부 전해 줘. 뽀짝.']);
+  add('bongbong', 'hearts', ['{name}은 내 꽃밭에서 제일 예쁜 꽃 같아. 정말이야, 뽀짝!']);
+  // 보글 (꽃게, 수줍, 입버릇 "보글") — 여름 바닷가
+  add('bogeul', 'first', ['…아, 안녕. 나, 나는 꽃게 보글이야. 바닷가 모래성은… 내가 쌓은 거야. 보글.', '처음 보는 얼굴이라 집게가 떨려. 금방 괜찮아질 거야….']);
+  add('bogeul', 'greet_morning', ['…좋은 아침. 밀물이 모래성을 반쯤 가져갔어. 다시 쌓으면 돼.', '아침 바다는 조용해서 좋아. 너도… 조용해서 좋아.']);
+  add('bogeul', 'greet_day', ['아, {name}. 조개껍데기 줍는 중이었어. 하나… 줄까?', '햇볕이 뜨거워. 그늘에서 잠깐 쉬다 가. 보글.']);
+  add('bogeul', 'greet_evening', ['노을 질 때 바다가 반짝여. 그때만 용기가 조금 나.', '…오늘 말을 세 번이나 했어. 다 너한테. 보글.']);
+  add('bogeul', 'greet_night', ['밤바다엔 반짝이는 플랑크톤이 있어. 별이 물에 떨어진 것 같아.', '늦었네. 모래 위는 미끄러우니까 조심해.']);
+  add('bogeul', 'chat', [
+    '옆으로만 걸어서 길을 자꾸 지나쳐. 그래서 바닷가 밖으로 잘 안 나가.',
+    '호떡이 모래사장을 뛰어서 모래성이 무너졌어. …괜찮아. 사과는 받았어.',
+    '소금이랑은 가끔 같이 조개를 세. 소금은 말이 적어서 편해.',
+    '파도 소리를 듣고 있으면 마음속 거품이 가라앉아. 보글보글.',
+    '박물관 느림보 박사님이 내 조개 모음을 칭찬해 줬어. 얼굴이 빨개졌어. …원래 빨개.',
+    '언젠가 제일 큰 모래성을 쌓을 거야. 그때… 구경 와 줄래?',
+  ]);
+  add('bogeul', 'net', ['…잠자리채. 나, 나는 곤충이 아니야. 집게 있어. 보글.']);
+  add('bogeul', 'rod', ['바다낚시 할 거야? 저쪽 바위 옆이 잘 잡혀. …내 비밀 장소야.']);
+  add('bogeul', 'hearts', ['{name} 앞에서는 집게가 안 떨려. 이상하지? …좋은 뜻이야. 보글.']);
+  // 도담 (너구리, 장난, 입버릇 "헤헷") — 가을 숲
+  add('dodam', 'first', ['짠! 놀랐지? 헤헷! 나는 너구리 도담이야. 가을 숲 낙엽 속에 숨는 게 특기야.', '방금 그거 장난이었어. 친구 하자는 인사야. 진짜로!']);
+  add('dodam', 'greet_morning', ['좋은 아침! 오늘 숨바꼭질 할래? 내가 술래 안 할래.', '아침 낙엽은 바삭바삭해서 밟는 맛이 있어. 헤헷.']);
+  add('dodam', 'greet_day', ['{name}! 방금 도토리 세 개 숨겼어. 어디 있는지는… 나도 까먹었어.', '오늘은 장난 안 쳤어. …아직은. 헤헷.']);
+  add('dodam', 'greet_evening', ['노을이 단풍보다 빨개. 숲이 불붙은 것 같아. 예쁘다.', '하루 종일 놀았더니 배고파. 군고구마 있으면 반만 줘.']);
+  add('dodam', 'greet_night', ['밤에는 내 눈가 무늬가 더 멋있어 보인대. 진짜야?', '늦었네! 무서우면 내가 숲 입구까지 데려다줄게.']);
+  add('dodam', 'chat', [
+    '쫑알이랑 도토리 숨기기 대결 중이야. 둘 다 어디 숨겼는지 몰라서 무승부야.',
+    '뭉치가 낮잠 잘 때 낙엽 이불 덮어 줬어. 일어나서 고맙다고 하더라. 헤헷.',
+    '가을 숲 나뭇잎은 다 모양이 달라. 오늘 모은 것 중엔 하트 모양도 있어.',
+    '장난은 웃자고 치는 거야. 아무도 안 웃으면 그건 장난이 아니래. 할멈이 그랬어.',
+    '여름 바닷가에 가 봤는데 모래가 너무 뜨거웠어. 발바닥이 고구마처럼 익을 뻔했어.',
+    '내 굴에는 보물이 잔뜩 있어. 반짝이 돌, 단추, 그리고 네가 준 것들.',
+  ]);
+  add('dodam', 'net', ['잠자리채! 나 잡아 볼래? 헤헷, 못 잡지롱!']);
+  add('dodam', 'rod', ['강에서 낚시? 큰 거 잡으면 나한테 자랑해. 나도 박수 쳐 줄게!']);
+  add('dodam', 'hearts', ['{name}한테는 장난 안 쳐. …가끔만 쳐. 소중한 친구니까. 헤헷.']);
+  // 소복 (부엉이, 박식, 입버릇 "부엉") — 겨울 산
+  add('sobok', 'first', ['반갑습니다. 겨울 산의 부엉이 소복입니다. 눈 덮인 숲의 별을 관측하지요. 부엉.', '궁금한 것이 있으면 언제든 물어보세요. 모르는 것은… 함께 찾아봅시다.']);
+  add('sobok', 'greet_morning', ['좋은 아침입니다. 저는 이제 잘 시간이지만… 당신을 보니 조금 더 깨어 있겠습니다.', '아침 눈은 발자국을 잘 남깁니다. 오늘 첫 발자국은 당신 것이군요.']);
+  add('sobok', 'greet_day', ['안녕하세요, {name}. 눈송이 모양을 기록하던 참입니다. 같은 모양은 하나도 없지요.', '겨울 산 전나무는 눈을 이고도 꺾이지 않습니다. 배울 점이 많지요. 부엉.']);
+  add('sobok', 'greet_evening', ['해가 지면 제 시간입니다. 오늘 밤 별자리를 하나 알려 드릴까요?', '저녁 공기가 차갑군요. 목도리는 두르셨습니까?']);
+  add('sobok', 'greet_night', ['저기 보이는 밝은 별이 몽글숲의 북극성입니다. 길을 잃으면 저걸 보세요.', '밤의 숲은 조용하지만 쓸쓸하지는 않습니다. 당신이 왔으니까요. 부엉.']);
+  add('sobok', 'chat', [
+    '단추 군과 기록 이야기를 나누었습니다. 그는 숫자를, 저는 별을 셉니다. 잘 맞더군요.',
+    '몽실 양의 구름 예보는 놀랍게도 열 번에 한 번은 맞습니다. 대단한 확률이지요.',
+    '겨울 산 곤충은 바위 밑과 나무껍질 속에서 겨울을 납니다. 살살 찾아보세요.',
+    '책을 너무 많이 읽어서 책장이 둥지보다 커졌습니다. 이사를 가야 할지 고민입니다.',
+    '모르는 것을 모른다고 말하는 것이 박식함의 시작이라고 생각합니다. 부엉.',
+    '봄 마을 봉봉 양이 꽃씨를 보내 주었습니다. 눈이 녹으면 심어 볼 생각입니다.',
+  ]);
+  add('sobok', 'net', ['잠자리채로군요. 겨울 곤충은 느릿느릿하니 서두르지 마십시오.']);
+  add('sobok', 'rod', ['얼음장 아래에도 물고기가 삽니다. 참을성이 필요하지요. 부엉.']);
+  add('sobok', 'hearts', ['{name}은 제 관측 일지의 가장 밝은 별입니다. 학술적으로도, 개인적으로도. 부엉.']);
   // 호떡 (곰, 씩씩, 입버릇 "후끈")
   add('hotteok', 'first', ['오! 새 얼굴! 나는 호떡! 운동이 취미고 특기는 운동이야! 후끈!', '겨울인데 반팔이냐고? 근육이 목도리야! …그래도 목도리는 세 개 했어.']);
   add('hotteok', 'greet_morning', ['좋은 아침! 해변 열 바퀴 돌고 왔어! 너도 같이 뛸래? 후끈!', '아침 공기 최고! 폐가 웃고 있어!']);

@@ -3,8 +3,8 @@
   'use strict';
   const $ = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const NAMES = { ddalang: '딸랑', bori: '보리 할멈', todak: '토닥', tosil: '토실', kongal: '콩알', sogeum: '소금', lime: '라임', slowpoke: '느림보 박사', jjongal: '쫑알', danchu: '단추', hotteok: '호떡', mungchi: '뭉치', mongsil: '몽실', danpung: '단풍', sys: '' };
-  const NAMECOL = { ddalang: '#ff8fb1', bori: '#c98e5a', todak: '#8a7366', tosil: '#b48aa6', kongal: '#8fb4ff', sogeum: '#6fa8c9', lime: '#9bc94a', slowpoke: '#7fae7a', jjongal: '#e09a56', danchu: '#46546a', hotteok: '#b07a4e', mungchi: '#e8a868', mongsil: '#a68ee0', danpung: '#d0702c' };
+  const NAMES = { ddalang: '딸랑', bori: '보리 할멈', todak: '토닥', tosil: '토실', kongal: '콩알', sogeum: '소금', lime: '라임', slowpoke: '느림보 박사', jjongal: '쫑알', danchu: '단추', hotteok: '호떡', mungchi: '뭉치', mongsil: '몽실', danpung: '단풍', bongbong: '봉봉', bogeul: '보글', dodam: '도담', sobok: '소복', sys: '' };
+  const NAMECOL = { ddalang: '#ff8fb1', bori: '#c98e5a', todak: '#8a7366', tosil: '#b48aa6', kongal: '#8fb4ff', sogeum: '#6fa8c9', lime: '#9bc94a', slowpoke: '#7fae7a', jjongal: '#e09a56', danchu: '#46546a', hotteok: '#b07a4e', mungchi: '#e8a868', mongsil: '#a68ee0', danpung: '#d0702c', bongbong: '#e0a020', bogeul: '#e8604a', dodam: '#8a6a4a', sobok: '#6a7a9c' };
 
   const UI = G.ui = { root: null, open: null };
   let hud = {}, toastBox, dialogEl, popEl, modalEl;
@@ -988,10 +988,11 @@
       const tb = kinds.find((x) => x[0] === k)[2];
       const info = $('div', 'slot-info', '<span class="muted">지금 있는 지역에서 만날 수 있는 친구는 테두리가 반짝여요.</span>');
       const SM = { spring: [3, 4, 5], summer: [6, 7, 8], autumn: [9, 10, 11], winter: [12, 1, 2] }, SN = { spring: '🌸 봄 마을', summer: '☀️ 여름 바닷가', autumn: '🍁 가을 숲', winter: '❄️ 겨울 산' };
-      const regs = (r) => (r.months ? Object.keys(SM).filter((q) => SM[q].some((m) => r.months.includes(m))).map((q) => SN[q]).join(' · ') : '');
+      const live = (r) => (k === 'bug' || k === 'fish' ? G.eco.regionsOf(r) : r.months ? Object.keys(SM).filter((q) => SM[q].some((m) => r.months.includes(m))) : []);
+      const regs = (r) => (r.high ? '⛰️ 고지대' : live(r).map((q) => SN[q]).join(' · '));
       for (const r of G.data.all(tb)) {
         const has = G.collect.has(k, r.ix);
-        const now = r.months && SM[G.world.seasonHere()].some((m) => r.months.includes(m));
+        const now = live(r).includes(G.world.seasonHere());
         const c = $('button', 'dexcell' + (has ? '' : ' unknown') + (now ? ' now' : ''));
         const id = (k === 'fossil' ? 'fossil:' : k + ':') + r.id;
         const dots = k === 'fossil' || !has ? '' : '<i class="vdots">' + G.VARIANTS.map((vr) => `<b class="${G.collect.has(k, r.ix, vr.v) ? 'on' : ''}" title="${vr.name || '일반'}"></b>`).join('') + '</i>';

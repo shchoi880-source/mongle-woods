@@ -15,6 +15,10 @@
     mungchi: { wall: '#fff6dc', wall2: '#ffecc0', floor: ['#f2dcb8', '#ead2aa'], items: [['bed', 0, 2, 3], ['cushion', 3, 3, 3], ['cushion', 5, 4, 1], ['rug', 3, 4, 3], ['teddy', 8, 2, 3], ['lamp', 2, 2, 3], ['plant', 8, 6, 0]] },
     mongsil: { wall: '#e8e0ff', wall2: '#d8ccff', floor: ['#e6def4', '#ddd4ee'], items: [['bed', 8, 2, 4], ['starlamp', 7, 2, 4], ['piano', 0, 2, 0], ['rug', 3, 4, 4], ['cushion', 4, 4, 4], ['floorlamp', 3, 2, 4], ['globe', 0, 6, 0]] },
     danchu: { wall: '#e4ecf4', wall2: '#d2dce8', floor: ['#c8d2dc', '#bec8d4'], items: [['bed', 8, 3, 1], ['desk', 0, 2, 0], ['chair', 1, 3, 0], ['clock', 3, 2, 0], ['shelf', 4, 2, 0], ['wardrobe', 7, 2, 1], ['bathtub', 7, 5, 1], ['plant', 0, 6, 0]] },
+    bongbong: { wall: '#fff6d6', wall2: '#ffecb0', floor: ['#e8d8b0', '#e0cea4'], items: [['bed', 0, 2, 3], ['plant', 3, 2, 0], ['tree_pot', 8, 2, 0], ['table', 4, 4, 0], ['chair', 3, 4, 0], ['rug', 5, 5, 2], ['fridge', 7, 2, 0]] },
+    bogeul: { wall: '#e0f2f6', wall2: '#cbe8ee', floor: ['#f0e2c0', '#e8d8b4'], items: [['bed', 8, 3, 0], ['aquarium', 0, 2, 0], ['globe', 2, 2, 0], ['rug', 3, 4, 1], ['shelf', 5, 2, 0], ['lamp', 7, 2, 0]] },
+    dodam: { wall: '#f6e2cc', wall2: '#ecd2b4', floor: ['#c89a6a', '#bf905e'], items: [['bed', 8, 3, 3], ['fireplace', 3, 2, 0], ['cushion', 4, 4, 1], ['cushion', 5, 4, 3], ['tv', 0, 2, 0], ['teddy', 7, 2, 0]] },
+    sobok: { wall: '#e4e8f4', wall2: '#d4daec', floor: ['#b8aa98', '#ae9f8c'], items: [['bed', 8, 3, 4], ['shelf', 0, 2, 0], ['shelf', 1, 2, 0], ['desk', 3, 2, 0], ['starlamp', 5, 2, 4], ['globe', 6, 2, 0], ['clock', 7, 2, 0]] },
   };
   let RW = W * TILE, RH = H * TILE, ox = 0, oy = 0, PXr = 2, saved = null, guest = null;
   const form = (id) => G.house.FORMS.find((f) => f.id === id);
@@ -53,7 +57,7 @@
     for (const it of ROOMS[VH.id].items) { const f = form(it[0]); if (!f || f.layer === 'rug') continue; const b = fpOf(it); if (fx > it[1] * TILE - 4 && fx < (it[1] + b.w) * TILE + 4 && fy > it[2] * TILE - 6 && fy < (it[2] + b.h) * TILE + 10) return { it, f }; }
     return null;
   }
-  const LOOKS = { ddalang: '방울이 잔뜩 달린 분홍 방이에요. 곰돌이 인형 귀에도 방울이 달려 있어요.', sogeum: '어항 옆 책상 위에 「강물 연구 일지 제37권」이 펼쳐져 있어요.', lime: '화분마다 이름표가 붙어 있어요. 「코코」「봄이」「흥칫이」….', jjongal: '책상 위에 쓰다 만 쫑알 일보 원고가 수북해요.', hotteok: '벽난로 옆에 아령 대신 고구마 두 개가 놓여 있어요.', mungchi: '방석이 여기저기… 어디든 누울 수 있는 방이에요.', mongsil: '천장에 구름 모빌이 빙글빙글 돌아요.', danchu: '모든 물건이 자로 잰 듯 반듯하게 놓여 있어요.' };
+  const LOOKS = { bongbong: '창가마다 꽃 화분이 놓여 있어요. 식탁 위엔 상추가 한 바구니 있어요.', bogeul: '어항 옆에 크기별로 줄 세운 조개껍데기가 있어요. 제일 큰 건 「보물 1호」래요.', dodam: '방구석마다 도토리가 숨겨져 있어요. 아마 도담도 다 기억하지는 못할 거예요.', sobok: '천장까지 닿는 책장에 별자리 책이 빼곡해요. 책상 위엔 관측 일지가 펼쳐져 있어요.', ddalang: '방울이 잔뜩 달린 분홍 방이에요. 곰돌이 인형 귀에도 방울이 달려 있어요.', sogeum: '어항 옆 책상 위에 「강물 연구 일지 제37권」이 펼쳐져 있어요.', lime: '화분마다 이름표가 붙어 있어요. 「코코」「봄이」「흥칫이」….', jjongal: '책상 위에 쓰다 만 쫑알 일보 원고가 수북해요.', hotteok: '벽난로 옆에 아령 대신 고구마 두 개가 놓여 있어요.', mungchi: '방석이 여기저기… 어디든 누울 수 있는 방이에요.', mongsil: '천장에 구름 모빌이 빙글빙글 돌아요.', danchu: '모든 물건이 자로 잰 듯 반듯하게 놓여 있어요.' };
   async function act() {
     const tg = target(), pl = G.player;
     if (!tg) { if (pl.y > RH - 30) VH.exit(); else { pl.squash = 0.12; G.audio.sfx('bump'); } return; }

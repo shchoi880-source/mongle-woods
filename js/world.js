@@ -239,6 +239,26 @@
       }
     }
     objs.push({ kind: 'falls', tx: fall.x, ty: fall.y, w: 1, h: 1, solid: true, deco: true });
+    // 13차 회의 3단계: 새 이웃 집 넷 (지역마다 하나) — 맨 끝에 덧붙여 다른 물체 자리는 그대로
+    for (const [key, owner, cx, cy] of [['house9', 'bongbong', plx - 46, ply - 2], ['house10', 'bogeul', rxAt(sY) + 66, coastAvg - 14], ['house11', 'dodam', rxAt(nY) + 66, nY + 12], ['house12', 'sobok', rxAt(nY) - 66, nY + 12]]) {
+      // 숲 한가운데면 그 자리 나무·꽃·바위를 치우고 짓는다
+      const NAT = new Set(['tree', 'pine', 'fruit', 'flower', 'rock']);
+      const natAt = new Map(); for (const ob of objs) if (NAT.has(ob.kind)) natAt.set(ob.ty * W + ob.tx, ob);
+      let o = null;
+      for (let r = 0; r < 26 && !o; r++) for (let a = 0; a < Math.max(1, r * 8) && !o; a++) {
+        const ang = (a / Math.max(1, r * 8)) * Math.PI * 2, x = Math.round(cx + Math.cos(ang) * r - 2), y = Math.round(cy + Math.sin(ang) * r - 1);
+        let ok = true;
+        for (let yy = y - 3; yy < y + 3 + 3 && ok; yy++) for (let xx = x - 3; xx < x + 4 + 3 && ok; xx++) {
+          if (!inb(xx, yy)) { ok = false; break; }
+          const t = at(xx, yy), i = yy * W + xx;
+          if (t !== T.GRASS && t !== T.PATH) ok = false; else if (noBuild[i]) ok = false; else if (occ[i] && !natAt.has(i)) ok = false;
+        }
+        if (!ok) continue;
+        for (let yy = y - 1; yy < y + 5; yy++) for (let xx = x - 1; xx < x + 5; xx++) { const i = yy * W + xx, ob = natAt.get(i); if (ob) { objs.splice(objs.indexOf(ob), 1); natAt.delete(i); occ[i] = 0; } }
+        occupy(x, y, 4, 3); o = { kind: 'house', tx: x, ty: y, w: 4, h: 3, solid: true, owner }; objs.push(o);
+      }
+      if (o) { sites[key] = o; o.door = doorOf(o); road(o); }
+    }
     const plots = Object.fromEntries(Object.entries(sites).filter(([, o]) => o).map(([k, o]) => [k, { x: o.tx, y: o.ty, w: o.w, h: o.h, door: o.door }]));
     return { seed, gen: 2, w: W, h: H, terr, objs, plaza: { x: plx, y: ply }, pond, ponds, fall, bridges, plots, cliffY, coast, riverX, midY };
   }

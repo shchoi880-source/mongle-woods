@@ -73,9 +73,14 @@
   function arrange(id) {
     const s = SONGS[id], w = G.weather && G.weather.now ? G.weather.now().type : 'clear', indoor = !!s.soft;
     const rain = !indoor && (w === 'rain' || w === 'storm'), snow = !indoor && (w === 'snow' || (G.world && G.world.map && G.world.seasonHere() === 'winter'));
+    // 13차 회의 2단계: 지역마다 같은 곡을 다르게 — 겨울 산 오르골·느리게, 가을 숲 플루트·7화음, 여름 바닷가 마림바·살짝 빠르고 밝게, 봄 마을 그대로
+    const rg = !indoor && G.world && G.world.map ? G.world.seasonHere() : null;
+    const R = rg === 'winter' ? { lead: 'musicbox', bpm: 0.9, root: -2, comp: 'pad' } : rg === 'autumn' ? { lead: s.lead === 'kalimba' || s.lead === 'marimba' ? 'flute' : s.lead, bpm: 0.95, sev: true }
+      : rg === 'summer' ? { lead: s.lead === 'flute' || s.lead === 'musicbox' ? s.lead : 'marimba', bpm: 1.06, root: 2, perc: true } : {};
     return Object.assign({}, s, {
-      lead: rain ? 'piano' : snow && s.lead !== 'flute' ? 'musicbox' : s.lead,
-      bpm: Math.round(s.bpm * (rain ? 0.88 : 1)), perc: s.perc && !rain, rain,
+      lead: rain ? 'piano' : snow && s.lead !== 'flute' ? 'musicbox' : R.lead || s.lead,
+      bpm: Math.round(s.bpm * (rain ? 0.88 : 1) * (R.bpm || 1)), perc: (s.perc || R.perc) && !rain, rain,
+      root: s.root + (R.root || 0), comp: R.comp || s.comp, sev: s.sev || R.sev,
     });
   }
   // 펼침·쿵짝·긴 화음
@@ -155,9 +160,13 @@
       }
       if (waves) waves.g.gain.setTargetAtTime(k * 0.09, ac.currentTime, 0.8);
     }
-    // 새: 아침~오후, 바깥, 맑을 때
+    const rg = outdoor && G.world && G.world.map ? G.world.seasonHere() : null;
+    // 지역 소리: 여름 바닷가 낮 매미, 겨울 산 바람
+    if (outdoor && !wet && rg === 'summer' && h >= 10 && h < 17 && Math.random() < dt * 0.25) for (let i = 0; i < 10; i++) AU._tone('sawtooth', 5200 + (i % 2) * 300, 5000, 0.03, 0.006, i * 0.05, 'amb');
+    if (outdoor && rg === 'winter' && Math.random() < dt * 0.12) AU._noise(1.6, 0.05, 520, 0.9, 0, 'lowpass', 'amb');
+    // 새: 아침~오후, 바깥, 맑을 때 (봄 마을은 더 자주, 겨울 산은 드물게)
     if (birdT <= 0) {
-      birdT = 2.5 + Math.random() * 5;
+      birdT = (rg === 'spring' ? 1.6 : rg === 'winter' ? 7 : 2.5) + Math.random() * 5;
       if (outdoor && !wet && h >= 5 && h < 18) {
         const base = 2600 + Math.random() * 1600, n = 2 + Math.floor(Math.random() * 3);
         for (let i = 0; i < n; i++) AU._tone('sine', base * (1 + (i % 2) * 0.18), base * (1.25 - (i % 2) * 0.3), 0.07, 0.035, i * 0.11, 'amb');
@@ -165,7 +174,7 @@
     }
     // 풀벌레: 밤, 바깥, 겨울 아님
     if (bugT <= 0) {
-      bugT = 0.9 + Math.random() * 0.8;
+      bugT = (rg === 'autumn' ? 0.5 : 0.9) + Math.random() * 0.8; // 가을 숲은 풀벌레가 많다
       if (outdoor && !wet && (h >= 19 || h < 4) && (G.world && G.world.map ? G.world.seasonHere() : G.time.season()) !== 'winter') for (let i = 0; i < 3; i++) AU._tone('sine', 4300, 4250, 0.025, 0.012, i * 0.06, 'amb');
     }
   };
