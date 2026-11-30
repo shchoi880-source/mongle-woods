@@ -103,7 +103,7 @@ const ok = (name, cond, detail) => { console.log(`${cond ? '✔' : '✘'} ${name
 ok('V1 곤충 40종 이상', G.data.all('bugs').length >= 40, String(G.data.all('bugs').length));
 ok('V1 물고기 30종 이상', G.data.all('fish').length >= 30, String(G.data.all('fish').length));
 ok('V1 화석 12종', G.data.all('fossils').length === 12);
-ok('V1 바다생물 10종', G.data.all('sea').length === 10);
+ok('바다생물 20종 (2026-11 늘림)', G.data.all('sea').length === 20);
 ok('V1 조개 10종', G.data.all('shells').length === 10);
 for (const t of ['bugs', 'fish', 'fossils', 'shells', 'sea']) { const ix = G.data.all(t).map((r) => r.ix).sort((a, b) => a - b); ok(`V1 ${t} 번호 빈칸 없음`, ix.every((v, i) => v === i)); }
 for (const t of ['bugs', 'fish', 'fossils', 'shells', 'sea']) for (const r of G.data.all(t)) if (!G.items.get((t === 'bugs' ? 'bug' : t === 'fossils' ? 'fossil' : t === 'shells' ? 'shell' : t) + ':' + r.id)) ok(`V1 ${r.id} 아이템`, false);
@@ -184,13 +184,15 @@ ok('V8 모르는 섹션 보존', !!G.save.snapshot().future_thing);
 // 크기 예산
 ok('V10 세이브 크기 ≤ 160KB', G.save.size() <= G.save.LIMIT, (G.save.size() / 1024).toFixed(1) + 'KB');
 
-// 클라우드 충돌 정책: 한쪽만 바뀌면 자동, 양쪽이 바뀌면 반드시 선택.
+// 클라우드 충돌 정책: 한쪽만 바뀌면 자동, 양쪽이 바뀌어도 자동(조작 시간·진행 정도로). 계정 없던 마을만 고르기.
 const dc = G.cloud._decide, cm = { uid: 'u1', baseFingerprint: 'base', baseRevision: 2 };
 ok('클라우드 첫 연결은 로컬 업로드', dc('local', true, null, {}, 'u1') === 'upload');
 ok('클라우드 새 기기는 서버 복원', dc('blank', false, { fingerprint: 'server' }, {}, 'u1') === 'remote');
 ok('클라우드 서버만 변경 시 복원', dc('base', true, { fingerprint: 'server' }, cm, 'u1') === 'remote');
 ok('클라우드 로컬만 변경 시 업로드', dc('local', true, { fingerprint: 'base' }, cm, 'u1') === 'upload');
-ok('클라우드 양쪽 변경 시 충돌', dc('local', true, { fingerprint: 'server' }, cm, 'u1') === 'conflict');
+ok('클라우드 양쪽 변경 + 이 기기에서 거의 안 놂 = 서버 자동', dc('local', true, { fingerprint: 'server' }, cm, 'u1', { playDays: 9 }) === 'remote');
+ok('클라우드 양쪽 변경 + 이 기기 진행이 더 많음 = 이 기기로', dc('local', true, { fingerprint: 'server', summary: { playDays: 3, dex: 5 } }, Object.assign({ activeSinceSync: 600 }, cm), 'u1', { playDays: 4, dex: 5 }) === 'upload-force');
+ok('클라우드 양쪽 변경 + 서버 진행이 더 많음 = 서버로', dc('local', true, { fingerprint: 'server', summary: { playDays: 5, dex: 9 } }, Object.assign({ activeSinceSync: 600 }, cm), 'u1', { playDays: 4, dex: 5 }) === 'remote');
 ok('클라우드: 다른 계정 기기 마을은 서버 마을로', dc('local', true, { fingerprint: 'server' }, { uid: 'u2', baseFingerprint: 'b' }, 'u1') === 'remote');
 ok('클라우드: 계정 없이 하던 기존 마을 + 서버 마을 = 고르기', dc('local', true, { fingerprint: 'server' }, {}, 'u1') === 'conflict');
 ok('클라우드: 계정 없이 하던 기존 마을 + 빈 계정 = 그 마을로 연결', dc('local', true, null, {}, 'u1') === 'upload');
@@ -268,9 +270,14 @@ ok('축제 4개·조각 아이템', G.fest.FESTS.length === 4 && G.fest.FESTS.ev
 
 // 가방: 쌓기·가득 참
 G.inv.slots.length = 0;
-ok('가방 쌓기', G.inv.add('branch', 45) === 0 && G.inv.slots.length === 2 && G.inv.count('branch') === 45);
-for (let i = 0; i < 35; i++) G.inv.add('fish:carp', 1, { size: 30 + i, v: 0 });
-ok('가방 30칸 상한', G.inv.slots.length === G.inv.size && G.inv.size === 30 && !G.inv.canFit('fish:carp', { size: 1 }));
+ok('가방 쌓기 (12차 회의: 재료 99개)', G.inv.add('branch', 145) === 0 && G.inv.slots.length === 2 && G.inv.count('branch') === 145);
+for (let i = 0; i < 5; i++) G.inv.add('fish:carp', 1, { size: 30 + i, v: 0 });
+ok('같은 종·같은 변이 생물은 한 칸에 겹친다(가장 큰 크기 기록)', G.inv.slots.length === 3 && G.inv.count('fish:carp') === 5 && G.inv.slots[2].x.size === 34);
+G.inv.add('fish:carp', 1, { size: 50, v: 1 });
+ok('변이가 다르면 다른 칸', G.inv.slots.length === 4);
+G.inv.slots.length = 0;
+for (let i = 0; i < 45; i++) G.inv.add('furn:sofa', 1, { c: i % 6 });
+ok('가방 40칸 상한', G.inv.slots.length === G.inv.size && G.inv.size === 40 && !G.inv.canFit('furn:sofa', { c: 0 }));
 
 // 보관함: 넣고 빼기
 { G.inv.slots.length = 0; G.inv.add('branch', 25); G.storage.slots.length = 0;
