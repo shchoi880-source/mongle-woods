@@ -553,7 +553,7 @@ html.kb .chatlog.open, html.kb .chatlog.under { display: flex; bottom: calc(70px
 .giftfoot { position: sticky; bottom: 0; margin-top: 10px; background: var(--paper); border: 2px solid var(--line); border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 -6px 16px rgba(91,70,54,.12); }
 .giftfoot .qn { font-weight: 800; }
 /* 팔기: 개수 칸과 팔기 버튼이 늘 아래에 보이게 */
-.qtybox.dockq { position: sticky; bottom: 62px; z-index: 2; background: var(--paper); padding-top: 6px; box-shadow: 0 -8px 12px -8px rgba(91,70,54,.2); max-height: 34vh; overflow-y: auto; }
+.qtybox.dockq { background: var(--paper); padding-top: 6px; }
 .shopfoot { position: sticky; bottom: 0; z-index: 3; background: var(--paper); padding-bottom: 4px; margin-bottom: 0; }
 /* 가방 보는 순서 · 종류 제목 */
 .sortsel { font: inherit; font-size: 13px; font-weight: 700; border: 2px solid var(--line); border-radius: 12px; padding: 5px 8px; background: #fff; color: var(--ink); }

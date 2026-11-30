@@ -626,12 +626,14 @@
   // 친구에게 선물: 가방에서 하나 골라 보낸다
   // 개수 고르기: [－] [입력칸] [＋] [1개 남기기] [전부] — 팔기·선물 공통
   function qtyControl(max, value, onChange, opts = {}) {
-    const wrap = $('div', 'qtyctl'), v = Math.max(1, Math.min(max, value | 0 || 1));
-    const set = (n) => onChange(Math.max(1, Math.min(max, n | 0 || 1)));
-    const b = (t, fn) => { const x = $('button', 'btn small ghost', t); x.onclick = () => { G.audio.sfx('tap'); fn(); }; return x; };
+    // 오너: 입력할 때마다 위로 튄다 → 화면을 다시 그리지 않고 이 칸의 숫자만 바꾼다
+    const wrap = $('div', 'qtyctl'); let v = Math.max(1, Math.min(max, value | 0 || 1));
     const inp = $('input'); inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = 1; inp.max = max; inp.value = v; inp.className = 'qtyin';
-    inp.onchange = () => set(+inp.value); inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); set(+inp.value); } e.stopPropagation(); };
-    inp.onfocus = () => { G.input.lock('qty'); inp.select(); }; inp.onblur = () => G.input.unlock('qty');
+    const set = (n) => { v = Math.max(1, Math.min(max, n | 0 || 1)); inp.value = v; onChange(v); };
+    const b = (t, fn) => { const x = $('button', 'btn small ghost', t); x.onclick = (e) => { e.preventDefault(); G.audio.sfx('tap'); fn(); }; return x; };
+    inp.oninput = () => { if (inp.value !== '' && +inp.value >= 1) { v = Math.min(max, +inp.value | 0); onChange(v); } };
+    inp.onchange = () => set(+inp.value); inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); set(+inp.value); inp.blur(); } e.stopPropagation(); };
+    inp.onfocus = () => { G.input.lock('qty'); inp.select(); }; inp.onblur = () => { G.input.unlock('qty'); set(+inp.value); };
     wrap.append(b('－', () => set(v - 1)), inp, $('span', 'muted small', `/ ${max}`), b('＋', () => set(v + 1)));
     if (opts.keepOne && max > 1) wrap.append(b('1개 남기기', () => set(max - 1)));
     wrap.append(b('전부', () => set(max)));
@@ -657,8 +659,9 @@
         const one = (G.items.get(pick.id) || {}).cat === 'valuable';
         const foot = $('div', 'giftfoot');
         foot.append($('div', 'qn', `${esc(G.items.name(pick.id, pick.x))}${pick.n > 1 ? ` · 가진 것 ${pick.n}개` : ''}`));
-        if (pick.n > 1 && !one) foot.append(qtyControl(pick.n, qty, (n) => { qty = n; render(); }));
-        const go = $('button', 'btn', `🎁 ${one ? 1 : qty}개 보내기`); go.onclick = send; foot.append(go);
+        const go = $('button', 'btn', `🎁 ${one ? 1 : qty}개 보내기`); go.onclick = send;
+        if (pick.n > 1 && !one) foot.append(qtyControl(pick.n, qty, (n) => { qty = n; go.textContent = `🎁 ${n}개 보내기`; }));
+        foot.append(go);
         body.append(foot);
       }
     };
@@ -897,28 +900,12 @@
     render();
   }
   function catalogInto(body, render) {
-    // 🌟 오늘의 특가: 날마다 바뀌는 가구 6개를 원래 값에 (하루 1개씩)
-    const today = G.shop.stock().filter((e) => e.kind === 'furn');
-    for (const e of today) G.house.see(e.id);
-    if (today.length) {
-      body.append($('div', 'pane-head', `<span>🌟 오늘의 특가 · 원래 값, 하루 1개씩 · 내일 바뀌어요</span>`));
-      const tr = $('div', 'buyrow');
-      for (const e of today) {
-        const sold = G.shop.soldOut(e);
-        const card = $('button', 'buycard deal' + (sold ? ' off' : ''), `<img src="${G.art.iconURL('furn:' + e.id + '#' + (e.c || 0), 64)}" alt=""><b>${esc(e.name)}</b><small>${sold ? '오늘 다 팔림' : G.fmt.money(e.price)}</small>`);
-        card.disabled = sold;
-        card.onclick = () => { const r = G.shop.buy(e); if (!r.ok) { UI.toast(r.why || '살 수 없어요.', { icon: '🛋️' }); G.audio.sfx('error'); return; } G.audio.sfx('coin'); UI.toast(`${e.name}을(를) 샀어요! 가방에 넣었어요.`, { icon: '🛋️' }); render(); };
-        tr.append(card);
-      }
-      body.append(tr);
-    }
-    const list = G.house.catalog();
-    body.append($('div', 'pane-head', `<span>📖 본 적 있는 가구 ${list.length}/${G.house.SHOP_FORMS.length}종 · 언제든 원하는 색으로 (값 +20%) · 주문하면 가방으로 와요 · 내 돈 ${G.fmt.money(G.wallet.get())}</span>`));
-    if (!list.length) body.append($('div', 'muted small', '아직 본 가구가 없어요. 위의 오늘의 특가를 보면 여기에 쌓여요.'));
+    const list = G.house.SHOP_FORMS; // 오너: 오늘의 가구 같은 것 말고 다 보여 줘
+    body.append($('div', 'pane-head', `<span>🛋️ 가구 ${list.length}종 · 원하는 색으로 골라 주문하면 가방으로 와요 · 내 돈 ${G.fmt.money(G.wallet.get())}</span>`));
     const row = $('div', 'buyrow');
     UI._catCol = UI._catCol || {};
     for (const f of list) {
-      const c = UI._catCol[f.id] || 0, price = Math.round(f.val * 1.2);
+      const c = UI._catCol[f.id] || 0, price = f.val;
       const card = $('div', 'buycard', `<img src="${G.art.iconURL('furn:' + f.id + '#' + c, 64)}" alt=""><b>${esc(G.items.name('furn:' + f.id, { c }))}</b><small>${G.fmt.money(price)}</small>`);
       if (f.col) {
         const pal = $('div', 'palette');
@@ -1226,6 +1213,7 @@
 
   // ---------- 상점 (가판대) ----------
   UI.shop = () => UI.modal('땅굴상점 가판대', (body, close) => {
+    let updTotal = () => {};
     const sel = new Map(); // 칸 → 팔 개수 (오너: 겹친 칸을 누르면 전부 팔려서 곤란 → 개수 고르기)
     const tr = G.market.trend();
     const groups = { tool: '도구·확장', seed: '씨앗', animal: '목장', valuable: '귀중품', ...G.shop.WARDROBE }; // 가구는 카탈로그로 합침 (오너: 둘이 뭐가 달라?)
@@ -1279,7 +1267,7 @@
             const k = Math.min(s.n, sel.get(s)), row = $('div', 'qtyrow');
             row.innerHTML = `<img src="${G.art.iconURL(G.items.icon(s.id, s.x), 64)}" alt=""><span class="qn"></span>`;
             row.querySelector('.qn').textContent = G.items.name(s.id, s.x);
-            row.append(qtyControl(s.n, k, (n) => { sel.set(s, n); const sc = body.scrollTop; render(); body.scrollTop = sc; }, { keepOne: true }));
+            row.append(qtyControl(s.n, k, (n) => { sel.set(s, n); updTotal(); }, { keepOne: true }));
             qbox.append(row);
           }
           body.append(qbox); qbox.classList.add('dockq');
@@ -1287,6 +1275,7 @@
         const foot = $('div', 'shopfoot');
         const sb = $('button', 'btn big' + (total ? '' : ' off'), total ? `${G.fmt.money(total)}에 팔기` : '팔 물건을 골라요');
         sb.disabled = !total;
+        updTotal = () => { const t = items.reduce((sum, s) => sel.has(s) ? sum + G.items.sellPrice(s.id, s.x) * Math.min(s.n, sel.get(s)) : sum, 0); sb.textContent = t ? `${G.fmt.money(t)}에 팔기` : '팔 물건을 골라요'; sb.disabled = !t; sb.classList.toggle('off', !t); };
         sb.onclick = () => {
           const selectedSlots = G.inv.slots.flatMap((s, i) => sel.has(s) ? [[i, Math.min(s.n, sel.get(s))]] : []);
           const got = G.market.sell(selectedSlots);
