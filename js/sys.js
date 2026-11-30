@@ -180,7 +180,10 @@
       // 계절 씨앗 (3개 묶음) + 물뿌리개
       if (G.farm) {
         const season = G.farm.SEASON_OF(G.time.dayDate(d).m);
-        for (const c of G.data.all('crops').filter((x) => x.season === season)) list.push({ kind: 'seed', id: c.id, name: c.name + ' 씨앗 3개', price: c.seed * 3, key: 'seed_' + c.id });
+        // 오너: 씨앗 사려는데 다 안 보인다 — 계절 씨앗만 팔던 것 → 전부 팔고, 제철 것을 앞에 (제철이 아니면 천천히 자란다)
+        const SN = { spring: '봄', summer: '여름', autumn: '가을', winter: '겨울' };
+        const crops = G.data.all('crops').slice().sort((a, b) => (b.season === season) - (a.season === season) || a.seed - b.seed);
+        for (const c of crops) list.push({ kind: 'seed', id: c.id, name: c.name + ' 씨앗 3개', price: c.seed * 3, key: 'seed_' + c.id, detail: c.season === season ? `🌸 지금 제철 · 다 자라는 데 ${c.grow}일` : `${SN[c.season]} 작물 · 지금은 천천히 자라요` });
         if (G.TOOLS.can && !G.player.hasTool('can')) list.push({ kind: 'tool', id: 'can', name: G.TOOLS.can.name, price: G.TOOLS.can.price, key: 'can' });
         if (G.farm.canExpand()) list.push({ kind: 'plot', id: 'plot', name: `텃밭 3칸 넓히기 (지금 ${G.farm.st.plots.length}칸)`, price: G.farm.expandPrice(), key: 'plot' });
       }
