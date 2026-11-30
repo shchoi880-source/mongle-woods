@@ -72,7 +72,7 @@
   // 날씨·계절에 따른 편곡
   function arrange(id) {
     const s = SONGS[id], w = G.weather && G.weather.now ? G.weather.now().type : 'clear', indoor = !!s.soft;
-    const rain = !indoor && (w === 'rain' || w === 'storm'), snow = !indoor && (w === 'snow' || (G.time.season && G.time.season() === 'winter'));
+    const rain = !indoor && (w === 'rain' || w === 'storm'), snow = !indoor && (w === 'snow' || (G.world && G.world.map && G.world.seasonHere() === 'winter'));
     return Object.assign({}, s, {
       lead: rain ? 'piano' : snow && s.lead !== 'flute' ? 'musicbox' : s.lead,
       bpm: Math.round(s.bpm * (rain ? 0.88 : 1)), perc: s.perc && !rain, rain,
@@ -166,7 +166,7 @@
     // 풀벌레: 밤, 바깥, 겨울 아님
     if (bugT <= 0) {
       bugT = 0.9 + Math.random() * 0.8;
-      if (outdoor && !wet && (h >= 19 || h < 4) && G.time.season() !== 'winter') for (let i = 0; i < 3; i++) AU._tone('sine', 4300, 4250, 0.025, 0.012, i * 0.06, 'amb');
+      if (outdoor && !wet && (h >= 19 || h < 4) && (G.world && G.world.map ? G.world.seasonHere() : G.time.season()) !== 'winter') for (let i = 0; i < 3; i++) AU._tone('sine', 4300, 4250, 0.025, 0.012, i * 0.06, 'amb');
     }
   };
   // 매 프레임: 기존 배경음 호출 지점(town·집·박물관)에서 update가 불리고, 자연 소리는 여기서

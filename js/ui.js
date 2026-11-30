@@ -986,17 +986,19 @@
       pane.append(sub);
       const grid = $('div', 'dex');
       const tb = kinds.find((x) => x[0] === k)[2];
-      const info = $('div', 'slot-info', '<span class="muted">이번 달에 만날 수 있는 친구는 테두리가 반짝여요.</span>');
+      const info = $('div', 'slot-info', '<span class="muted">지금 있는 지역에서 만날 수 있는 친구는 테두리가 반짝여요.</span>');
+      const SM = { spring: [3, 4, 5], summer: [6, 7, 8], autumn: [9, 10, 11], winter: [12, 1, 2] }, SN = { spring: '🌸 봄 마을', summer: '☀️ 여름 바닷가', autumn: '🍁 가을 숲', winter: '❄️ 겨울 산' };
+      const regs = (r) => (r.months ? Object.keys(SM).filter((q) => SM[q].some((m) => r.months.includes(m))).map((q) => SN[q]).join(' · ') : '');
       for (const r of G.data.all(tb)) {
         const has = G.collect.has(k, r.ix);
-        const now = r.months && r.months.includes(G.time.month());
+        const now = r.months && SM[G.world.seasonHere()].some((m) => r.months.includes(m));
         const c = $('button', 'dexcell' + (has ? '' : ' unknown') + (now ? ' now' : ''));
         const id = (k === 'fossil' ? 'fossil:' : k + ':') + r.id;
         const dots = k === 'fossil' || !has ? '' : '<i class="vdots">' + G.VARIANTS.map((vr) => `<b class="${G.collect.has(k, r.ix, vr.v) ? 'on' : ''}" title="${vr.name || '일반'}"></b>`).join('') + '</i>';
         c.innerHTML = `<img src="${G.art.iconURL(id, 64)}" alt=""><span>${has ? esc(r.name) : '???'}</span>${dots}`;
         c.onclick = () => {
           G.audio.sfx('tap');
-          if (!has) { info.innerHTML = `<b>???</b><br><span class="muted">${k === 'sea' ? '힌트: 썰물 때 해변의 조수 웅덩이' : r.loc ? '힌트: ' + ({ flower: '꽃 근처', air: '풀밭 하늘', ground: '땅 위', rock: '돌 옆', tree: '나무 줄기', water: '물가', lamp: '밤의 가로등', surface: '연못·강 물 위', river: '강', pond: '연못', sea: '바다' })[r.loc] : '땅속 어딘가'}${r.hours ? ' · ' + hoursText(r.hours) : ''}</span>`; return; }
+          if (!has) { info.innerHTML = `<b>???</b><br><span class="muted">${k === 'sea' ? '힌트: 썰물 때 해변의 조수 웅덩이' : r.loc ? '힌트: ' + ({ flower: '꽃 근처', air: '풀밭 하늘', ground: '땅 위', rock: '돌 옆', tree: '나무 줄기', water: '물가', lamp: '밤의 가로등', surface: '연못·강 물 위', river: '강', pond: '연못', sea: '바다' })[r.loc] : '땅속 어딘가'}${r.hours ? ' · ' + hoursText(r.hours) : ''}${regs(r) ? '<br>사는 곳: ' + regs(r) : ''}</span>`; return; }
           const best = G.collect.best(k, r.ix);
           const vlist = k === 'fossil' ? '' : '<br><span class="muted small">변이: ' + G.VARIANTS.map((vr) => (G.collect.has(k, r.ix, vr.v) ? '●' : '○') + (vr.name || '일반')).join(' ') + '</span>';
           info.innerHTML = `<b>${esc(r.name)}</b>${r.tier ? ' ' + '★'.repeat(r.tier) : ''}<br><span class="muted">${k === 'sea' ? monthsText(r.months) + ' · 썰물 때' : r.months ? monthsText(r.months) + ' · ' + hoursText(r.hours) : '화석'}${best ? ' · 최고 기록 ' + best + 'cm' : ''}</span>${vlist}`;

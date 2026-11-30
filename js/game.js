@@ -411,6 +411,7 @@
   // ---------- 업데이트 ----------
   // ---------- 자동 이동 (지도에서 장소를 누르면 걸어간다) ----------
   // 타일 BFS로 길을 찾고, 손으로 움직이면 바로 멈춘다
+  GM.REGION_NAME = { nw: ['❄️', '겨울 산'], ne: ['🍁', '가을 숲'], sw: ['🌸', '봄 마을'], se: ['☀️', '여름 바닷가'] };
   GM.autoGo = (tx, ty, name) => {
     const W = G.world, m = W.map; if (!m || (G.house && G.house.inside)) return false;
     GM.unstick(); // 서 있을 수 없는 자리면 가장 가까운 빈 칸으로
@@ -673,36 +674,36 @@
       const o = W.objAtTile(x, y); if (!o || seen.has(o)) continue; seen.add(o);
       const bx = o.tx * TILE, by = o.ty * TILE;
       const foot = (o.ty + o.h) * TILE;
-      const k = o.kind;
+      const k = o.kind, os = W.seasonAt(o.tx, o.ty); // 13차 회의: 물체도 그 지역의 계절로
       if (k === 'tree' || k === 'pine' || k === 'fruit') {
-        const sp = A.tree(k, A.season);
+        const sp = A.tree(k, os);
         R.push({ sy: foot - 6, draw: (c) => drawShaky(c, sp, bx + 16, foot - 6, -32, -74, o, 0, 0, 0.08, Math.sin(t * 1.4 + o.tx * 0.8 + o.ty * 0.5) * 0.018) });
       } else if (k === 'bigoak') {
-        const sp = A.bigOak(A.season);
+        const sp = A.bigOak(os);
         R.push({ sy: foot - 4, draw: (c) => drawShaky(c, sp, bx + 32, foot - 4, -56, -118, o) });
       } else if (k === 'flower') {
-        const sp = A.flower(o.var, A.season);
+        const sp = A.flower(o.var, os);
         R.push({ sy: by + 8, draw: (c) => c.drawImage(sp, bx, by, 32, 32) });
       } else if (k === 'rock') {
         const sp = A.rock(); R.push({ sy: foot - 6, draw: (c) => c.drawImage(sp, bx, by, 32, 32) });
       } else if (k === 'stall') {
         // 가판대는 앞뒤 두 장: 뒤(흙둔덕) → 두더지 → 앞(카운터·차양)
-        const back = A.building('stall_back', A.season, night), fr = A.building('stall', A.season, night);
+        const back = A.building('stall_back', os, night), fr = A.building('stall', os, night);
         R.push({ sy: by + 10, draw: (c) => c.drawImage(back, bx - 16, by - 44, 160, 140) });
         R.push({ sy: by + 80, draw: (c) => c.drawImage(fr, bx - 16, by - 44, 160, 140) });
       } else if (k === 'museum') {
-        const sp = A.building(G.museum.isOpen() ? 'museum' : 'museum_closed', A.season, night);
+        const sp = A.building(G.museum.isOpen() ? 'museum' : 'museum_closed', os, night);
         R.push({ sy: foot - 2, draw: (c) => c.drawImage(sp, bx - 16, by - 44, 160, 140) });
       } else if (k === 'post' || k === 'tent' || k === 'house') {
-        const sp = A.building(k === 'tent' ? ['tent', 'cabin', 'smallhouse', 'bighouse', 'dreamhouse'][G.nest.st.stage] || 'tent' : k, A.season, night);
+        const sp = A.building(k === 'tent' ? ['tent', 'cabin', 'smallhouse', 'bighouse', 'dreamhouse'][G.nest.st.stage] || 'tent' : k, os, night);
         R.push({ sy: foot - (k === 'stall' ? 30 : 2), draw: (c) => c.drawImage(sp, bx - 16, by - 44, 160, 140) });
       } else if (k === 'lantern') {
-        const sp = A.prop(o.n <= G.lantern.count() ? 'lantern_lit' : 'lantern', A.season, night);
+        const sp = A.prop(o.n <= G.lantern.count() ? 'lantern_lit' : 'lantern', os, night);
         R.push({ sy: foot - 4, draw: (c) => drawShaky(c, sp, bx + 16, foot - 4, -32, -76, o, 96, 80, 0.04) });
       } else if (k === 'workbench_out' || k === 'stove_out') {
         R.push({ sy: foot - 4, draw: (c) => G.workshop.draw(c, o, bx, foot) });
       } else if (k === 'lamp' || k === 'bench' || k === 'mailbox' || k === 'board' || k === 'signboard') {
-        const sp = A.prop(k === 'mailbox' && G.mail.unread() ? 'mailbox_full' : k, A.season, night);
+        const sp = A.prop(k === 'mailbox' && G.mail.unread() ? 'mailbox_full' : k, os, night);
         // 그림판 왼쪽 = 부지 왼쪽 - 16u. 두 칸짜리는 흔들림 축만 가운데로
         const pw = k === 'bench' || k === 'board' ? 2 : 1;
         R.push({ sy: foot - 4, draw: (c) => drawShaky(c, sp, bx + pw * 16, foot - 4, -16 - pw * 16, -76, o, 96, 80, 0.04) });
@@ -836,6 +837,15 @@
       G.events.updateMeteors(dt, cam.rect());
       G.events.updateRace(dt);
       if (!(G.net && G.net.guest)) G.ranch.update(dt, t);
+      // 13차 회의: 지역(계절)이 바뀌면 알려 준다 — 그림·생물·날씨는 그 지역의 계절
+      if (!(G.house && G.house.inside)) {
+        const rg = G.world.regionAt(pl.x / TILE, pl.y / TILE);
+        if (rg && rg !== GM.region) {
+          const first = GM.region === null; GM.region = rg; A.season = G.world.SEASON_OF_REGION[rg];
+          G.emit('region:change', { region: rg, season: A.season }); G.emit('weather:change', {});
+          if (!first) { const R = GM.REGION_NAME[rg]; G.ui.toast(`${R[0]} ${R[1]}에 들어왔어요`, { icon: R[0], ms: 2200 }); }
+        }
+      }
       if (G.net) G.net.update(dt);
       if (G.fest) G.fest.update(dt);
       G.ui.updateDialog(dt);
@@ -1026,16 +1036,27 @@
     G.scene.replace('town');
     afterWorld(true);
   }
+  GM._startTown = () => startTown(); // 시험용
   function startTown() {
     G.rng.setSeed(meta.seed);
     G.world.build(meta.seed);
+    // 13차 회의: 4계절 지역 지도로 바뀐 예전 저장 — 집 앞에서 시작, 텃밭·목장은 새 자리로(작물·동물째), 마당 가구는 보관함으로
+    if ((G.world.state.gen || 1) < 2) {
+      const tent = G.world.map.plots.tent; pl.x = tent.door.x * TILE + 16; pl.y = (tent.door.y + 1) * TILE + 10;
+      Object.assign(G.world.state, { drops: [], shakes: {}, taken: {}, gen: 2 });
+      G.farm.st.lay = 0; G.farm.st.side = 0; G.ranch.st.lay = 0;
+      let moved = 0;
+      if (G.yard) { for (const o of G.yard.st.items) { G.storage.slots.push({ id: 'furn:' + o.f, n: 1, x: { c: o.c || 0 } }); moved++; } G.yard.st.items.length = 0; const mg = G.items.compact(G.storage.slots); G.storage.slots.length = 0; G.storage.slots.push(...mg); G.save.mark('yard'); }
+      G.save.mark('world');
+      GM.bigMapNote = moved;
+    }
     if (!pl.x || !G.world.canStand(pl.x, pl.y, pl.r)) { const tent = G.world.map.plots.tent; pl.x = tent.door.x * TILE + 16; pl.y = (tent.door.y + 1) * TILE + 10; }
     GM.unstick();
     G.scene.replace('town');
     afterWorld(false);
   }
   async function afterWorld(fresh) {
-    A.season = G.time.season();
+    A.season = G.world.seasonHere(); GM.region = null;
     A.clearCache();
     G.world.refresh(G.time.day());
     if (G.nest.tick(G.time.day())) setTimeout(() => G.ui.toast(`${G.nest.cur().name} 공사가 끝났어요! 집이 넓어졌어요.`, { icon: '🏡', ms: 4000 }), 1500);
@@ -1052,6 +1073,7 @@
     G.ui.refreshHud();
     GM.started = true;
     G.net?.openIfAllowed();
+    if (GM.bigMapNote !== undefined) { const n = GM.bigMapNote; GM.bigMapNote = undefined; setTimeout(() => G.ui.say([{ who: 'sys', text: '마을이 네 배로 넓어졌어요! 🌸 봄 마을 · ☀️ 여름 바닷가 · 🍁 가을 숲 · ❄️ 겨울 산 — 지역마다 계절이 정해져 있어서, 그 계절의 곤충·물고기를 만나러 걸어가면 돼요.' }, { who: 'sys', text: `이웃들은 지역마다 둘씩 새 집으로 이사했고, 텃밭·목장은 집 옆 새 자리로 작물·동물째 옮겼어요.${n ? ` 마당에 놓았던 가구 ${n}개는 📦 보관함에 넣어 뒀어요.` : ''} 🗺️ 지도로 둘러보세요!` }]), 1800); }
     if (!G.quest.st.intro) {
       // 보리 할멈이 텐트 앞으로 마중 나온다
       const b = G.npc.get('bori');
@@ -1103,7 +1125,7 @@
     if (!GM.started) return;
     GM.checkHigh();
     G.world.refresh(p.day);
-    A.season = G.time.season(); A.clearCache();
+    A.season = G.world.seasonHere();
     G.ui.toast('새 아침! 몽글바람이 새 물건을 실어 왔어요. 나무·바위·상점·부탁이 다시 채워졌어요.', { icon: '🌤️', ms: 3600 });
     G.save.mark('day');
   });

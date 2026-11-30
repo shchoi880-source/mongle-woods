@@ -81,7 +81,9 @@
         const home = door(v.plot, 0, 1);
         const n = mk(id, v.name, v.species, v.look, home.x, home.y, { home, villager: true });
         // 이웃마다 다른 강가·연못가·바닷가 (예전엔 모두 광장에서 가장 가까운 한 곳이라 뭉쳤다)
-        const pickOf = (list, k) => (list && list.length ? list[u.hash32(m.seed || 1, k, id.length * 31 + id.charCodeAt(0) * 7 + id.charCodeAt(1)) % list.length] : null);
+        // 13차 회의: 넓은 지도 — 자기 집 가까운 곳(가까운 4곳 중 하나)에서 논다
+        const near4 = (list) => (list || []).slice().sort((a, b) => Math.hypot(a.x - home.x, a.y - home.y) - Math.hypot(b.x - home.x, b.y - home.y)).slice(0, 4);
+        const pickOf = (list, k) => { const l = near4(list); return l.length ? l[u.hash32(m.seed || 1, k, id.length * 31 + id.charCodeAt(0) * 7 + id.charCodeAt(1)) % l.length] : null; };
         n.spots = Object.assign({ home }, spots, { river: pickOf(spots.rivers, 1) || spots.river, pond: pickOf(spots.ponds, 2) || spots.pond, beach: pickOf(spots.beaches, 3) || spots.beach, walk: spots.walk });
         // 라임의 정원 = 집 근처 꽃밭
         n.spots.garden = nearestObj(m, 'flower', Math.floor(home.x / TILE), Math.floor(home.y / TILE)) || home;
@@ -90,10 +92,12 @@
         const ring = (c, rr) => standNear(c.x + Math.cos(ang) * rr * TILE, c.y + Math.sin(ang) * rr * TILE, n.r) || c;
         n.spots.plaza = ring(spots.plaza, 4); n.spots.oak = ring(spots.oak, 3);
         // 마을 바깥쪽: 광장에서 18칸 넘게 떨어진 자리 중 이웃마다 다른 방향(±70°)
-        const far = spots.walk.filter((q) => Math.hypot(q.tx - m.plaza.x, q.ty - m.plaza.y) >= 18);
-        const diff = (q) => { let d = Math.atan2(q.ty - m.plaza.y, q.tx - m.plaza.x) - ang; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return Math.abs(d); };
+        const hx = home.x / TILE, hy = home.y / TILE;
+        const far = spots.walk.filter((q) => { const d = Math.hypot(q.tx - hx, q.ty - hy); return d >= 6 && d <= 24; });
+        const diff = (q) => { let d = Math.atan2(q.ty - hy, q.tx - hx) - ang; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return Math.abs(d); };
         const sec = far.filter((q) => diff(q) < 1.2);
         n.spots.far = sec.length >= 3 ? sec : far.length ? far : spots.walk;
+        if (far.length >= 4) n.spots.walk = far; // 산책도 집 근처에서
         // 처음 놓일 때 지금 활동 장소 근처로
         const a = N.activity(n); if (a && a.ax) { const p = standNear(a.ax, a.ay, n.r); if (p) { n.x = p.x; n.y = p.y; n.tx = n.x; n.ty = n.y; } }
         n.awake = !(a && a.act === 'sleep');

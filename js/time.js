@@ -121,18 +121,20 @@
       const r = G.rng.stream(G.rng.KEYS.WEATHER, day)();
       return u.pickW(PATTERNS, r).id;
     },
-    at(day, hour) {
+    at(day, hour, season) {
       if (override) return override;
-      if (G.events && G.events.isFirstSnow(day) && hour >= 5 && hour < 16) return { type: 'snow', wind: 0.3, int: 0.8, first: true }; // 첫눈 아침
+      // 13차 회의: 날씨도 지역의 계절을 따른다 (겨울 산은 눈, 다른 곳은 비)
+      const sea = season || (G.world && G.world.map ? G.world.seasonHere() : null);
+      if (G.events && G.events.isFirstSnow(day) && hour >= 5 && hour < 16 && (!sea || sea === 'winter')) return { type: 'snow', wind: 0.3, int: 0.8, first: true }; // 첫눈 아침
       const p = G.weather.pattern(day);
-      const dd = T.dayDate(day); const winter = dd.m === 12 || dd.m <= 2;
+      const dd = T.dayDate(day); const winter = sea ? sea === 'winter' : dd.m === 12 || dd.m <= 2;
       const wet = winter ? 'snow' : 'rain';
       const r = G.rng.stream(G.rng.KEYS.WEATHER, day, 7);
       const s1 = Math.floor(r() * 18), len = 3 + Math.floor(r() * 5);
       // 05시 기준으로 시간 재배열
       const hh = (hour - G.C.DAY_H + 24) % 24;
       // 8차 회의: 날씨 꾸밈(fx) — 기본 종류(type)는 그대로 두고 볼거리만 더한다 (무지개·안개·잎·꽃잎·천둥·함박눈)
-      const r2 = r(), m = dd.m, fall = m >= 9 && m <= 11, spring = m >= 3 && m <= 5;
+      const r2 = r(), m = dd.m, fall = sea ? sea === 'autumn' : m >= 9 && m <= 11, spring = sea ? sea === 'spring' : m >= 3 && m <= 5;
       const breeze = (w) => (w > 0.35 && (fall || spring) ? (fall ? 'leaves' : 'petals') : '');
       if (p === 'clear') { const w = r() * 0.5; return { type: 'clear', wind: w, fx: breeze(w + r2 * 0.3) }; }
       if (p === 'cloudy') { const w = 0.3 + r() * 0.4; return { type: 'cloudy', wind: w, fx: hh < 4 ? 'fog' : breeze(w) }; }

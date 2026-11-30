@@ -327,7 +327,6 @@
       if (!planted) return;
       G.ui.toast(`${c.name} 씨앗을 ${planted}칸 심었어요!`, { icon: '🌱' });
       pl.squash = 0.12; G.audio.sfx('dig'); G.emit('farm:plant', { crop: c.id });
-      if (c.season !== SEASON_OF(G.time.month())) G.ui.toast(`${c.name}는 ${({ spring: '봄', summer: '여름', autumn: '가을', winter: '겨울' })[c.season]} 작물이라 천천히 자랄지도 몰라요. (그래도 자라요!)`, { icon: '🌱' });
       if (!pl.hasTool('can')) G.ui.toast('물뿌리개는 땅굴상점에서 팔아요.', { icon: '🚿' });
       else G.events.tip('water', '심었으면 물을 줘요! 한 번 주면 12분 동안 촉촉하고, 몇 분이면 다 자라요. 비 오면 저절로 자라요.');
       G.save.mark('farm'); return;

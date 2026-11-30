@@ -63,7 +63,11 @@
   function movePen(spot, w, h) {
     const p = st.pen, ox = p ? (spot[0] - p.x) * TILE : 0, oy = p ? (spot[1] - p.y) * TILE : 0;
     st.pen = { x: spot[0], y: spot[1], w, h };
-    for (const a of st.animals) { if (a.id === st.riding) continue; a.x += ox; a.y += oy; a.tx = 0; a.ty = 0; }
+    for (const a of st.animals) {
+      if (a.id === st.riding) continue; a.x += ox; a.y += oy; a.tx = 0; a.ty = 0;
+      // 그래도 울타리 밖이면 안으로 (지도가 통째로 바뀐 예전 저장)
+      if (a.x < (spot[0] + 0.5) * TILE || a.x > (spot[0] + w - 0.5) * TILE || a.y < (spot[1] + 0.8) * TILE || a.y > (spot[1] + h - 0.3) * TILE) { a.x = (spot[0] + 1 + Math.random() * (w - 2)) * TILE; a.y = (spot[1] + 1 + Math.random() * (h - 2)) * TILE; }
+    }
     G.world.clearNatural(spot[0] - 1, spot[1] - 1, w + 2, h + 2); G.save.mark('pen');
   }
   RC.LAYOUT = 2; RC._findPen = (w, h) => findPen(w, h, false); RC._anchor = (w, h) => penAnchor(w, h);
