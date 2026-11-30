@@ -110,8 +110,8 @@
       const path = new Path2D();
       // Trace between tile centers so a diagonal river is continuous at every zoom.
       for (let y = y0 - 1; y < m.h; y++) for (let x = -1; x < m.w; x++) {
-        const flags = +test(tile(x, y)) | (test(tile(x + 1, y)) << 1) |
-          (test(tile(x + 1, y + 1)) << 2) | (test(tile(x, y + 1)) << 3);
+        const flags = +test(tile(x, y), x, y) | (test(tile(x + 1, y), x + 1, y) << 1) |
+          (test(tile(x + 1, y + 1), x + 1, y + 1) << 2) | (test(tile(x, y + 1), x, y + 1) << 3);
         const px = (x + 0.5) * S, py = (y - y0 + 0.5) * S;
         if (flags === 15) { path.rect(px, py, S, S); continue; }
         if (!flags) continue;
@@ -149,6 +149,10 @@
     const coast = region(isLand);
     g.save(); g.translate(0, 1.7); paint(coast, '#d2c19d'); g.restore();
     paint(coast, pal[T.GRASS], 'grass', season === 'winter' ? 0.16 : 0.6);
+    // 13차 회의: 지역마다 계절 색
+    const SR = { nw: 'winter', ne: 'autumn', sw: 'spring', se: 'summer' };
+    const seasonOf = (x, y) => { if (!m.riverX) return season; const cx = Math.max(0, Math.min(m.w - 1, x)), cy = Math.max(0, Math.min(m.h - 1, y)); return SR[(cy < m.midY[cx] ? 'n' : 's') + (cx < m.riverX[cy] ? 'w' : 'e')]; };
+    if (m.riverX) for (const q of ['spring', 'summer', 'autumn', 'winter']) if (q !== season) paint(region((v, x, y) => isLand(v) && seasonOf(x, y) === q), A.mapColors(q)[T.GRASS]);
     g.save(); g.clip(coast);
     for (let y = y0; y < m.h; y += 13) for (let x = 0; x < m.w; x += 13) {
       if (!isLand(tile(x, y))) continue;
@@ -176,7 +180,7 @@
         const size = o.kind === 'bigoak' ? 7.5 : 3.4 + (G.u.hash32(m.seed, o.tx, o.ty, 82) & 3) * 0.42;
         g.strokeStyle = '#897352'; g.lineWidth = 1.2;
         g.beginPath(); g.moveTo(x, y + size * 0.6); g.lineTo(x, y + size * 1.25); g.stroke();
-        g.fillStyle = o.kind === 'pine' ? '#667f5f' : season === 'autumn' ? '#aa8657' : season === 'winter' ? '#a9b4a2' : '#748c62';
+        const ts = seasonOf(o.tx, o.ty); g.fillStyle = o.kind === 'pine' ? '#667f5f' : ts === 'autumn' ? '#aa8657' : ts === 'winter' ? '#a9b4a2' : '#748c62';
         g.beginPath();
         if (o.kind === 'pine') {
           g.moveTo(x, y - size); g.lineTo(x + size * 0.86, y + size * 0.62);
@@ -187,7 +191,16 @@
         g.beginPath(); g.ellipse(x - size * 0.22, y - size * 0.43, size * 0.46, size * 0.22, -0.22, 0, Math.PI * 2); g.fill();
       } else if (showPlaces && markerArt[o.kind]) {
         const wide = o.kind === 'house' ? 20 : 27;
-        g.drawImage(A.building(markerArt[o.kind], season, false), x - wide / 2, y - wide * 0.66, wide, wide * 0.88);
+        g.drawImage(A.building(markerArt[o.kind], seasonOf(o.tx, o.ty), false), x - wide / 2, y - wide * 0.66, wide, wide * 0.88);
+      }
+    }
+    // 지역 이름
+    if (m.riverX && showPlaces !== 'nolabel') {
+      g.font = `700 ${Math.round(S * 4.2)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const mid = m.midY[Math.floor(m.w / 2)], rx = m.riverX[mid] || m.w / 2;
+      for (const [nm, x, y] of [['❄️ 겨울 산', rx * 0.45, (G.world.HIGH_ROWS + mid) / 2], ['🍁 가을 숲', rx + (m.w - rx) * 0.55, (G.world.HIGH_ROWS + mid) / 2], ['🌸 봄 마을', rx * 0.45, mid + (m.h - mid) * 0.62], ['☀️ 여름 바닷가', rx + (m.w - rx) * 0.55, mid + (m.h - mid) * 0.62]]) {
+        const px = x * S, py = (y - y0) * S;
+        g.lineWidth = S * 1.1; g.strokeStyle = 'rgba(255,250,236,0.85)'; g.strokeText(nm, px, py); g.fillStyle = 'rgba(90,70,54,0.85)'; g.fillText(nm, px, py);
       }
     }
     return c;

@@ -149,9 +149,9 @@
     function region(test, dy = 0, r = 11) {
       g.beginPath();
       for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) {
-        if (!test(t(x, y))) continue;
+        if (!test(t(x, y), x, y)) continue;
         const px = x * TILE, py = y * TILE + dy;
-        const joined = normals.map(([nx, ny]) => test(t(x + nx, y + ny)));
+        const joined = normals.map(([nx, ny]) => test(t(x + nx, y + ny), x + nx, y + ny));
         if (joined.every(Boolean)) { g.rect(px, py, TILE, TILE); continue; }
         const radii = joined.map((j, i) => j || joined[(i + 3) % 4] ? 0 :
           r * (0.72 + (u.hash32(seed, x, y, i + 57) & 15) / 44));
@@ -176,7 +176,7 @@
         for (let i = 0; i < 4; i++) {
           const next = (i + 1) % 4;
           const [nx, ny] = normals[i], [mx, my] = normals[next];
-          if (!joined[i] || !joined[next] || test(t(x + nx + mx, y + ny + my))) continue;
+          if (!joined[i] || !joined[next] || test(t(x + nx + mx, y + ny + my), x + nx + mx, y + ny + my)) continue;
           const hx = px + corners[next][0], hy = py + corners[next][1], bend = r * 0.57;
           g.moveTo(hx, hy); g.lineTo(hx + nx * bend, hy + ny * bend);
           g.quadraticCurveTo(hx, hy, hx + mx * bend, hy + my * bend); g.closePath();
@@ -210,17 +210,22 @@
     union(isLand, C.wet, 6);
     union(isLand, C.sand, 0);
     paintRegion((v) => v === TT.SAND, 'dirt', 0.57, 'soft-light');
-    // 4) 풀
-    union(isGrassy, pal.grassD, 4);
-    union(isGrassy, pal.grass, 0);
+    // 4) 풀 — 13차 회의: 칸마다 그 지역의 계절 색 (경계는 둥근 가장자리로 부드럽게 섞인다)
+    const SA = (x, y) => W.seasonAt(x, y);
+    const here = new Set(); for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) here.add(SA(x, y));
+    const base = SA(cx * CH + CH / 2, cy * CH + CH / 2), others = [...here].filter((q) => q !== base);
+    const palOf = (x, y) => PAL[SA(x, y)] || pal;
+    union(isGrassy, PAL[base].grassD, 4);
+    union(isGrassy, PAL[base].grass, 0);
+    for (const q of others) { union((v, x, y) => isGrassy(v) && SA(x, y) === q, PAL[q].grassD, 4); union((v, x, y) => isGrassy(v) && SA(x, y) === q, PAL[q].grass, 0); }
     // 고지대(살짝 다른 톤)
-    union((v) => v === TT.HIGH, pal.high, 0, 8);
+    for (const q of here) union((v, x, y) => v === TT.HIGH && SA(x, y) === q, PAL[q].high, 0, 8);
     // 계절색 위에 워시와 마른 붓결을 얹는다. 패턴 기준점은 월드 원점이다.
     g.save(); region(isGrassy, 0, 11); g.clip();
-    const paintedGrass = material('grass', pal.snow ? 0.27 : 0.75, 'soft-light');
-    const cL = rgbA(pal.grassL), cD = rgbA(pal.grassD);
+    const paintedGrass = material('grass', PAL[base].snow ? 0.27 : 0.75, 'soft-light');
     for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) {
       if (!isGrassy(t(x, y))) continue;
+      const pp = palOf(x, y), cL = rgbA(pp.grassL), cD = rgbA(pp.grassD);
       const px = x * TILE + 16, py = y * TILE + 16, n = nz(x, y, 31);
       if (n > 0.54) soft(px, py, 36, cL, (n - 0.54) * 0.72);
       if (n < 0.44) soft(px, py, 36, cD, (0.44 - n) * 0.54);
@@ -267,7 +272,7 @@
         g.fillStyle = C.cliffL; g.fillRect(px, py + 10, TILE, 2);
       }
       // 윗 입술(고지대 풀)
-      g.fillStyle = pal.high; g.beginPath(); g.roundRect(px - 1, py - 4, TILE + 2, 11, 5); g.fill();
+      g.fillStyle = (PAL[W.seasonAt(x, y)] || pal).high; g.beginPath(); g.roundRect(px - 1, py - 4, TILE + 2, 11, 5); g.fill();
       // 아래 그림자
       g.fillStyle = 'rgba(70,50,40,0.18)'; g.fillRect(px, py + TILE, TILE, 6);
       if (isFall) { g.fillStyle = '#dff6ff'; g.fillRect(px + 4, py + 2, TILE - 8, TILE); }
@@ -294,6 +299,7 @@
     for (let y = ty0 + 1; y < ty1; y++) for (let x = tx0 + 1; x < tx1; x++) {
       const v = t(x, y), h = u.hash32(seed, x, y, 11), px = x * TILE, py = y * TILE;
       if ((v === TT.GRASS || v === TT.HIGH) && (h & 15) < 2) {
+        const pal = PAL[W.seasonAt(x, y)] || A.pal();
         const ox = 6 + (h >> 3 & 15), oy = 8 + (h >> 7 & 15);
         g.strokeStyle = rgbA(pal.tuft).replace('A', '0.54'); g.lineWidth = 1.35; g.lineCap = 'round'; g.beginPath();
         g.moveTo(px + ox - 2, py + oy); g.quadraticCurveTo(px + ox - 3, py + oy - 3, px + ox - 5, py + oy - 4);
@@ -478,8 +484,10 @@
     dreamhouse: [[90, 40, 14, 16, 7], [90, 64, 14, 16, 7], [16, 66, 20, 20, 10], [68, 70, 12, 14, 6]],
     tent: [[52, 82, 24, 22, 8]], museum: [[66, 100, 28, 36, 14]],
   };
-  function roofSnow(g, x, y, w) { if (A.season !== 'winter') return; P.rrect(g, x, y, w, 7, 4, '#ffffff', '#cbd8ea', 1); }
+  let drawSeason = 'spring';
+  function roofSnow(g, x, y, w) { if (drawSeason !== 'winter') return; P.rrect(g, x, y, w, 7, 4, '#ffffff', '#cbd8ea', 1); }
   function drawBuilding(g, kind, season, night) {
+    drawSeason = season;
     if (G.scenery?.building(g, kind, season, night)) return;
     // 기준: 스프라이트 좌상단 = 부지 좌상단에서 (-16, -44)u. 즉 부지 (0,0) → (16,44)
     const ox = 16, oy = 44;
@@ -598,7 +606,7 @@
       g.fillStyle = night ? '#ffe7a0' : '#6b4a3a';
       g.beginPath(); g.moveTo(ox + 48, oy + 20); g.quadraticCurveTo(ox + 58, oy + 42, ox + 62, oy + 60); g.lineTo(ox + 34, oy + 60); g.quadraticCurveTo(ox + 38, oy + 42, ox + 48, oy + 20); g.fill(); g.stroke();
       P.blob(g, ox + 48, oy - 8, 4, 4, '#ff7a7a', C.line, 1.2);
-      if (A.season === 'winter') P.blob(g, ox + 48, oy + 2, 8, 4, '#ffffff');
+      if (season === 'winter') P.blob(g, ox + 48, oy + 2, 8, 4, '#ffffff');
       return;
     }
     if (kind === 'museum' || kind === 'museum_closed') { // 조약돌 박물관 (4×3): 둥근 천막 + 조약돌 간판

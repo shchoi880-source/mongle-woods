@@ -10,7 +10,10 @@
   let spawnT = 0, fishT = 0;
 
   function hourIn(ranges, h) { return ranges.some(([a, b]) => h >= a && h < b); }
-  function available(sp, month, hour) { return sp.months.includes(month) && hourIn(sp.hours, hour); }
+  // 13차 회의: 달력 대신 지역의 계절 — month 자리에 그 계절의 세 달 목록을 넘긴다
+  const SEASON_MONTHS = { spring: [3, 4, 5], summer: [6, 7, 8], autumn: [9, 10, 11], winter: [12, 1, 2] };
+  const monthsAt = (x, y) => SEASON_MONTHS[G.world.seasonAt(x / TILE, y / TILE)] || [G.time.month()];
+  function available(sp, month, hour) { return (Array.isArray(month) ? month.some((m) => sp.months.includes(m)) : sp.months.includes(month)) && hourIn(sp.hours, hour); }
   function scareScale(p) { return p.mode === 'sneak' ? 0 : p.mode === 'run' ? (p.tool === 'net' ? BUG_TUNE.netRunScare : BUG_TUNE.runScare) : p.tool === 'net' ? BUG_TUNE.netWalkScare : BUG_TUNE.walkScare; }
   function rollSize(sp, r, giant) {
     const s = u.lerp(sp.size[0], sp.size[1], Math.pow(r, 1.5));
@@ -56,7 +59,7 @@
   }
 
   function spawnBug(p) {
-    const month = G.time.month(), hour = G.time.hour();
+    const month = monthsAt(p.x, p.y), hour = G.time.hour();
     const wx = G.weather.now();
     const R = Math.random;
     // 고지대 곤충(high)은 고지대에서만, 고지대에선 더 자주
@@ -90,7 +93,7 @@
     });
   }
   function spawnFish(p) {
-    const W = G.world, month = G.time.month(), hour = G.time.hour(), R = Math.random;
+    const W = G.world, month = monthsAt(p.x, p.y), hour = G.time.hour(), R = Math.random;
     const ptx = Math.floor(p.x / TILE), pty = Math.floor(p.y / TILE);
     for (let k = 0; k < 20; k++) {
       const tx = ptx + Math.round((R() - 0.5) * 22), ty = pty + Math.round((R() - 0.5) * 16);
@@ -315,7 +318,7 @@
         F.state = 'idle'; F.bob = null; F.target = null;
         const i = fish.indexOf(f);
         if (i >= 0) fish.splice(i, 1);
-        const sp = F.pickCatch(townFishWeights(loc, G.time.month(), G.time.hour()));
+        const sp = F.pickCatch(townFishWeights(loc, monthsAt(f.x, f.y), G.time.hour()));
         if (!sp) return { cancel: true };
         const wx = G.weather.now();
         const v = G.rollVariant(Math.random(), { night: G.time.isNight(), wet: wx.type !== 'clear' && wx.type !== 'cloudy', golden: G.lantern && G.lantern.golden() });
