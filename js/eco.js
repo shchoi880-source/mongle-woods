@@ -39,6 +39,7 @@
     for (let k = 0; k < 24; k++) {
       const ang = R() * Math.PI * 2, d = 5 + R() * 9;
       const tx = Math.round(ptx + Math.cos(ang) * d), ty = Math.round(pty + Math.sin(ang) * d);
+      if (W.fenced(tx, ty)) continue; // 내 목장·텃밭 안에는 곤충이 생기지 않는다
       const t = W.tile(tx, ty), o = W.objAtTile(tx, ty);
       const grassy = t === G.TERR.GRASS || t === G.TERR.PATH || (t === G.TERR.HIGH && W.highOpen());
       if (loc === 'flower' && o && o.kind === 'flower') return [tx, ty, 0];

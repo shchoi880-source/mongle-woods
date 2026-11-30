@@ -192,7 +192,7 @@
       f.y = Math.min(y, f.y);
       f.h++;
     }
-    W.clearNatural(f.x, f.y, f.w, f.h);
+    W.clearNatural(f.x - 1, f.y - 1, f.w + 2, f.h + 2); // 울타리 줄의 나무도 치운다
     const cells = fieldCells(f), used = new Set(st.plots.map((p) => plotKey(p.tx, p.ty)));
     for (const [x, y] of cells) {
       if (st.plots.length >= Math.min(want, cells.length)) break;

@@ -100,8 +100,8 @@
       // 도구를 든 채 얻으면 손에 들어 보이는 동작을 생략한다.
       if (!opt.keepTool && pl.tool === 'hand') {
         pl.hold = { id, x }; pl.holdT = short ? 0.4 : 1.2; pl.busy = Math.max(pl.busy, short ? 0.35 : 0.9);
+        pl.dir = 0; // 손에 들어 보일 때만 앞을 본다. 낚싯대·채를 든 채면 보던 방향 그대로 (오너: 낚시 끝나면 자꾸 돌려야 한다)
       }
-      pl.dir = 0;
       G.ui.itemPop(id, x, opt.msg, short);
       if (opt.sfx !== false) G.audio.sfx(it && it.ref && it.ref.tier >= 3 || (x && x.v) ? 'rare' : opt.sfx || 'pickup');
     }
