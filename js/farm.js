@@ -82,12 +82,13 @@
   const bedName = (p) => st.field?.split ? (p.tx < aisle(st.field) ? '왼쪽 밭' : '오른쪽 밭') : '텃밭';
   F.inField = (x, y) => { const f = st.field; return !!f && x >= f.x && x < f.x + f.w && y >= f.y && y < f.y + f.h; };
   const NATURAL = new Set(['tree', 'pine', 'fruit', 'flower', 'rock']);
+  let ignorePen = false;
   function fieldGround(x, y, isAisle) {
     const W = G.world, t = W.tile(x, y);
     if (t !== G.TERR.GRASS && !(isAisle && t === G.TERR.PATH)) return false;
     const o = W.objAtTile(x, y);
     if ((o && !NATURAL.has(o.kind)) || (G.yard && G.yard.at(x, y))) return false;
-    const pen = G.ranch && G.ranch.st.pen;
+    const pen = !ignorePen && G.ranch && G.ranch.st.pen;
     if (pen && x >= pen.x - 1 && x <= pen.x + pen.w && y >= pen.y - 1 && y <= pen.y + pen.h) return false;
     const door = W.map.plots.tent.door;
     return x < door.x - 2 || x > door.x + 2 || y < door.y - 3 || y > door.y + 2;
@@ -106,11 +107,21 @@
     return (t === G.TERR.GRASS || t === G.TERR.PATH || t === G.TERR.SAND || t === G.TERR.PLAZA) &&
       !o?.solid && !G.yard?.at(x + BED_WIDTH, gateY);
   }
-  function pickField(rows) {
+  // 오너: 집 몇 칸 아래에 목장·밭을 좌우로. side = 밭이 놓이는 쪽(-1 왼쪽, 1 오른쪽)
+  const fieldAnchor = (side, rows) => { const door = G.world.map.plots.tent.door; return { x: door.x + side * (2.5 + FIELD_WIDTH / 2), y: door.y + 3 + Math.min(rows, STARTING_ROWS) / 2 }; };
+  F.LAYOUT = 2;
+  F.homeSide = () => {
+    if (st.side) return st.side;
+    const rows = Math.ceil(want() / ROW_PLOTS);
+    let best = 1, bs = Infinity;
+    for (const side of [-1, 1]) { const r = pickField(rows, fieldAnchor(side, rows), true); if (r && r.score < bs) { bs = r.score; best = side; } }
+    st.side = best; G.save.mark('farm'); return best;
+  };
+  function pickField(rows, anchor, scoreOnly) {
     const m = G.world.map, door = m.plots.tent.door;
     const old = st.field;
-    const nearX = old ? old.x + old.w / 2 : door.x;
-    const nearY = old ? old.y + old.h / 2 : door.y;
+    const nearX = anchor ? anchor.x : old ? old.x + old.w / 2 : door.x;
+    const nearY = anchor ? anchor.y : old ? old.y + old.h / 2 : door.y;
     // 같은 x에 필요한 높이만큼 빈 줄이 이어지는 곳 중 기존 밭이나 집에 가까운 곳을 고른다.
     let best = null, bestScore = Infinity;
     for (let x = 1; x < m.w - FIELD_WIDTH; x++) {
@@ -119,7 +130,7 @@
         run = fieldRowFits(x, y) ? run + 1 : 0;
         if (run < STARTING_ROWS) continue;
         const h = Math.min(run, rows), top = y + 1 - h;
-        const dist = Math.hypot(x + FIELD_WIDTH / 2 - nearX, top + h / 2 - nearY);
+        const dist = Math.hypot(x + FIELD_WIDTH / 2 - nearX, (top + Math.min(h, STARTING_ROWS) / 2 - nearY) * 1.2);
         const score = dist + (rows - h) * 12;
         if (score < bestScore && hasEntrance(x, top, h)) {
           best = { x, y: top, w: FIELD_WIDTH, h, split: true };
@@ -127,6 +138,7 @@
         }
       }
     }
+    if (scoreOnly) return best && { score: bestScore };
     return best;
   }
   function nextFieldRow(f) {
@@ -160,12 +172,17 @@
     st.plots = cells.map(([x, y], i) => staying[i] || { ...emptyPlot(x, y), ...moving.next().value, tx: x, ty: y });
     st.field = f;
   }
+  const want = () => STARTING_ROWS * ROW_PLOTS + (G.nest?.st.stage || 0) * 3 + (st.extra || 0) * 3;
   F.ensurePlots = () => {
     const W = G.world; if (!W.map || G.net?.guest) return;
     const want = STARTING_ROWS * ROW_PLOTS + (G.nest?.st.stage || 0) * 3 + (st.extra || 0) * 3;
-    if (!st.field?.split) {
-      const next = pickField(Math.ceil(want / ROW_PLOTS));
-      if (next) migrateField(next, want);
+    if (!st.field?.split || st.lay !== F.LAYOUT) {
+      // 새 배치: 집 아래 한쪽에 밭(작물은 그대로 데리고 간다), 반대쪽은 목장
+      const rows = Math.ceil(want / ROW_PLOTS);
+      ignorePen = true;
+      let next = null;
+      try { next = pickField(rows, fieldAnchor(F.homeSide(), rows)); } finally { ignorePen = false; }
+      if (next) { migrateField(next, want); st.lay = F.LAYOUT; if (G.ranch && G.ranch.st.pen) G.ranch.st.lay = 0; }
       else if (!st.field) return legacyPlots(want);
     }
     const f = st.field;
@@ -450,7 +467,7 @@
   G.on('house:stage', () => F.ensurePlots());
   G.save.section('farm', {
     v: 1, def: () => ({ plots: [], lastTick: -1, lastMin: -1, harvested: 0, giants: 0, seedGift: false, extra: 0, field: null }),
-    get: () => JSON.parse(JSON.stringify(st)), set: (d) => Object.assign(st, { field: null }, d),
+    get: () => JSON.parse(JSON.stringify(st)), set: (d) => Object.assign(st, { field: null, lay: 0, side: 0 }, d),
   });
   G.modules.add('farm');
 })(globalThis.G);

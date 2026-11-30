@@ -27,7 +27,7 @@
     else if (nx) {
       const created = (G.save.sections.get('meta').get() || {}).created || 0;
       const cs = [{ text: '이사 후', cur: G.time.day() - created, need: nx.days, u: '일' }, { text: '마을에 온 날', cur: G.time.st.playDays, need: nx.active, u: '일' }];
-      if (nx.cond) cs.push({ text: nx.condText, cur: nx.cond() ? 1 : 0, need: 1 });
+      if (nx.cond) { const [c, n, u] = nx.prog(); cs.push({ text: nx.progText, cur: c, need: n, u }); }
       const left = cs.filter((c) => c.cur < c.need).map((c) => c.u ? `${c.text} ${Math.max(0, c.cur)}/${c.need}${c.u}` : c.text);
       out.push({ id: 'house', icon: '🏠', name: `${nx.name}으로 넓히기`, pct: avg(cs), sub: left.length ? left.join(' · ') : '보리 할멈에게 증축을 부탁해요!', pos: npc('bori') || plot('post'), done: false, ready: !left.length });
     } else out.push({ id: 'house', icon: '🏠', name: cur.name, pct: 1, sub: '가장 큰 집이에요!', pos: null, done: true });
