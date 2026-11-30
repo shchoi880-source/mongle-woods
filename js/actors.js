@@ -56,12 +56,12 @@
   // ---------- 우편지기 꾸미기 (GPT가 만든 겹쳐 입는 부품, 걷기 시트와 같은 3×3) ----------
   // look.pk = { head, body, acc, hc, bc, ac } — 머리·옷·소품을 겹쳐 그리고, 색은 부품 그림의 해당 색만 골라 바꾼다
   const PK = A.PK = {
-    // 유료 머리 8종(오너, 2026-11): 색이 정해진 그림이라 머리 색 칸은 숨김(fixed). 땅굴상점 옷 코너에서 산다
+    // 유료 머리 8종(오너, 2026-11): 땅굴상점 옷 코너에서 산다. 머리 색은 그림마다 따로 범위를 잡아 바꾼다(HAIR)
     heads: [['female-wavy', '웨이브'], ['female-bob', '단발'], ['female-bun', '똥머리'], ['male-curly', '곱슬'], ['male-side-part', '옆가르마'], ['male-tousled', '부스스'],
-      ['female-high-ponytail', '하이 포니테일', { fixed: 1, lock: 'shop', price: 5000 }], ['female-space-buns', '양 똥머리', { fixed: 1, lock: 'shop', price: 5000 }],
-      ['female-straight-long', '긴 생머리', { fixed: 1, lock: 'shop', price: 4500 }], ['female-twin-braids', '양갈래 땋은 머리', { fixed: 1, lock: 'shop', price: 6000 }],
-      ['male-buzz-cut', '까까머리', { fixed: 1, lock: 'shop', price: 3000 }], ['male-mullet', '울프컷', { fixed: 1, lock: 'shop', price: 5000 }],
-      ['male-pompadour', '올백', { fixed: 1, lock: 'shop', price: 6000 }], ['male-topknot', '꽁지머리', { fixed: 1, lock: 'shop', price: 4500 }]],
+      ['female-high-ponytail', '하이 포니테일', { lock: 'shop', price: 5000 }], ['female-space-buns', '양 똥머리', { lock: 'shop', price: 5000 }],
+      ['female-straight-long', '긴 생머리', { lock: 'shop', price: 4500 }], ['female-twin-braids', '양갈래 땋은 머리', { lock: 'shop', price: 6000 }],
+      ['male-buzz-cut', '까까머리', { lock: 'shop', price: 3000 }], ['male-mullet', '울프컷', { lock: 'shop', price: 5000 }],
+      ['male-pompadour', '올백', { lock: 'shop', price: 6000 }], ['male-topknot', '꽁지머리', { lock: 'shop', price: 4500 }]],
     // [이름, 표시, 열기 조건] — g: 여·남 머리에 맞춘 그림이 따로 있음, f: 그림 파일 이름, lock: 'shop'(땅굴상점 옷 코너) 또는 'hatNN'(축제)
     bodies: [['overalls', '멜빵바지'], ['cardigan', '가디건'], ['dress', '꽃 원피스', { f: 'female-dress', only: 'female', lock: 'shop', price: 6000 }], ['onepiece', '멜빵 반바지', { f: 'male-onepiece', only: 'male', lock: 'shop', price: 5000 }], ['raincoat', '노란 우비', { g: 1, lock: 'shop', price: 7000 }], ['pajamas', '별 잠옷', { g: 1, lock: 'shop', price: 4500 }]],
     accs: [['', '없음'], ['postal-cap', '우편 모자'], ['round-glasses', '동그란 안경'], ['hair-bow', '머리 리본']],
@@ -89,6 +89,18 @@
     'hair-bow': (h, s, l) => (h < 22 || h >= 335) && s > 0.3,
     'round-glasses': (h, s, l) => h >= 10 && h <= 45 && s > 0.2,
   };
+  // 상점 머리 8종은 그림마다 머리 색이 달라서 머리카락 범위를 따로 잡고, 밝기를 고른 색에 맞춘다 (오너: 앞에 몇 개만 색이 바뀐다)
+  const HAIR = {
+    'female-high-ponytail': (h, s, l) => (h >= 335 || h < 14) && s > 0.18 && l > 0.08 && l < 0.6,
+    'female-space-buns': (h, s, l) => (h >= 340 || h < 13) && s > 0.25 && l > 0.08 && l < 0.82,
+    'female-straight-long': (h, s, l) => h <= 36 && s < 0.32 && l > 0.06 && l < 0.6,
+    'female-twin-braids': (h, s, l) => s > 0.45 && l > 0.12 && ((h >= 27.5 && h <= 46 && l < 0.86) || (h >= 12 && h < 27.5 && l < 0.64)), // 피부는 색상 27 아래·밝음, 땋은 머리 빛은 28~36
+    'male-buzz-cut': (h, s, l) => h >= 220 && h <= 305 && l > 0.06 && l < 0.75,
+    'male-mullet': (h, s, l) => (h <= 28 || h >= 350) && s > 0.3 && l > 0.08 && l < 0.55,
+    'male-pompadour': (h, s, l) => h <= 32 && s < 0.28 && l > 0.06 && l < 0.85,
+    'male-topknot': (h, s, l) => (h <= 28 || h >= 350) && s > 0.22 && l > 0.08 && l < 0.55,
+  };
+  const hexL = (hex) => { const n = parseInt(hex.slice(1), 16); return rgb2hsl(n >> 16, (n >> 8) & 255, n & 255)[2]; };
   A.pkColorable = (name) => !!MASK[name];
   const partCache = new Map();
   function rgb2hsl(r, g, b) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; if (mx === mn) return [0, 0, l]; const d = mx - mn, s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); let h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, s, l]; }
@@ -103,11 +115,14 @@
     cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
     const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
     try {
-      const d = g.getImageData(0, 0, cv.width, cv.height), px = d.data, m = MASK[kind === 'head' ? 'head' : name];
+      const d = g.getImageData(0, 0, cv.width, cv.height), px = d.data, own = kind === 'head' && HAIR[name], m = own || MASK[kind === 'head' ? 'head' : name];
+      // 그림마다 머리 밝기가 달라서(검정·은발·빨강…) 평균 밝기를 고른 색의 밝기로 맞춘다
+      let shift = null;
+      if (own) { let sum = 0, n = 0; for (let i = 0; i < px.length; i += 16) { if (px[i + 3] < 8) continue; const q = rgb2hsl(px[i], px[i + 1], px[i + 2]); if (m(q[0], q[1], q[2])) { sum += q[2]; n++; } } shift = n ? hexL(c[4]) * 0.82 - sum / n : 0; }
       for (let i = 0; i < px.length; i += 4) {
         if (px[i + 3] < 8) continue;
         const [h, s, l] = rgb2hsl(px[i], px[i + 1], px[i + 2]); if (!m || !m(h, s, l)) continue;
-        const [r, gg, b] = hsl2rgb(c[1], c[2] === null ? s : Math.min(1, c[2] * (0.6 + s * 0.8)), Math.min(0.96, l * c[3]));
+        const [r, gg, b] = hsl2rgb(c[1], c[2] === null ? s : Math.min(1, c[2] * (0.6 + (own ? 0.4 : s) * 0.8)), shift === null ? Math.min(0.96, l * c[3]) : Math.max(0.05, Math.min(0.9, l + shift)));
         px[i] = r; px[i + 1] = gg; px[i + 2] = b;
       }
       g.putImageData(d, 0, 0);
