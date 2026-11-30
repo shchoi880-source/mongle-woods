@@ -476,3 +476,9 @@ html.kb .dlg-next::before { content: 'Space'; display: inline-block; margin-righ
 .palette .dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(91,70,54,.25); padding: 0; cursor: pointer; }
 .palette .dot.on { border-color: var(--ink); box-shadow: 0 0 0 2px #ffd24d; }
 .sto2 > .stocol { min-width: 0; } .stocol .catrow { flex-wrap: nowrap; }
+/* 오너: PC에선 💬 버튼 필요 없음(Enter), 채팅은 왼쪽 아래가 기본 — 키보드·마우스로 하는 중이면(html.kb) 항상 */
+html.kb .btn-chat { display: none; }
+html.kb .chatlog { top: auto; bottom: calc(18px + var(--safe-b)); max-width: 420px; }
+html.kb .chatbar { top: auto; bottom: calc(14px + var(--safe-b)); left: calc(10px + var(--safe-l)); transform: none; width: min(46vw, 440px); }
+html.kb .chatbar .chatfull { order: 1; max-height: 34vh; } html.kb .chatbar .emotes { order: 2; } html.kb .chatbar .chatrow { order: 3; }
+html.kb .chatlog.under { display: none; }
