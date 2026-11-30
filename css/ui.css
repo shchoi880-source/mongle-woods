@@ -482,3 +482,37 @@ html.kb .chatlog { top: auto; bottom: calc(18px + var(--safe-b)); max-width: 420
 html.kb .chatbar { top: auto; bottom: calc(14px + var(--safe-b)); left: calc(10px + var(--safe-l)); transform: none; width: min(46vw, 440px); }
 html.kb .chatbar .chatfull { order: 1; max-height: 34vh; } html.kb .chatbar .emotes { order: 2; } html.kb .chatbar .chatrow { order: 3; }
 html.kb .chatlog.under { display: none; }
+/* 가방 머리 정리 (오너: 버튼이 다 똑같이 생겨서 이상하다) */
+.nbback { border: none; background: var(--paper2); border-radius: 12px; width: 32px; height: 32px; margin-right: 8px; font-size: 14px; color: var(--ink); cursor: pointer; vertical-align: 2px; }
+.baghead .cap { position: relative; flex: 1; max-width: 180px; height: 22px; background: var(--paper2); border-radius: 11px; overflow: hidden; }
+.baghead .cap i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #cfe8b8, #a8d48a); }
+.baghead .cap b { position: relative; display: block; text-align: center; line-height: 22px; font-size: 12px; color: var(--ink); }
+.hotbar { display: flex; gap: 6px; align-items: stretch; background: #6b5440; border-radius: 16px; padding: 6px 8px; margin-bottom: 10px; overflow-x: auto; scrollbar-width: none; }
+.hotbar::-webkit-scrollbar { display: none; }
+.hblabel { color: #f3e2c6; font-size: 11px; writing-mode: vertical-rl; letter-spacing: 1px; opacity: .8; align-self: center; }
+.hb { flex: none; width: 58px; background: #f8efdf; border: 2px solid transparent; border-radius: 12px; padding: 4px 2px 3px; display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: pointer; font: inherit; color: var(--ink); }
+.hb span { font-size: 22px; line-height: 30px; height: 30px; } .hb .hb-img { width: 30px; height: 30px; }
+.hb small { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 54px; }
+.hb.on { border-color: #ffc94d; background: #fff6d6; box-shadow: 0 0 0 2px rgba(255,201,77,.45); }
+.cattabs { gap: 0; border-bottom: 2px solid var(--line); margin-bottom: 10px; padding-bottom: 0; }
+.cattabs .chip { background: none; border: none; border-radius: 0; padding: 6px 12px 8px; margin-bottom: -2px; border-bottom: 3px solid transparent; box-shadow: none; color: var(--ink2); }
+.cattabs .chip.on { color: var(--ink); border-bottom-color: #e0a830; background: none; font-weight: 800; }
+.slot.tool { background: #fff6e2; border-color: #e6c48a; } .slot.tool .slot-tool { width: 78%; height: 78%; }
+.slot.held { border-color: #ffc94d; box-shadow: 0 0 0 2px rgba(255,201,77,.45); }
+.heldmark { position: absolute; right: 2px; bottom: 0; font-style: normal; font-size: 13px; }
+.iteminfo .ti { width: 48px; height: 48px; display: grid; place-items: center; } .iteminfo .ti .slot-tool { width: 44px; height: 44px; }
+/* 잎첩 메뉴 2차 (오너: 이게 최선이야?) — 폰: 4칸 작은 아이콘 / 넓은 화면: 왼쪽 메뉴 + 오른쪽 내용 */
+.appgrid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.app { padding: 10px 4px 9px; border-radius: 16px; gap: 2px; box-shadow: none; }
+.app .ai { font-size: 28px; } .app b { font-size: 13px; }
+.nbside { display: none; }
+@media (min-width: 760px) {
+  .sheet.nb { width: min(980px, 94vw); max-width: none; }
+  .nbbody { display: grid; grid-template-columns: 148px 1fr; gap: 14px; overflow: hidden !important; flex: 1; min-height: 0; }
+  .nbside { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; padding-right: 4px; border-right: 2px solid var(--line); }
+  .nbs { display: flex; align-items: center; gap: 8px; border: none; background: none; border-radius: 12px; padding: 8px 10px; font: inherit; color: var(--ink2); cursor: pointer; text-align: left; }
+  .nbs span { font-size: 20px; width: 24px; text-align: center; } .nbs b { font-size: 14px; }
+  .nbs:hover { background: var(--paper2); }
+  .nbs.on { background: #fff4d0; color: var(--ink); box-shadow: inset 3px 0 0 #e0a830; }
+  .nbmain { overflow-y: auto; min-width: 0; padding-right: 4px; }
+}

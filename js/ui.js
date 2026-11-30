@@ -429,25 +429,32 @@
   const APPS = [['bag', '🎒', '가방', '물건·도구'], ['me', '🪞', '나 꾸미기', '이름·옷·머리'], ['dex', '📖', '도감', '모은 생물'],
     ['folk', '🐾', '이웃', '친한 정도·선물'], ['friends', '👫', '친구', '같이 놀기'], ['todo', '✅', '할 일', '오늘 할 일'],
     ['grow', '⭐', '성장', '숙련도·별'], ['cat', '🛋️', '카탈로그', '가구 주문'], ['set', '⚙️', '설정', '소리·계정']];
-  UI.notebook = (tab) => { tab = tab || (G.input && G.input.menuTo) || 'menu'; if (G.input) G.input.menuTo = null; return UI.modal('잎첩', (body, close, card) => {
-    const h2 = card.querySelector('.sheet-head h2'), top = $('div', 'nbtop'), pane = $('div', 'pane');
+  // 넓은 화면(PC·태블릿 가로): 왼쪽에 늘 보이는 메뉴 + 오른쪽 내용 / 폰: 아이콘 메뉴 → 고르면 그 화면
+  const wideNb = () => innerWidth >= 760;
+  UI.notebook = (tab) => { tab = tab || (G.input && G.input.menuTo) || (wideNb() ? 'bag' : 'menu'); if (G.input) G.input.menuTo = null; return UI.modal('잎첩', (body, close, card) => {
+    const h2 = card.querySelector('.sheet-head h2'), side = $('nav', 'nbside'), main = $('div', 'nbmain'), pane = $('div', 'pane');
+    const sideBtns = {};
+    for (const [k, ic, nm] of APPS) { const b = $('button', 'nbs', `<span>${ic}</span><b>${nm}</b>`); b.onclick = () => { G.audio.sfx('tap'); show(k); }; side.append(b); sideBtns[k] = b; }
     const show = (id) => {
       if (UI._previewStop) { UI._previewStop(); UI._previewStop = null; }
-      pane.innerHTML = ''; top.innerHTML = ''; body.scrollTop = 0;
+      pane.innerHTML = ''; main.scrollTop = 0; body.scrollTop = 0;
+      for (const [k, b] of Object.entries(sideBtns)) b.classList.toggle('on', k === id || (id === 'storage' && k === 'bag'));
+      const wide = wideNb();
+      if (id === 'menu' && wide) id = 'bag';
       if (id === 'menu') {
         h2.textContent = '🍃 잎첩';
         const grid = $('div', 'appgrid');
-        for (const [k, ic, nm, sub] of APPS) { const b = $('button', 'app', `<span class="ai">${ic}</span><b>${nm}</b><small>${sub}</small>`); b.onclick = () => { G.audio.sfx('tap'); show(k); }; grid.append(b); }
+        for (const [k, ic, nm] of APPS) { const b = $('button', 'app', `<span class="ai">${ic}</span><b>${nm}</b>`); b.onclick = () => { G.audio.sfx('tap'); show(k); }; grid.append(b); }
         pane.append(grid); return;
       }
       const app = APPS.find((x) => x[0] === id) || ['storage', '📦', '보관함'];
       h2.textContent = `${app[1]} ${app[2]}`;
-      const back = $('button', 'btn small ghost', '◀ 메뉴'); back.onclick = () => { G.audio.sfx('tap'); show('menu'); }; top.append(back);
+      if (!wide) { const back = $('button', 'nbback', '◀'); back.title = '메뉴로'; back.onclick = () => { G.audio.sfx('tap'); show('menu'); }; h2.prepend(back); }
       if (id === 'storage') { storagePane(pane, show); return; }
       ({ bag: bagPane, me: mePane, friends: friendsPane, dex: dexPane, folk: folkPane, todo: todoPane, grow: growPane, set: setPane, cat: catalogPane })[id](pane, close, show);
     };
     UI._nbShow = show;
-    body.append(top, pane); show(tab);
+    main.append(pane); body.classList.add('nbbody'); body.append(side, main); show(tab);
   }, { wide: true, cls: 'nb' }); };
 
   // ---------- 꾸미기 (오너 요청: 이름·모습 언제든, 스타일 다양하게) ----------
@@ -732,28 +739,41 @@
   };
   const slotBtn = (s, sel) => $('button', 'slot' + (sel ? ' sel' : ''), `<img src="${G.art.iconURL(G.items.icon(s.id, s.x), 64)}" alt="">${s.n > 1 ? `<b>${s.n}</b>` : ''}${s.x && s.x.v ? `<i class="giant v${s.x.v}">${G.VARIANTS[s.x.v].name}</i>` : ''}`);
   function bagPane(pane, close, show) {
-    let cat = UI._bagCat || 'all', sel = -1;
+    let sel = -1;
     const render = () => {
       pane.innerHTML = '';
       const slots = G.inv.slots;
-      if (sel >= slots.length) sel = -1;
-      const head = $('div', 'pane-head', `<span>🎒 ${slots.length} / ${G.inv.size}칸</span>`);
+      if (typeof sel === 'number' && sel >= slots.length) sel = -1;
+      const head = $('div', 'pane-head baghead', `<span class="cap"><i style="width:${Math.round(slots.length / G.inv.size * 100)}%"></i><b>${slots.length} / ${G.inv.size}칸</b></span>`);
       const hb = $('div', 'row'); hb.style.gap = '6px';
       const sortB = $('button', 'btn small ghost', '↕ 정리'); sortB.onclick = () => { G.inv.sort(); sel = -1; G.audio.sfx('tap'); render(); };
       const boxB = $('button', 'btn small', `📦 보관함 ${G.storage.slots.length}/${G.storage.size}`);
       boxB.onclick = () => { if (!UI.storageOk()) { UI.toast('친구 마을에서는 보관함을 열 수 없어요.', { icon: '📦' }); return; } G.audio.sfx('open'); show ? show('storage') : storagePane(pane); };
       hb.append(sortB, boxB); head.append(hb);
-      const tools = $('div', 'toolrow');
-      for (const t of G.player.tools) { const b = $('button', 'chip' + (G.player.tool === t ? ' on' : ''), `${UI.toolIcon(t)} ${toolName(t)}`); b.onclick = () => { G.player.setTool(t); render(); }; tools.append(b); }
-      const chips = catChips(cat, slots, (k) => { cat = UI._bagCat = k; sel = -1; render(); });
+      // 도구도 가방 칸 안에 (오너: 도구 줄·종류 줄을 굳이 나눌 필요 없다) — 누르면 아래에서 「손에 들기」
       const grid = $('div', 'grid baggrid');
-      slots.forEach((sl, i) => { if (cat !== 'all' && catOf(sl.id) !== cat) return; const c = slotBtn(sl, i === sel); c.onclick = () => { sel = sel === i ? -1 : i; G.audio.sfx('tap'); render(); }; grid.append(c); });
-      if (cat === 'all') for (let i = slots.length; i < G.inv.size; i++) grid.append($('div', 'slot empty'));
-      else if (!grid.children.length) grid.append($('div', 'muted small', '이 종류는 가방에 없어요.'));
+      const tsel = typeof sel === 'string' ? sel : null;
+      for (const t of G.player.tools) {
+        if (t === 'hand') continue;
+        const c = $('button', 'slot tool' + (tsel === t ? ' sel' : '') + (G.player.tool === t ? ' held' : ''), `${UI.toolIcon(t, 'slot-tool')}${G.player.tool === t ? '<i class="heldmark">✋</i>' : ''}`);
+        c.title = toolName(t); c.onclick = () => { sel = sel === t ? -1 : t; G.audio.sfx('tap'); render(); }; grid.append(c);
+      }
+      slots.forEach((sl, i) => { const c = slotBtn(sl, i === sel); c.onclick = () => { sel = sel === i ? -1 : i; G.audio.sfx('tap'); render(); }; grid.append(c); });
+      for (let i = slots.length; i < G.inv.size; i++) grid.append($('div', 'slot empty'));
       // 아래 고정 상세 칸
       const info = $('div', 'iteminfo');
+      if (tsel) {
+        info.innerHTML = `<span class="ti">${UI.toolIcon(tsel, 'slot-tool')}</span><div class="ii"><b></b><span class="muted small"></span></div>`;
+        info.querySelector('b').textContent = toolName(tsel);
+        info.querySelector('.ii span').textContent = G.player.tool === tsel ? '지금 손에 들고 있어요.' : '도구예요. 팔거나 버릴 수 없어요.';
+        const acts = $('div', 'iiacts');
+        const hold = $('button', 'btn small', G.player.tool === tsel ? '✋ 내려놓기 (맨손)' : '✋ 손에 들기');
+        hold.onclick = () => { G.player.setTool(G.player.tool === tsel ? 'hand' : tsel); G.audio.sfx('tap'); render(); };
+        acts.append(hold); info.append(acts);
+        pane.append(head, grid, info); return;
+      }
       const s0 = slots[sel];
-      if (!s0) info.innerHTML = '<span class="muted small">칸을 누르면 여기에 자세히 나와요.</span>';
+      if (!s0) info.innerHTML = '<span class="muted small">칸을 누르면 여기에 자세히 나와요. 도구를 누르면 손에 들 수 있어요.</span>';
       else {
         const it = G.items.get(s0.id) || {}, p = G.items.sellPrice(s0.id, s0.x);
         const unit = it.cat === 'bug' ? 'mm' : 'cm';
@@ -766,7 +786,7 @@
         if (it.cat !== 'letter') { const b = $('button', 'btn small ghost danger', '🗑 버리기'); b.onclick = async () => { if (!(await UI.confirm(`${G.items.name(s0.id, s0.x)}${s0.n > 1 ? ` ${s0.n}개` : ''}를 버릴까요? 되돌릴 수 없어요.`, '버리기', '그만두기'))) return; G.inv.removeAt(sel, s0.n); G.audio.sfx('drop'); sel = -1; render(); }; acts.append(b); }
         info.append(acts);
       }
-      pane.append(head, tools, chips, grid, info);
+      pane.append(head, grid, info);
     };
     render();
   }
@@ -1135,7 +1155,7 @@
     const groups = { tool: '도구·확장', seed: '씨앗', animal: '목장', furn: '가구', valuable: '귀중품', ...G.shop.WARDROBE };
     const groupOf = (e) => {
       if (e.kind === 'pk' || e.kind === 'look') return e.part;
-      return ['up', 'plot', 'bag'].includes(e.kind) ? 'tool' : e.kind;
+      return ['up', 'own', 'plot', 'bag'].includes(e.kind) ? 'tool' : e.kind;
     };
     let buyGroup = 'tool', sellGroup = 'all';
     const render = () => {
@@ -1203,9 +1223,9 @@
         categories.append(b);
       }
       for (const e of tab === 'buy' ? stock.filter((item) => groupOf(item) === buyGroup) : []) {
-        const own = e.kind === 'tool' ? G.player.hasTool(e.id) : e.kind === 'look' || e.kind === 'pk' ? !!(G.player.unlocks || {})[e.key] : G.shop.soldOut(e);
+        const own = e.kind === 'own' ? true : e.kind === 'tool' ? G.player.hasTool(e.id) : e.kind === 'look' || e.kind === 'pk' ? !!(G.player.unlocks || {})[e.key] : G.shop.soldOut(e);
         const ico = e.kind === 'valuable' ? `<img src="${G.art.iconURL(e.id, 64)}" alt="">` :
-          e.kind === 'pk' ? `<span class="lookico">${e.part === 'hat' ? '🎩' : e.part === 'head' ? '💇' : '👕'}</span>` : e.kind === 'look' ? `<span class="lookico">${e.part === 'hat' ? '👒' : '👕'}</span>` : e.kind === 'plot' ? `<img src="${G.art.iconURL('seed:carrot', 64)}" alt=""><i class="upmark">＋</i>` : e.kind === 'bag' ? '<span class="lookico">🎒</span><i class="upmark">＋</i>' : e.kind === 'tool' || e.kind === 'up' ? `<img src="${G.art.iconURL('tool:' + e.id, 64)}" alt="">${e.kind === 'up' ? '<i class="upmark">⬆</i>' : ''}` : e.kind === 'seed' ? `<img src="${G.art.iconURL('seed:' + e.id, 64)}" alt="">` : e.kind === 'animal' ? `<img src="${G.art.iconURL('animal:' + e.id, 64)}" alt="">` : `<img src="${G.art.iconURL('furn:' + e.id + '#' + e.c, 64)}" alt="">`;
+          e.kind === 'pk' ? `<span class="lookico">${e.part === 'hat' ? '🎩' : e.part === 'head' ? '💇' : '👕'}</span>` : e.kind === 'look' ? `<span class="lookico">${e.part === 'hat' ? '👒' : '👕'}</span>` : e.kind === 'plot' ? `<img src="${G.art.iconURL('seed:carrot', 64)}" alt=""><i class="upmark">＋</i>` : e.kind === 'bag' ? '<span class="lookico">🎒</span><i class="upmark">＋</i>' : e.kind === 'tool' || e.kind === 'up' || e.kind === 'own' ? `<img src="${G.art.iconURL('tool:' + e.id, 64)}" alt="">${e.kind === 'up' ? '<i class="upmark">⬆</i>' : ''}` : e.kind === 'seed' ? `<img src="${G.art.iconURL('seed:' + e.id, 64)}" alt="">` : e.kind === 'animal' ? `<img src="${G.art.iconURL('animal:' + e.id, 64)}" alt="">` : `<img src="${G.art.iconURL('furn:' + e.id + '#' + e.c, 64)}" alt="">`;
         const status = !own ? G.fmt.money(e.price) : e.kind === 'furn' ? '다 팔림' : '가지고 있음';
         const detail = e.detail ? `<small>${esc(e.detail)}</small>` : '';
         const b = $('button', 'buycard' + (own ? ' off' : ''), `${ico}<b>${esc(e.name)}</b><small>${status}</small>${detail}`);
