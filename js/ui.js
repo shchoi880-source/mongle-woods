@@ -25,7 +25,7 @@
     hud.chat.onclick = () => { press(hud.chat); UI.chat(); };
     // PC 단축키 표시: 지도 M, 잎첩 Tab
     for (const [b, k] of [[hud.bag, 'I'], [hud.map, 'M'], [hud.menu, 'Tab']]) b.append($('kbd', 'hud-key mini', k));
-    top.append(hud.bag, hud.map, hud.menu);
+    top.append(hud.chat, hud.bag, hud.map, hud.menu); // 💬는 위쪽 줄로 (오너: 아래 버튼들 사이에 있어 어색)
     hud.log = $('div', 'chatlog'); hud.log.title = '눌러서 대화 전체 보기'; hud.log.onclick = () => UI.chat(); root.append(hud.log);
     G.on('net:change', () => UI.refreshNet());
     G.on('net:chat', () => showLog());
@@ -56,7 +56,7 @@
     modes.append(runKey, sneakKey);
     const syncMode = () => { const l = G.input.modeLock; hud.run.classList.toggle('on', l === 'run'); hud.sneak.classList.toggle('on', l === 'sneak'); };
     G.on('input:mode', (p) => { syncMode(); UI.toast(p.lock === 'run' ? '달리기 모드! 다시 누르면 보통 걸음' : p.lock === 'sneak' ? '살금살금 모드! 곤충·물고기가 덜 놀라요' : '보통 걸음', { icon: p.lock === 'run' ? '🏃' : p.lock === 'sneak' ? '🐾' : '🚶', ms: 1400 }); });
-    br.append(modes, hud.chat, toolKey, actKey);
+    br.append(modes, toolKey, actKey); // 달리기·살금은 도구 버튼 바로 옆에 작게
     root.append(br);
     hud.target = $('div', 'hud-target'); root.append(hud.target);
     hud.stick = $('div', 'stick', '<div class="nub"></div>'); root.append(hud.stick);
@@ -599,6 +599,11 @@
     box.scrollTop = box.scrollHeight;
   }
   function closeChat() { if (chatEl) { const i = chatEl.querySelector('input'); if (i) i.blur(); chatEl.remove(); chatEl = null; G.input.unlock('chat'); hud.log.classList.remove('under'); } }
+  // 폰 키보드가 올라오면 채팅창이 키보드 바로 위에 붙도록 (visualViewport)
+  if (globalThis.visualViewport) {
+    const vv = visualViewport, upd = () => { const kb = Math.max(0, innerHeight - vv.height - vv.offsetTop); document.documentElement.style.setProperty('--kbh', kb + 'px'); };
+    vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd);
+  }
   UI.chat = (fromKey) => {
     if (!G.net || !G.net.active) return;
     if (chatEl) { if (fromKey) { const i = chatEl.querySelector('input'); if (i) i.focus(); } else closeChat(); return; }
