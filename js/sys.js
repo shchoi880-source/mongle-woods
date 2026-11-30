@@ -184,14 +184,15 @@
       }
       // 가방 늘리기 (오너 요청: 30칸은 좁다) 30 → 80칸, 10칸씩
       if (G.inv.size < G.inv.MAX) list.push({ kind: 'bag', id: 'bag', name: `가방 10칸 늘리기 (지금 ${G.inv.size}칸)`, price: G.inv.growPrice(), key: 'bag' });
-      if (G.player.hasTool('can') && !G.player.up?.can) list.push({ kind: 'up', id: 'can', name: '큰 물뿌리개', price: 2500, key: 'up_can' });
+      // 오너: 가지고 있는 도구도 보여 줘야지 — 다 올렸으면 「가지고 있음 · 최고 단계」 카드로
+      if (G.player.hasTool('can')) list.push(G.player.up?.can ? { kind: 'own', id: 'can', name: '큰 물뿌리개', detail: '최고 단계', key: 'own_can' } : { kind: 'up', id: 'can', name: '큰 물뿌리개', price: 2500, key: 'up_can', detail: `지금: ${G.TOOLS.can.name}` });
       for (const id of ['net', 'rod', 'axe']) {
         if (!G.player.hasTool(id)) continue;
-        const level = G.toolLevel(id) + 1, tier = G.toolTiers(id)?.[level];
-        if (!tier) continue;
+        const cur = G.toolTiers(id)?.[G.toolLevel(id)], level = G.toolLevel(id) + 1, tier = G.toolTiers(id)?.[level];
+        if (!tier) { list.push({ kind: 'own', id, name: (cur && cur.name) || G.TOOLS[id].name, detail: '최고 단계', key: 'own_' + id }); continue; }
         const detail = id === 'axe' ? `나무당 목재 ${tier.wood.reduce((sum, n) => sum + n, 0)}개` :
           id === 'net' ? `포획 범위 +${Math.round((tier.reach - 1) * 100)}% · 희귀 출현↑` : '희귀 물고기 확률 증가';
-        list.push({ kind: 'up', id, name: tier.name, price: tier.price, key: `up_${id}_${level}`, level, detail });
+        list.push({ kind: 'up', id, name: tier.name, price: tier.price, key: `up_${id}_${level}`, level, detail: (cur ? `지금: ${cur.name} · ` : '') + detail });
       }
       list.push(...G.shop.wardrobeStock());
       if (G.ranch) {
