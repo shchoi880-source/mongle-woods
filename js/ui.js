@@ -56,7 +56,7 @@
     modes.append(runKey, sneakKey);
     const syncMode = () => { const l = G.input.modeLock; hud.run.classList.toggle('on', l === 'run'); hud.sneak.classList.toggle('on', l === 'sneak'); };
     G.on('input:mode', (p) => { syncMode(); UI.toast(p.lock === 'run' ? '달리기 모드! 다시 누르면 보통 걸음' : p.lock === 'sneak' ? '살금살금 모드! 곤충·물고기가 덜 놀라요' : '보통 걸음', { icon: p.lock === 'run' ? '🏃' : p.lock === 'sneak' ? '🐾' : '🚶', ms: 1400 }); });
-    br.append(modes, toolKey, actKey); // 달리기·살금은 도구 버튼 바로 옆에 작게
+    br.append(toolKey, actKey, modes); // 오너 그림: 달리기·살금은 행동 버튼 오른쪽에 작게
     root.append(br);
     hud.target = $('div', 'hud-target'); root.append(hud.target);
     hud.stick = $('div', 'stick', '<div class="nub"></div>'); root.append(hud.stick);

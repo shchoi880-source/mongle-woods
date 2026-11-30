@@ -534,3 +534,9 @@ html.kb .chatlog.under { display: none; }
   .hud-top .btn-round { width: 34px; height: 34px; font-size: 16px; }
   .hud-money { padding: 5px 8px; font-size: 13px; } .hud-time { padding: 4px 8px; }
 }
+/* 오너 그림대로: 행동 버튼 오른쪽에 작은 달리기·살금 */
+.hud-br { right: calc(8px + var(--safe-r)); }
+.hud-modes { align-self: center; gap: 6px; margin: 0 0 0 -10px; }
+.btn-mode { width: 30px; height: 30px; font-size: 14px; }
+.hud-modes .hud-key.mini, .hud-modes .hud-key { font-size: 9px; padding: 1px 4px; bottom: -7px; }
+@media (max-width: 370px) { .btn-mode { width: 28px; height: 28px; font-size: 13px; } }
