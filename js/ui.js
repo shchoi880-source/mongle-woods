@@ -1174,6 +1174,7 @@
     const groups = { tool: '도구·확장', seed: '씨앗', animal: '목장', furn: '가구', valuable: '귀중품', ...G.shop.WARDROBE };
     const groupOf = (e) => {
       if (e.kind === 'pk' || e.kind === 'look') return e.part;
+      if (e.kind === 'pen') return 'animal';
       return ['up', 'own', 'plot', 'bag'].includes(e.kind) ? 'tool' : e.kind;
     };
     let buyGroup = 'tool', sellGroup = 'all';
@@ -1244,7 +1245,7 @@
       for (const e of tab === 'buy' ? stock.filter((item) => groupOf(item) === buyGroup) : []) {
         const own = e.kind === 'own' ? true : e.kind === 'tool' ? G.player.hasTool(e.id) : e.kind === 'look' || e.kind === 'pk' ? !!(G.player.unlocks || {})[e.key] : G.shop.soldOut(e);
         const ico = e.kind === 'valuable' ? `<img src="${G.art.iconURL(e.id, 64)}" alt="">` :
-          e.kind === 'pk' ? `<span class="lookico">${e.part === 'hat' ? '🎩' : e.part === 'head' ? '💇' : '👕'}</span>` : e.kind === 'look' ? `<span class="lookico">${e.part === 'hat' ? '👒' : '👕'}</span>` : e.kind === 'plot' ? `<img src="${G.art.iconURL('seed:carrot', 64)}" alt=""><i class="upmark">＋</i>` : e.kind === 'bag' ? '<span class="lookico">🎒</span><i class="upmark">＋</i>' : e.kind === 'tool' || e.kind === 'up' || e.kind === 'own' ? `<img src="${G.art.iconURL('tool:' + e.id, 64)}" alt="">${e.kind === 'up' ? '<i class="upmark">⬆</i>' : ''}` : e.kind === 'seed' ? `<img src="${G.art.iconURL('seed:' + e.id, 64)}" alt="">` : e.kind === 'animal' ? `<img src="${G.art.iconURL('animal:' + e.id, 64)}" alt="">` : `<img src="${G.art.iconURL('furn:' + e.id + '#' + e.c, 64)}" alt="">`;
+          e.kind === 'pk' ? `<span class="lookico">${e.part === 'hat' ? '🎩' : e.part === 'head' ? '💇' : '👕'}</span>` : e.kind === 'look' ? `<span class="lookico">${e.part === 'hat' ? '👒' : '👕'}</span>` : e.kind === 'pen' ? `<span class="lookico">🐑</span><i class="upmark">＋</i>` : e.kind === 'plot' ? `<img src="${G.art.iconURL('seed:carrot', 64)}" alt=""><i class="upmark">＋</i>` : e.kind === 'bag' ? '<span class="lookico">🎒</span><i class="upmark">＋</i>' : e.kind === 'tool' || e.kind === 'up' || e.kind === 'own' ? `<img src="${G.art.iconURL('tool:' + e.id, 64)}" alt="">${e.kind === 'up' ? '<i class="upmark">⬆</i>' : ''}` : e.kind === 'seed' ? `<img src="${G.art.iconURL('seed:' + e.id, 64)}" alt="">` : e.kind === 'animal' ? `<img src="${G.art.iconURL('animal:' + e.id, 64)}" alt="">` : `<img src="${G.art.iconURL('furn:' + e.id + '#' + e.c, 64)}" alt="">`;
         const status = !own ? G.fmt.money(e.price) : e.kind === 'furn' ? '다 팔림' : '가지고 있음';
         const detail = e.detail ? `<small>${esc(e.detail)}</small>` : '';
         const b = $('button', 'buycard' + (own ? ' off' : ''), `${ico}<b>${esc(e.name)}</b><small>${status}</small>${detail}`);
@@ -1262,6 +1263,7 @@
           else if (e.kind === 'pk') tip(`「${e.name}」을 샀어요! 잎첩 🪞 나에서 꾸며 봐요.`, '👕', 3800);
           else if (e.kind === 'look') tip(`「${e.name}」을 샀어요! 잎첩 🪞 나에서 입어 봐요.`, '👕', 3600);
           else if (e.kind === 'bag') tip(`가방이 ${G.inv.size}칸이 됐어요!`, '🎒');
+          else if (e.kind === 'pen') tip(`목장이 넓어졌어요! 이제 ${r.cap}마리까지 키울 수 있어요.`, '🐑');
           else if (e.kind === 'plot') tip(`텃밭이 ${r.n}칸 넓어졌어요! (모두 ${G.farm.st.plots.length}칸)`, '🥕');
           else if (e.kind === 'up' && e.level) { UI.refreshHud(); tip(`${e.name} ${e.level + 1}단계 · ${e.detail}`, '⬆️', 3600); }
           else if (e.kind === 'up') tip('큰 물뿌리개! 주변 5×3 칸에 한 번에 물을 줘요.', '🚿', 3600);
