@@ -459,7 +459,7 @@ html.kb .dlg-next::before { content: 'Space'; display: inline-block; margin-righ
 .app { background: #fff; border: 2px solid var(--line); border-radius: 20px; padding: 14px 6px 12px; display: flex; flex-direction: column; align-items: center; gap: 3px; font: inherit; color: var(--ink); box-shadow: var(--shadow); cursor: pointer; }
 .app .ai { font-size: 34px; line-height: 1.1; } .app b { font-size: 15px; } .app small { font-size: 11px; color: var(--ink2); }
 .app:active { transform: scale(.97); }
-.catrow { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px; scrollbar-width: none; } .catrow::-webkit-scrollbar { display: none; }
+.catrow { display: flex; flex-wrap: wrap; gap: 6px; overflow-x: visible; padding-bottom: 4px; margin-bottom: 8px; scrollbar-width: none; } .catrow::-webkit-scrollbar { display: none; }
 .catrow .chip { flex: none; white-space: nowrap; } .catrow .chip small { opacity: .7; margin-left: 2px; }
 .baggrid { grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); padding-bottom: 96px; }
 .iteminfo { position: sticky; bottom: 0; z-index: 2; margin-top: -86px; background: var(--paper); border: 2px solid var(--line); border-radius: 18px; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; min-height: 64px; box-shadow: 0 -6px 16px rgba(91,70,54,.12); }
@@ -475,7 +475,7 @@ html.kb .dlg-next::before { content: 'Space'; display: inline-block; margin-righ
 .palette { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; margin: 4px 0; }
 .palette .dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(91,70,54,.25); padding: 0; cursor: pointer; }
 .palette .dot.on { border-color: var(--ink); box-shadow: 0 0 0 2px #ffd24d; }
-.sto2 > .stocol { min-width: 0; } .stocol .catrow { flex-wrap: nowrap; }
+.sto2 > .stocol { min-width: 0; }
 /* 오너: PC에선 💬 버튼 필요 없음(Enter), 채팅은 왼쪽 아래가 기본 — 키보드·마우스로 하는 중이면(html.kb) 항상 */
 html.kb .btn-chat { display: none; }
 html.kb .chatlog { top: auto; bottom: calc(18px + var(--safe-b)); max-width: 420px; }

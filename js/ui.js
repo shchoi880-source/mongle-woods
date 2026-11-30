@@ -435,7 +435,7 @@
 
   // 잎첩: 탭 4개
   // 잎첩 = 폰 메뉴 (12차 회의: 탭 8개가 한 줄에 붙어 있어 뭐가 어디 있는지 모른다 → 큰 아이콘 메뉴, 고르면 그 화면만)
-  const APPS = [['bag', '🎒', '가방', '물건·도구'], ['me', '🪞', '나 꾸미기', '이름·옷·머리'], ['dex', '📖', '도감', '모은 생물'],
+  const APPS = [['bag', '🎒', '가방', '물건·도구'], ['me', '👕', '나 꾸미기', '이름·옷·머리'], ['dex', '📖', '도감', '모은 생물'],
     ['folk', '🐾', '이웃', '친한 정도·선물'], ['friends', '👫', '친구', '같이 놀기'], ['todo', '✅', '할 일', '오늘 할 일'],
     ['grow', '⭐', '성장', '숙련도·별'], ['cat', '🛋️', '카탈로그', '가구 주문'], ['set', '⚙️', '설정', '소리·계정']];
   // 넓은 화면(PC·태블릿 가로): 왼쪽에 늘 보이는 메뉴 + 오른쪽 내용 / 폰: 아이콘 메뉴 → 고르면 그 화면
@@ -573,7 +573,7 @@
       const renamed = name !== pl.name;
       pl.look = Object.assign({}, look, look.pk ? { pk: Object.assign({}, look.pk) } : {}); pl.name = name; pl.town = town || pl.town || '몽글숲';
       G.save.mark('look'); G.save.now('look'); G.emit('player:look', {});
-      G.audio.sfx('chime'); UI.toast(renamed ? `이제 「${name}」(이)라고 불러 줄게요!` : '새 모습 멋져요!', { icon: '🪞' });
+      G.audio.sfx('chime'); UI.toast(renamed ? `이제 「${name}」(이)라고 불러 줄게요!` : '새 모습 멋져요!', { icon: '👕' });
       if (G.game && G.game.pl) G.game.pl.squash = 0.12;
     };
     info.append(save);
@@ -768,7 +768,7 @@
   // 12차 회의: 보관함은 어디서나 (친구 마을 손님일 때만 안 됨)
   UI.storageOk = () => !(G.net && G.net.guest);
   // 가방 (12차 회의): 종류 탭 + 아래 고정 상세 칸(넣기·놓기·버리기)
-  const BAGCATS = [['all', '전체'], ['life', '🦋 생물', ['bug', 'fish', 'sea']], ['mat', '🪵 재료', ['mat', 'shell', 'fossil', 'valuable']], ['food', '🥕 작물·요리', ['crop', 'seed', 'dish', 'ranch']], ['furn', '🛋️ 가구', ['furn']]];
+  const BAGCATS = [['all', '전체'], ['life', '🦋 생물', ['bug', 'fish', 'sea']], ['mat', '🌿 재료', ['mat', 'shell', 'fossil', 'valuable']], ['food', '🥕 작물·요리', ['crop', 'seed', 'dish', 'ranch']], ['furn', '🛋️ 가구', ['furn']]];
   const catOf = (id) => { const c = (G.items.get(id) || {}).cat; const hit = BAGCATS.find((x) => x[2] && x[2].includes(c)); return hit ? hit[0] : 'etc'; };
   const catChips = (cur, slots, onPick) => {
     const row = $('div', 'catrow');
@@ -781,7 +781,7 @@
   };
   const slotBtn = (s, sel) => $('button', 'slot' + (sel ? ' sel' : ''), `<img src="${G.art.iconURL(G.items.icon(s.id, s.x), 64)}" alt="">${s.n > 1 ? `<b>${s.n}</b>` : ''}${s.x && s.x.v ? `<i class="giant v${s.x.v}">${G.VARIANTS[s.x.v].name}</i>` : ''}`);
   const SORTS = [['cat', '종류별로 보기'], ['new', '최근 얻은 순'], ['price', '비싼 순'], ['count', '많은 순'], ['name', '이름순']];
-  const CATNM = { life: '🦋 생물', mat: '🪵 재료', food: '🥕 작물·요리', furn: '🛋️ 가구', etc: '📦 기타' };
+  const CATNM = { life: '🦋 생물', mat: '🌿 재료', food: '🥕 작물·요리', furn: '🛋️ 가구', etc: '📦 기타' };
   // 보여 주는 순서 (가방·팔기·선물 공통). idx = 보여 줄 칸 번호들
   function orderSlots(slots, mode, idx) {
     const order = idx ? idx.slice() : slots.map((_, i) => i);
@@ -876,7 +876,7 @@
       // 넣기 (가방 → 보관함)
       quick.append($('span', 'qlabel', '넣기'));
       q('🔁 보관함에 이미 있는 것만', (sl) => G.storage.slots.some((b) => b.id === sl.id), '보관함에 있던 종류');
-      q('🪵 재료', (sl) => catOf(sl.id) === 'mat', '재료');
+      q('🌿 재료', (sl) => catOf(sl.id) === 'mat', '재료');
       q('🦋 생물', (sl) => catOf(sl.id) === 'life', '생물');
       q('🥕 작물·요리', (sl) => catOf(sl.id) === 'food', '작물·요리');
       q('⬇ 전부', () => true, '');
@@ -891,7 +891,7 @@
       };
       const o = (label, test, msg) => { const b = $('button', 'btn small ghost', label); b.onclick = () => takeAll(test, msg); out.append(b); };
       o('🔁 가방에 이미 있는 것만', (b) => G.inv.slots.some((sl) => sl.id === b.id), '가방에 있던 종류');
-      o('🪵 재료', (b) => catOf(b.id) === 'mat', '재료');
+      o('🌿 재료', (b) => catOf(b.id) === 'mat', '재료');
       o('🦋 생물', (b) => catOf(b.id) === 'life', '생물');
       o('🥕 작물·요리', (b) => catOf(b.id) === 'food', '작물·요리');
       o('⬆ 전부', () => true, '');
@@ -1079,7 +1079,7 @@
     pane.dataset.settings = '1'; pane.innerHTML = '';
     const row = (label, el) => { const r = $('label', 'setrow', `<span>${label}</span>`); r.append(el); return r; };
     const slider = (key) => { const s = $('input'); s.type = 'range'; s.min = 0; s.max = 1; s.step = 0.05; s.value = G.settings.get(key); s.oninput = () => G.settings.set(key, +s.value); return s; };
-    const me = $('button', 'btn', '🪞 내 이름·모습 바꾸기'); me.onclick = () => { G.audio.sfx('tap'); UI._nbShow && UI._nbShow('me'); };
+    const me = $('button', 'btn', '👕 내 이름·모습 바꾸기'); me.onclick = () => { G.audio.sfx('tap'); UI._nbShow && UI._nbShow('me'); };
     pane.append(me);
     // 📱 홈 화면에 설치 (이미 앱으로 열었으면 숨김)
     if (!UI.installed()) { const ib = $('button', 'btn', '📱 홈 화면에 설치하기'); ib.style.marginTop = '8px'; ib.onclick = () => { G.audio.sfx('tap'); UI.install(); }; pane.append(ib); }
@@ -1351,8 +1351,8 @@
           if (e.kind === 'animal') { tip(r.first ? `${e.name}가 집 옆 목장에 왔어요! 쓰다듬으면 몇 분 뒤 선물을 줘요.` : `${e.name}가 목장에 도착했어요!`, '🐣', 4000); }
           else if (r.gift) { tip('씨앗 첫 손님 덤으로 물뿌리개를 받았어요! 텃밭은 집 옆에 있어요.', '🚿', 4000); }
           else if (e.kind === 'tool') { G.player.setTool(e.id); tip(e.id === 'axe' ? '도끼를 샀어요! 나무를 찍으면 목재가 나와요.' : e.id === 'can' ? '물뿌리개를 샀어요! 텃밭에 물을 줘요.' : '삽을 샀어요! 땅의 금(✕)을 파 보세요.', '🧰'); }
-          else if (e.kind === 'pk') tip(`「${e.name}」을 샀어요! 잎첩 🪞 나에서 꾸며 봐요.`, '👕', 3800);
-          else if (e.kind === 'look') tip(`「${e.name}」을 샀어요! 잎첩 🪞 나에서 입어 봐요.`, '👕', 3600);
+          else if (e.kind === 'pk') tip(`「${e.name}」을 샀어요! 잎첩 👕 나에서 꾸며 봐요.`, '👕', 3800);
+          else if (e.kind === 'look') tip(`「${e.name}」을 샀어요! 잎첩 👕 나에서 입어 봐요.`, '👕', 3600);
           else if (e.kind === 'bag') tip(`가방이 ${G.inv.size}칸이 됐어요!`, '🎒');
           else if (e.kind === 'pen') tip(r.moved ? `더 넓은 땅으로 목장을 옮겼어요! 이제 ${r.cap}마리까지 키울 수 있어요. 🗺️ 지도에서 위치를 확인해요.` : r.crowded ? `목장 자리가 늘었어요! 이제 ${r.cap}마리까지 키울 수 있어요. (울타리 둘레가 막혀 크기는 그대로예요)` : `목장이 넓어졌어요! 이제 ${r.cap}마리까지 키울 수 있어요.`, '🐑', 4200);
           else if (e.kind === 'plot') tip(`텃밭이 ${r.n}칸 넓어졌어요! (모두 ${G.farm.st.plots.length}칸)`, '🥕');

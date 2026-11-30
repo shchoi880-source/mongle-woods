@@ -144,51 +144,61 @@
       return { ok: true };
     },
     name: (r) => r.name || (G.items.get(r.out) || {}).name,
-    open(mode) {
-      const cook = mode === 'cook';
-      return G.ui.modal(cook ? '보글 화덕 — 요리' : '작업대', (body) => {
-        const colPick = {};
-        const render = () => {
-          body.innerHTML = '';
-          const head = document.createElement('div'); head.className = 'pane-head';
-          head.innerHTML = cook ? '<span>텃밭 작물·목장 생산물로 요리하면 훨씬 비싸게 팔려요</span>' : '<span>재료: 나뭇가지(나무 흔들기) · 목재(도끼로 나무) · 돌·점토·철광석(삽으로 바위)</span>';
-          body.append(head);
-          const list = document.createElement('div'); list.className = 'recipes';
-          for (const r of RECIPES.filter((x) => !cook || x.cook)) {
-            const f = r.out.startsWith('furn:') ? G.data.get('furn', r.out.slice(5)) : null;
-            const c = colPick[r.id] || 0;
-            const can = G.craft.can(r);
-            const owned = r.out.startsWith('tool:') && G.player.hasTool(r.out.slice(5));
-            const row = document.createElement('div'); row.className = 'recipe' + (can ? ' can' : '');
-            const ico = r.out.startsWith('tool:') ? `<img src="${G.art.iconURL(r.out, 64)}" alt="">` : `<img src="${G.art.iconURL(r.out + '#' + c, 64)}" alt="">`;
-            const need = r.need.map(([id, n]) => { const have = G.inv.count(id); return `<span class="${have >= n ? 'ok' : 'no'}">${G.items.get(id).name} ${have}/${n}</span>`; }).join(' ');
-            row.innerHTML = `${ico}<div class="rinfo"><b>${G.craft.name(r)}</b><div class="small">${need}</div></div>`;
-            if (f && f.col) {
-              const sw = document.createElement('button'); sw.className = 'swatch'; sw.style.background = G.house.COLS[c]; sw.title = '색 바꾸기';
-              sw.onclick = () => { colPick[r.id] = (c + 1) % G.house.COLS.length; G.audio.sfx('tap'); render(); };
-              row.append(sw);
-            }
-            const b = document.createElement('button'); b.className = 'btn small' + (can ? '' : ' off'); b.textContent = owned ? '있음' : '만들기';
-            b.onclick = async () => {
-              // 요리는 만드는 장면을 보여 준다 (건너뛰기·다음부터 바로 완성 가능)
-              if (r.cook && G.cook && G.craft.can(r) && G.inv.canFit(r.out)) {
-                await G.cook.play(r);
-                const res2 = G.craft.make(r, c);
-                if (!res2.ok) { G.audio.sfx('error'); G.ui.toast(res2.why, { icon: '🍳' }); return; }
-                G.audio.sfx('catch'); G.ui.toast(`${G.craft.name(r)}${G.josa(G.craft.name(r), '을/를').slice(-1)} 만들었어요! 가방에 넣었어요.`, { icon: '🍳', ms: 2400 });
-                render(); return;
-              }
-              const res = G.craft.make(r, c);
-              if (!res.ok) { G.audio.sfx('error'); G.ui.toast(owned ? '이미 가지고 있어요.' : res.why, { icon: '🔨' }); return; }
-              G.audio.sfx('dug'); G.ui.itemPop(r.out.startsWith('tool:') ? r.out : r.out + '', r.out.startsWith('furn:') ? { c } : null, `${G.craft.name(r)}${G.josa(G.craft.name(r), '을/를').slice(-1)} 만들었다!`);
-              render();
-            };
-            row.append(b); list.append(row);
+    // 작업대·화덕 화면: 만들기 / 요리 탭 (집 안 작업대·화덕, 집 옆 바깥 작업대 공통)
+    fill(body, mode, tabs) {
+      let cook = mode === 'cook';
+      const colPick = {};
+      const render = () => {
+        body.innerHTML = '';
+        if (tabs) {
+          const t = document.createElement('div'); t.className = 'subtabs';
+          for (const [k, nm] of [['make', '🔨 만들기'], ['cook', '🍳 요리']]) {
+            const b = document.createElement('button'); b.className = 'tab' + ((k === 'cook') === cook ? ' on' : ''); b.textContent = nm;
+            b.onclick = () => { cook = k === 'cook'; G.audio.sfx('tap'); render(); }; t.append(b);
           }
-          body.append(list);
-        };
-        render();
-      }, { wide: true });
+          body.append(t);
+        }
+        const head = document.createElement('div'); head.className = 'pane-head';
+        head.innerHTML = cook ? '<span>텃밭 작물·목장 생산물로 요리하면 훨씬 비싸게 팔려요</span>' : '<span>재료: 나뭇가지(나무 흔들기) · 목재(도끼로 나무) · 돌·점토·철광석(삽으로 바위)</span>';
+        body.append(head);
+        const list = document.createElement('div'); list.className = 'recipes';
+        for (const r of RECIPES.filter((x) => cook ? x.cook : !x.cook)) {
+          const f = r.out.startsWith('furn:') ? G.data.get('furn', r.out.slice(5)) : null;
+          const c = colPick[r.id] || 0;
+          const can = G.craft.can(r);
+          const owned = r.out.startsWith('tool:') && G.player.hasTool(r.out.slice(5));
+          const row = document.createElement('div'); row.className = 'recipe' + (can ? ' can' : '');
+          const ico = r.out.startsWith('tool:') ? `<img src="${G.art.iconURL(r.out, 64)}" alt="">` : `<img src="${G.art.iconURL(r.out + '#' + c, 64)}" alt="">`;
+          const need = r.need.map(([id, n]) => { const have = G.inv.count(id); return `<span class="${have >= n ? 'ok' : 'no'}">${G.items.get(id).name} ${have}/${n}</span>`; }).join(' ');
+          row.innerHTML = `${ico}<div class="rinfo"><b>${G.craft.name(r)}</b><div class="small">${need}</div></div>`;
+          if (f && f.col) {
+            const pal = document.createElement('div'); pal.className = 'palette';
+            G.house.COLS.forEach((hex, k) => { const d = document.createElement('button'); d.className = 'dot' + (k === c ? ' on' : ''); d.style.background = hex; d.title = (G.house.COLN || [])[k] || ''; d.onclick = () => { colPick[r.id] = k; G.audio.sfx('tap'); render(); }; pal.append(d); });
+            row.querySelector('.rinfo').append(pal);
+          }
+          const b = document.createElement('button'); b.className = 'btn small' + (can ? '' : ' off'); b.textContent = owned ? '있음' : '만들기';
+          b.onclick = async () => {
+            // 요리는 만드는 장면을 보여 준다 (건너뛰기·다음부터 바로 완성 가능)
+            if (r.cook && G.cook && G.craft.can(r) && G.inv.canFit(r.out)) {
+              await G.cook.play(r);
+              const res2 = G.craft.make(r, c);
+              if (!res2.ok) { G.audio.sfx('error'); G.ui.toast(res2.why, { icon: '🍳' }); return; }
+              G.audio.sfx('catch'); G.ui.toast(`${G.craft.name(r)}${G.josa(G.craft.name(r), '을/를').slice(-1)} 만들었어요! 가방에 넣었어요.`, { icon: '🍳', ms: 2400 });
+              render(); return;
+            }
+            const res = G.craft.make(r, c);
+            if (!res.ok) { G.audio.sfx('error'); G.ui.toast(owned ? '이미 가지고 있어요.' : res.why, { icon: '🔨' }); return; }
+            G.audio.sfx('dug'); G.ui.itemPop(r.out.startsWith('tool:') ? r.out : r.out + '', r.out.startsWith('furn:') ? { c } : null, `${G.craft.name(r)}${G.josa(G.craft.name(r), '을/를').slice(-1)} 만들었다!`);
+            render();
+          };
+          row.append(b); list.append(row);
+        }
+        body.append(list);
+      };
+      render();
+    },
+    open(mode) {
+      return G.ui.modal('작업대 · 화덕', (body) => G.craft.fill(body, mode, true), { wide: true });
     },
   };
 

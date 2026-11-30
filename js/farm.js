@@ -305,7 +305,7 @@
       return { kind: 'farm', ref: p, act: 'harvest', icon: '🧺', label: n > 1 ? '줄 수확' : '수확',
         name: n > 1 ? `${bedName(p)} · 다 자란 작물 ${n}칸` : D.get('crops', p.crop).name + ' · 다 자랐어요!' };
     }
-    if (s >= 0) { const w = F.watered(p); return { kind: 'farm', ref: p, act: w ? 'look' : 'water', icon: w ? '🌱' : 'tool:can', label: w ? '보기' : '물 주기', name: D.get('crops', p.crop).name + (w ? ` · ${F.minsLeft(p)}분 남음` : ' · 목말라요 💧') }; }
+    if (s >= 0) { const dryN = bedRow(p, (q) => !!q.crop && !F.watered(q)).length, w = !dryN; return { kind: 'farm', ref: p, act: w ? 'look' : 'water', icon: w ? '🌱' : 'tool:can', label: w ? '보기' : dryN > 1 ? '줄 물 주기' : '물 주기', name: D.get('crops', p.crop).name + (w ? ` · ${F.minsLeft(p)}분 남음` : ' · 목말라요 💧') }; }
     return { kind: 'farm', ref: p, act: 'plant', icon: '🌰', label: '심기', name: bedName(p) };
   };
   F.act = async (tg) => {
@@ -336,9 +336,10 @@
       if (!pl.hasTool('can')) { await G.ui.say([{ who: 'sys', text: '물뿌리개가 없어요. 땅굴상점에서 팔아요.' }]); return; }
       p.wet = G.time.pmin() + WET_MIN; pl.swing = 0.001; pl.busy = 0.35; G.audio.sfx('plop');
       for (let k = 0; k < 8; k++) G.game.fx.push({ x: p.tx * TILE + 16 + (Math.random() - 0.5) * 16, y: p.ty * TILE + 10, vx: (Math.random() - 0.5) * 30, vy: 40 + Math.random() * 30, t: 0, life: 0.5, kind: 'drop', c: '#a7e3ff' });
-      // 옆 칸도 물이 안 줬으면 같이 (물뿌리개는 넓게 뿌린다)
-      const big = pl.up && pl.up.can; // 큰 물뿌리개 = 주변 5×3
-      for (const q of st.plots) if (q !== p && q.crop && Math.abs(q.tx - p.tx) <= (big ? 2 : 1) && (big ? Math.abs(q.ty - p.ty) <= 1 : q.ty === p.ty)) q.wet = G.time.pmin() + WET_MIN;
+      // 오너: 몇 번째 칸에서 하든 한 줄(5칸)을 다 — 심기·수확과 같게. 큰 물뿌리개는 위아래 줄까지 3줄
+      const big = pl.up && pl.up.can, rows = big ? [-1, 0, 1] : [0];
+      for (const dy of rows) { const r = F.at(p.tx, p.ty + dy) || { tx: p.tx, ty: p.ty + dy }; for (const q of bedRow(r, (x) => !!x.crop)) q.wet = G.time.pmin() + WET_MIN; }
+      for (const q of bedRow(p, (x) => !!x.crop)) for (let k = 0; k < 3; k++) G.game.fx.push({ x: q.tx * TILE + 16 + (Math.random() - 0.5) * 16, y: q.ty * TILE + 10, vx: (Math.random() - 0.5) * 30, vy: 40 + Math.random() * 30, t: 0, life: 0.5, kind: 'drop', c: '#a7e3ff' });
       G.emit('farm:water', {}); G.save.mark('farm'); return;
     }
     if (tg.act === 'harvest') {

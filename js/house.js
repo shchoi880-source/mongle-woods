@@ -473,7 +473,7 @@
     G.ui.modal('벽지·바닥 꾸미기', (body) => {
       const render = () => {
         body.innerHTML = '';
-        for (const [key, list, title] of [['wall', WALLS, '🧱 벽지'], ['floor', FLOORS, '🪵 바닥']]) {
+        for (const [key, list, title] of [['wall', WALLS, '🧱 벽지'], ['floor', FLOORS, '🌿 바닥']]) {
           const h = document.createElement('div'); h.className = 'pane-head'; h.innerHTML = `<span>${title}</span>`; body.append(h);
           const row = document.createElement('div'); row.className = 'chips';
           list.forEach((d, i) => {

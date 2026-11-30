@@ -176,7 +176,7 @@
     return { kind: 'none', icon: '✋', label: '', name: '' };
   }
   // 사물 → 행동 (도구와 상관없이 쓰는 건물·기둥·게시판은 도구 확인보다 먼저 본다)
-  const STRUCT = new Set(['lantern', 'museum', 'signboard', 'board', 'tent', 'mailbox', 'house', 'post', 'stall']);
+  const STRUCT = new Set(['lantern', 'museum', 'signboard', 'board', 'tent', 'mailbox', 'house', 'post', 'stall', 'workbench_out', 'stove_out']);
   function objTarget(o) {
     if (o.kind === 'tree' || o.kind === 'fruit' || o.kind === 'pine' || o.kind === 'bigoak') return { kind: 'shake', ref: o, icon: '🌳', label: '흔들기', name: o.kind === 'bigoak' ? '할아버지 참나무' : '나무' };
     if (o.kind === 'lantern') return { kind: 'lantern', ref: o, icon: '🏮', label: G.lantern.ready(o.n) ? '불 켜기' : '살펴보기', name: `${o.n}번 등불 기둥` };
@@ -185,6 +185,8 @@
     if (o.kind === 'board') return { kind: 'board', ref: o, icon: '📋', label: '의뢰 보기', name: '의뢰판' };
     if (o.kind === 'tent') return { kind: 'tent', ref: o, icon: '🏠', label: '들어가기', name: '내 ' + G.nest.cur().name };
     if (o.kind === 'mailbox') return { kind: 'mailbox', ref: o, icon: '📮', label: '열기', name: '우체통' };
+    if (o.kind === 'workbench_out') return { kind: 'craft', ref: o, icon: '🔨', label: '만들기', name: '작업대' };
+    if (o.kind === 'stove_out') return { kind: 'cook', ref: o, icon: '🍳', label: '요리하기', name: '화덕' };
     if (o.kind === 'house') { const v = G.npc.VILLAGERS[o.owner || 'ddalang']; return { kind: 'house', ref: o, icon: '🚪', label: '두드리기', name: `${v ? v.name : '이웃'}의 집` }; }
     if (o.kind === 'post') return { kind: 'postoffice', ref: o, icon: '🚪', label: '두드리기', name: '우체국' };
     if (o.kind === 'stall') return { kind: 'stall', ref: o, icon: '🏪', label: '가판대', name: '땅굴상점' };
@@ -320,6 +322,8 @@
       case 'board': await G.quests.open(); break;
       case 'tent': G.house.enter(); break;
       case 'mailbox': await G.mail.open(); break;
+      case 'craft': await G.craft.open(); break;
+      case 'cook': await G.craft.open('cook'); break;
       case 'house': if (G.villaHome && tg.ref.owner && G.npc.isResident(tg.ref.owner)) await G.villaHome.enter(tg.ref.owner); else await G.ui.say([{ who: 'sys', text: '아직 아무도 살지 않는 집이에요. 곧 새 이웃이 이사 올 것 같아요.' }]); break;
       case 'postoffice': await G.ui.say([{ who: 'sys', text: '우체국 문이 잠겨 있어요. 보리 할멈은 문 앞에서 기다리고 있어요.' }]); break;
       case 'stall': await GM.openShop(); break;
@@ -695,6 +699,8 @@
       } else if (k === 'lantern') {
         const sp = A.prop(o.n <= G.lantern.count() ? 'lantern_lit' : 'lantern', A.season, night);
         R.push({ sy: foot - 4, draw: (c) => drawShaky(c, sp, bx + 16, foot - 4, -32, -76, o, 96, 80, 0.04) });
+      } else if (k === 'workbench_out' || k === 'stove_out') {
+        R.push({ sy: foot - 4, draw: (c) => G.workshop.draw(c, o, bx, foot) });
       } else if (k === 'lamp' || k === 'bench' || k === 'mailbox' || k === 'board' || k === 'signboard') {
         const sp = A.prop(k === 'mailbox' && G.mail.unread() ? 'mailbox_full' : k, A.season, night);
         // 그림판 왼쪽 = 부지 왼쪽 - 16u. 두 칸짜리는 흔들림 축만 가운데로
@@ -975,7 +981,7 @@
       const ins = document.createElement('div'); ins.className = 'cparts'; ins.append(nameIn, townIn); left.append(ins);
       const right = document.createElement('div'); right.className = 'cright';
       right.append(G.ui.postkeeperPicker(look, pv));
-      const note = document.createElement('div'); note.className = 'muted small'; note.textContent = '이름과 모습은 나중에 잎첩 「🪞 나」에서 언제든 바꿀 수 있어요.';
+      const note = document.createElement('div'); note.className = 'muted small'; note.textContent = '이름과 모습은 나중에 잎첩 「👕 나」에서 언제든 바꿀 수 있어요.';
       right.append(note);
       wrap.append(left, right); createEl.append(wrap);
       const next = document.createElement('button'); next.className = 'btn big'; next.textContent = '다음: 지도 고르기';
@@ -1035,7 +1041,7 @@
     if (G.nest.tick(G.time.day())) setTimeout(() => G.ui.toast(`${G.nest.cur().name} 공사가 끝났어요! 집이 넓어졌어요.`, { icon: '🏡', ms: 4000 }), 1500);
     G.requests.daily(G.time.day());
     G.tide.refresh(G.time.day());
-    G.farm.ensurePlots(); if (G.ranch.st.pen) G.ranch.ensurePen(); G.farm.tick(G.time.day()); G.ranch.tick(G.time.day());
+    G.farm.ensurePlots(); if (G.ranch.st.pen) G.ranch.ensurePen(); G.workshop.ensure(); G.farm.tick(G.time.day()); G.ranch.tick(G.time.day());
     if (!fresh) awayGrow();
     setTimeout(() => GM.checkHigh(), 2500);
     A.loadPostkeeper(A.postkeeperId(pl.look));
