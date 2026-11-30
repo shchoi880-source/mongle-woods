@@ -29,20 +29,39 @@
   };
 
   // ---------- 가방 ----------
-  const inv = { size: 30, slots: [] };
+  // 12차 회의(가방·보관함): 많이 쌓기 — 재료·작물·씨앗·조개 99, 요리 30, 생물은 같은 종·같은 변이끼리 겹친다
+  const CREATURE = new Set(['bug', 'fish', 'sea']);
+  G.items.stack = (id) => {
+    const it = G.items.get(id); if (!it) return 1;
+    const c = it.cat;
+    if (c === 'mat' || c === 'crop' || c === 'seed' || c === 'shell' || c === 'ranch' || CREATURE.has(c)) return Math.max(99, it.stack || 1);
+    if (c === 'dish') return Math.max(30, it.stack || 1);
+    return it.stack || 1;
+  };
+  // 같은 칸에 겹칠 수 있나: 부가 정보가 없거나, 생물이면 같은 변이(·계절빛)끼리
+  G.items.mergeable = (id, x, s) => {
+    if (s.id !== id) return false;
+    if (!x && !s.x) return true;
+    const it = G.items.get(id); if (!it || !CREATURE.has(it.cat)) return false;
+    const a = x || {}, b = s.x || {};
+    return (a.v || 0) === (b.v || 0) && (a.s || '') === (b.s || '') && !a.c && !b.c;
+  };
+  const mergeInto = (s, x) => { if (x && x.size && (!s.x || !(s.x.size >= x.size))) s.x = Object.assign({}, s.x || {}, { size: x.size }); };
+  const inv = { size: 40, slots: [] };
   G.inv = {
     get size() { return inv.size; },
-    MAX: 80,
-    growPrice: () => [3000, 8000, 18000, 35000, 60000][Math.max(0, Math.floor((inv.size - 30) / 10))] || 60000,
-    grow() { inv.size = Math.min(80, inv.size + 10); G.save.mark('bag'); },
+    MAX: 120,
+    growPrice: () => [3000, 6000, 10000, 16000, 25000, 40000, 60000, 80000][Math.max(0, Math.floor((inv.size - 40) / 10))] || 80000,
+    grow() { inv.size = Math.min(G.inv.MAX, inv.size + 10); G.save.mark('bag'); },
     get slots() { return inv.slots; },
     free() { return inv.size - inv.slots.length; },
     // 같은 종류(부가 정보 없는 것)는 쌓는다. 남은 수량 반환
     add(id, n = 1, x = null) {
       const it = G.items.get(id); if (!it) return n;
-      const max = it.stack || 1;
-      if (!x && max > 1) for (const s of inv.slots) { if (s.id === id && !s.x && s.n < max) { const k = Math.min(n, max - s.n); s.n += k; n -= k; if (!n) break; } }
-      while (n > 0 && inv.slots.length < inv.size) { const k = Math.min(n, max); inv.slots.push({ id, n: k, x: x ? Object.assign({}, x) : null }); n -= k; }
+      const max = G.items.stack(id);
+      const keep = x ? Object.assign({}, x) : null; if (keep) delete keep.newSp;
+      if (max > 1) for (const s of inv.slots) { if (G.items.mergeable(id, keep, s) && s.n < max) { const k = Math.min(n, max - s.n); s.n += k; n -= k; mergeInto(s, keep); if (!n) break; } }
+      while (n > 0 && inv.slots.length < inv.size) { const k = Math.min(n, max); inv.slots.push({ id, n: k, x: keep ? Object.assign({}, keep) : null }); n -= k; }
       G.emit('inv:change', {}); G.save.mark('inv');
       return n;
     },
@@ -56,10 +75,10 @@
     removeId(id, n = 1) { for (let i = inv.slots.length - 1; i >= 0 && n > 0; i--) if (inv.slots[i].id === id) n -= G.inv.removeAt(i, n); },
     canFit(id, x, n = 1) {
       const it = G.items.get(id); if (!it) return false;
-      const max = it.stack || 1;
+      const max = G.items.stack(id);
       let room = Math.max(0, inv.size - inv.slots.length) * max;
-      if (!x && max > 1) for (const s of inv.slots) {
-        if (s.id === id && !s.x) room += Math.max(0, max - s.n);
+      if (max > 1) for (const s of inv.slots) {
+        if (G.items.mergeable(id, x, s)) room += Math.max(0, max - s.n);
       }
       return room >= n;
     },
@@ -70,22 +89,23 @@
     },
   };
   G.save.section('inv', {
-    v: 1, def: () => ({ size: 30, slots: [] }),
+    v: 2, def: () => ({ size: 40, slots: [] }),
+    migrate: { 1: (d) => Object.assign({}, d, { size: Math.min(120, Math.max(d.size || 30, 30) + 10) }) }, // 12차 회의: 지금 가방 +10칸
     get: () => ({ size: inv.size, slots: inv.slots.map((s) => [s.id, s.n, s.x]) }),
-    set: (d) => { inv.size = Math.max(d.size || 20, 30); // 6차 회의: 20→30칸
+    set: (d) => { inv.size = Math.min(120, Math.max(d.size || 20, 40)); // 6차 회의 30칸 → 12차 회의 40칸
       inv.slots = (d.slots || []).filter((s) => G.items.get(s[0])).map((s) => ({ id: s[0], n: s[1], x: s[2] || null })); },
   });
   // ---------- 📦 집 보관함 100칸 (6차 회의) ----------
-  const box = { size: 100, slots: [] };
+  const box = { size: 300, slots: [] }; // 12차 회의: 100 → 300칸
   G.storage = {
     get slots() { return box.slots; }, get size() { return box.size; },
     // 가방 i번 칸 → 보관함 (같은 물건은 쌓는다)
     put(i) {
       const s = G.inv.slots[i]; if (!s) return false;
-      const it = G.items.get(s.id), max = (it && it.stack) || 1;
+      const it = G.items.get(s.id), max = G.items.stack(s.id);
       if (it && it.cat === 'letter') return false; // 배달할 편지는 가방에
       let n = s.n;
-      if (max > 1 && !s.x) for (const b of box.slots) { if (b.id === s.id && !b.x && b.n < max) { const k = Math.min(max - b.n, n); b.n += k; n -= k; if (!n) break; } }
+      if (max > 1) for (const b of box.slots) { if (G.items.mergeable(s.id, s.x, b) && b.n < max) { const k = Math.min(max - b.n, n); b.n += k; n -= k; mergeInto(b, s.x); if (!n) break; } }
       if (n > 0) { if (box.slots.length >= box.size) { if (n === s.n) return false; } else { box.slots.push({ id: s.id, n, x: s.x ? Object.assign({}, s.x) : null }); n = 0; } }
       G.inv.removeAt(i, s.n - n); G.save.mark('storage'); return true;
     },

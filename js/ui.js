@@ -15,15 +15,17 @@
     const top = $('div', 'hud-top');
     hud.time = $('div', 'hud-time'); hud.money = $('div', 'hud-money');
     top.append(hud.time, hud.money);
-    hud.menu = $('button', 'btn-round btn-menu', '🍃'); hud.menu.title = '잎첩 (Tab · I)';
+    hud.bag = $('button', 'btn-round btn-bag', '🎒'); hud.bag.title = '가방 (I)';
+    hud.bag.onclick = () => { press(hud.bag); UI.notebook('bag'); };
+    hud.menu = $('button', 'btn-round btn-menu', '🍃'); hud.menu.title = '잎첩 메뉴 (Tab)';
     hud.menu.onclick = () => { press(hud.menu); G.input.emit('menu'); };
     hud.map = $('button', 'btn-round btn-map', '🗺️'); hud.map.title = '지도 (M)';
     hud.map.onclick = () => { press(hud.map); G.input.emit('map'); };
     hud.chat = $('button', 'btn-round btn-chat hidden', '💬'); hud.chat.title = '채팅 (Enter)';
     hud.chat.onclick = () => { press(hud.chat); UI.chat(); };
     // PC 단축키 표시: 지도 M, 잎첩 Tab
-    for (const [b, k] of [[hud.map, 'M'], [hud.menu, 'Tab']]) b.append($('kbd', 'hud-key mini', k));
-    top.append(hud.map, hud.menu);
+    for (const [b, k] of [[hud.bag, 'I'], [hud.map, 'M'], [hud.menu, 'Tab']]) b.append($('kbd', 'hud-key mini', k));
+    top.append(hud.bag, hud.map, hud.menu);
     hud.log = $('div', 'chatlog'); hud.log.title = '눌러서 대화 전체 보기'; hud.log.onclick = () => UI.chat(); root.append(hud.log);
     G.on('net:change', () => UI.refreshNet());
     G.on('net:chat', () => showLog());
@@ -423,21 +425,30 @@
   }
 
   // 잎첩: 탭 4개
-  UI.notebook = (tab = 'bag') => UI.modal('잎첩', (body, close, card) => {
-    const tabs = $('div', 'tabs');
-    const TABS = [['bag', '🎒 가방'], ['me', '🪞 나'], ['friends', '👫 친구'], ['dex', '📖 도감'], ['folk', '🐾 이웃'], ['todo', '✅ 할 일'], ['grow', '⭐ 성장'], ['set', '⚙️ 설정']];
-    const pane = $('div', 'pane');
+  // 잎첩 = 폰 메뉴 (12차 회의: 탭 8개가 한 줄에 붙어 있어 뭐가 어디 있는지 모른다 → 큰 아이콘 메뉴, 고르면 그 화면만)
+  const APPS = [['bag', '🎒', '가방', '물건·도구'], ['me', '🪞', '나 꾸미기', '이름·옷·머리'], ['dex', '📖', '도감', '모은 생물'],
+    ['folk', '🐾', '이웃', '친한 정도·선물'], ['friends', '👫', '친구', '같이 놀기'], ['todo', '✅', '할 일', '오늘 할 일'],
+    ['grow', '⭐', '성장', '숙련도·별'], ['cat', '🛋️', '카탈로그', '가구 주문'], ['set', '⚙️', '설정', '소리·계정']];
+  UI.notebook = (tab) => { tab = tab || (G.input && G.input.menuTo) || 'menu'; if (G.input) G.input.menuTo = null; return UI.modal('잎첩', (body, close, card) => {
+    const h2 = card.querySelector('.sheet-head h2'), top = $('div', 'nbtop'), pane = $('div', 'pane');
     const show = (id) => {
-      tab = id; tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.t === id));
-      pane.innerHTML = '';
       if (UI._previewStop) { UI._previewStop(); UI._previewStop = null; }
-      ({ bag: bagPane, me: mePane, friends: friendsPane, dex: dexPane, folk: folkPane, todo: todoPane, grow: growPane, set: setPane })[id](pane, close);
+      pane.innerHTML = ''; top.innerHTML = ''; body.scrollTop = 0;
+      if (id === 'menu') {
+        h2.textContent = '🍃 잎첩';
+        const grid = $('div', 'appgrid');
+        for (const [k, ic, nm, sub] of APPS) { const b = $('button', 'app', `<span class="ai">${ic}</span><b>${nm}</b><small>${sub}</small>`); b.onclick = () => { G.audio.sfx('tap'); show(k); }; grid.append(b); }
+        pane.append(grid); return;
+      }
+      const app = APPS.find((x) => x[0] === id) || ['storage', '📦', '보관함'];
+      h2.textContent = `${app[1]} ${app[2]}`;
+      const back = $('button', 'btn small ghost', '◀ 메뉴'); back.onclick = () => { G.audio.sfx('tap'); show('menu'); }; top.append(back);
+      if (id === 'storage') { storagePane(pane, show); return; }
+      ({ bag: bagPane, me: mePane, friends: friendsPane, dex: dexPane, folk: folkPane, todo: todoPane, grow: growPane, set: setPane, cat: catalogPane })[id](pane, close, show);
     };
-    for (const [id, nm] of TABS) { const b = $('button', 'tab', nm); b.dataset.t = id; b.onclick = () => { G.audio.sfx('tap'); show(id); }; tabs.append(b); }
-    const sto = tab === 'storage'; if (sto) tab = 'bag';
-    body.append(tabs, pane); show(tab); if (sto) storagePane(pane);
-    // (예전: 7일마다 내보내기 알림 배지 — 서버 자동 저장이라 뺌)
-  }, { wide: true, cls: 'nb' });
+    UI._nbShow = show;
+    body.append(top, pane); show(tab);
+  }, { wide: true, cls: 'nb' }); };
 
   // ---------- 꾸미기 (오너 요청: 이름·모습 언제든, 스타일 다양하게) ----------
   // 움직이는 미리보기 캔버스. stop()으로 멈춘다
@@ -705,62 +716,130 @@
   }
 
   // 📦 보관함: 집 안이거나 집(텐트) 문 근처일 때만, 손님일 땐 안 됨
-  UI.storageOk = () => {
-    if (G.net && G.net.guest) return false;
-    if (G.house && G.house.inside) return true;
-    const m = G.world.map; if (!m) return false;
-    const d = m.plots.tent.door, pl = G.player;
-    return Math.abs(pl.x - (d.x * 32 + 16)) < 32 * 4 && Math.abs(pl.y - (d.y * 32 + 16)) < 32 * 4;
+  // 12차 회의: 보관함은 어디서나 (친구 마을 손님일 때만 안 됨)
+  UI.storageOk = () => !(G.net && G.net.guest);
+  // 가방 (12차 회의): 종류 탭 + 아래 고정 상세 칸(넣기·놓기·버리기)
+  const BAGCATS = [['all', '전체'], ['life', '🦋 생물', ['bug', 'fish', 'sea']], ['mat', '🪵 재료', ['mat', 'shell', 'fossil', 'valuable']], ['food', '🥕 작물·요리', ['crop', 'seed', 'dish', 'ranch']], ['furn', '🛋️ 가구', ['furn']]];
+  const catOf = (id) => { const c = (G.items.get(id) || {}).cat; const hit = BAGCATS.find((x) => x[2] && x[2].includes(c)); return hit ? hit[0] : 'etc'; };
+  const catChips = (cur, slots, onPick) => {
+    const row = $('div', 'catrow');
+    for (const [k, nm] of BAGCATS.concat([['etc', '📦 기타']])) {
+      const n = k === 'all' ? slots.length : slots.filter((x) => catOf(x.id) === k).length;
+      if (k !== 'all' && !n) continue;
+      const b = $('button', 'chip' + (cur === k ? ' on' : ''), `${nm} <small>${n}</small>`); b.onclick = () => { G.audio.sfx('tap'); onPick(k); }; row.append(b);
+    }
+    return row;
   };
-  function storagePane(pane) {
-    pane.innerHTML = '';
-    const head = $('div', 'pane-head', `<span>📦 집 보관함 ${G.storage.slots.length}/${G.storage.size} · 누르면 옮겨요</span>`);
-    const back = $('button', 'btn small ghost', '◀ 가방'); back.onclick = () => bagPane(pane); head.append(back);
-    const allIn = $('button', 'btn small', '가방 물건 다 넣기');
-    allIn.onclick = () => { for (let i = G.inv.slots.length - 1; i >= 0; i--) { const it = G.items.get(G.inv.slots[i].id); if (it && it.cat !== 'letter') G.storage.put(i); } G.audio.sfx('pop'); storagePane(pane); };
-    head.append(allIn);
-    pane.append(head, $('div', 'muted small', `🎒 가방 ${G.inv.slots.length}/${G.inv.size} — 눌러서 보관함에 넣기`));
-    // 빈 칸은 빼고 찬 칸만 (폰에서 보관함이 한눈에 보이게)
-    const filled = (slots, onTap, empty) => {
-      const grid = $('div', 'grid boxgrid');
-      slots.forEach((s, i) => {
-        const c = $('button', 'slot', `<img src="${G.art.iconURL(G.items.icon(s.id, s.x), 64)}" alt="">${s.n > 1 ? `<b>${s.n}</b>` : ''}${s.x && s.x.v ? `<i class="giant v${s.x.v}">${G.VARIANTS[s.x.v].name}</i>` : ''}`);
-        c.title = G.items.name(s.id, s.x); c.onclick = () => onTap(i); grid.append(c);
-      });
-      if (!slots.length) grid.append($('div', 'muted small', empty));
-      return grid;
-    };
-    pane.append(filled(G.inv.slots, (i) => { if (!G.storage.put(i)) { UI.toast(G.items.get(G.inv.slots[i].id).cat === 'letter' ? '편지는 가방에 두고 배달해요.' : '보관함이 꽉 찼어요.', { icon: '📦' }); G.audio.sfx('error'); return; } G.audio.sfx('pop'); storagePane(pane); }, '가방이 비어 있어요.'));
-    pane.append($('div', 'muted small', `📦 보관함 ${G.storage.slots.length}/${G.storage.size} — 눌러서 가방으로 꺼내기`));
-    pane.append(filled(G.storage.slots, (i) => { if (!G.storage.take(i)) { UI.toast('가방이 꽉 찼어요.', { icon: '🎒' }); G.audio.sfx('error'); return; } G.audio.sfx('pop'); storagePane(pane); }, '아직 비어 있어요.'));
-  }
-  function bagPane(pane) {
-    const info = $('div', 'slot-info', '<span class="muted">칸을 누르면 자세히 볼 수 있어요.</span>');
+  const slotBtn = (s, sel) => $('button', 'slot' + (sel ? ' sel' : ''), `<img src="${G.art.iconURL(G.items.icon(s.id, s.x), 64)}" alt="">${s.n > 1 ? `<b>${s.n}</b>` : ''}${s.x && s.x.v ? `<i class="giant v${s.x.v}">${G.VARIANTS[s.x.v].name}</i>` : ''}`);
+  function bagPane(pane, close, show) {
+    let cat = UI._bagCat || 'all', sel = -1;
     const render = () => {
       pane.innerHTML = '';
-      const head = $('div', 'pane-head', `<span>${G.inv.slots.length} / ${G.inv.size}칸</span>`);
-      const sortB = $('button', 'btn small ghost', '정리'); sortB.onclick = () => { G.inv.sort(); G.audio.sfx('tap'); render(); };
+      const slots = G.inv.slots;
+      if (sel >= slots.length) sel = -1;
+      const head = $('div', 'pane-head', `<span>🎒 ${slots.length} / ${G.inv.size}칸</span>`);
+      const hb = $('div', 'row'); hb.style.gap = '6px';
+      const sortB = $('button', 'btn small ghost', '↕ 정리'); sortB.onclick = () => { G.inv.sort(); sel = -1; G.audio.sfx('tap'); render(); };
       const boxB = $('button', 'btn small', `📦 보관함 ${G.storage.slots.length}/${G.storage.size}`);
-      boxB.onclick = () => { if (!UI.storageOk()) { UI.toast('보관함은 집 안이나 집 앞에서 열 수 있어요.', { icon: '📦' }); return; } G.audio.sfx('open'); storagePane(pane); };
-      head.append(sortB, boxB);
+      boxB.onclick = () => { if (!UI.storageOk()) { UI.toast('친구 마을에서는 보관함을 열 수 없어요.', { icon: '📦' }); return; } G.audio.sfx('open'); show ? show('storage') : storagePane(pane); };
+      hb.append(sortB, boxB); head.append(hb);
       const tools = $('div', 'toolrow');
       for (const t of G.player.tools) { const b = $('button', 'chip' + (G.player.tool === t ? ' on' : ''), `${UI.toolIcon(t)} ${toolName(t)}`); b.onclick = () => { G.player.setTool(t); render(); }; tools.append(b); }
-      pane.append(head, tools, slotGrid((i, s) => {
-        const it = G.items.get(s.id);
-        const p = G.items.sellPrice(s.id, s.x);
-        info.innerHTML = `<b>${esc(G.items.name(s.id, s.x))}</b>${s.x && s.x.size ? ` · ${s.x.size}cm` : ''}${s.n > 1 ? ` × ${s.n}` : ''}<br><span class="muted">${it.nosell ? '팔 수 없는 물건' : '가판대 판매가 ' + G.fmt.money(p)}</span>`;
-        // 가구: 밖(내 마을)이면 「마당에 놓기」
-        if (s.id.startsWith('furn:') && G.yard && !(G.house && G.house.inside) && !(G.net && G.net.guest)) {
-          const yb = $('button', 'btn small', '🏡 내 앞에 놓기 (마을 꾸미기)');
-          yb.onclick = () => { const close = UI.open && UI.open.close; if (close) close(); setTimeout(() => G.yard.placeFromBag(i), 50); };
-          info.append(document.createElement('br'), yb);
-        }
-        G.audio.sfx('tap');
-      }), info);
+      const chips = catChips(cat, slots, (k) => { cat = UI._bagCat = k; sel = -1; render(); });
+      const grid = $('div', 'grid baggrid');
+      slots.forEach((sl, i) => { if (cat !== 'all' && catOf(sl.id) !== cat) return; const c = slotBtn(sl, i === sel); c.onclick = () => { sel = sel === i ? -1 : i; G.audio.sfx('tap'); render(); }; grid.append(c); });
+      if (cat === 'all') for (let i = slots.length; i < G.inv.size; i++) grid.append($('div', 'slot empty'));
+      else if (!grid.children.length) grid.append($('div', 'muted small', '이 종류는 가방에 없어요.'));
+      // 아래 고정 상세 칸
+      const info = $('div', 'iteminfo');
+      const s0 = slots[sel];
+      if (!s0) info.innerHTML = '<span class="muted small">칸을 누르면 여기에 자세히 나와요.</span>';
+      else {
+        const it = G.items.get(s0.id) || {}, p = G.items.sellPrice(s0.id, s0.x);
+        const unit = it.cat === 'bug' ? 'mm' : 'cm';
+        info.innerHTML = `<img src="${G.art.iconURL(G.items.icon(s0.id, s0.x), 64)}" alt=""><div class="ii"><b></b><span class="muted small"></span></div>`;
+        info.querySelector('b').textContent = G.items.name(s0.id, s0.x) + (s0.n > 1 ? ` × ${s0.n}` : '');
+        info.querySelector('.ii span').textContent = [s0.x && s0.x.size ? `가장 큰 것 ${s0.x.size}${unit}` : '', it.nosell ? '팔 수 없는 물건' : `가판대에서 ${G.fmt.money(p)}${s0.n > 1 ? ' (1개)' : ''}`].filter(Boolean).join(' · ');
+        const acts = $('div', 'iiacts');
+        if (UI.storageOk() && it.cat !== 'letter') { const b = $('button', 'btn small', '📦 보관함에 넣기'); b.onclick = () => { if (!G.storage.put(sel)) { UI.toast('보관함이 꽉 찼어요.', { icon: '📦' }); G.audio.sfx('error'); return; } G.audio.sfx('pop'); sel = -1; render(); }; acts.append(b); }
+        if (s0.id.startsWith('furn:') && G.yard && !(G.house && G.house.inside) && !(G.net && G.net.guest)) { const b = $('button', 'btn small', '🏡 내 앞에 놓기'); const i0 = sel; b.onclick = () => { const c = UI.open && UI.open.close; if (c) c(); setTimeout(() => G.yard.placeFromBag(i0), 50); }; acts.append(b); }
+        if (it.cat !== 'letter') { const b = $('button', 'btn small ghost danger', '🗑 버리기'); b.onclick = async () => { if (!(await UI.confirm(`${G.items.name(s0.id, s0.x)}${s0.n > 1 ? ` ${s0.n}개` : ''}를 버릴까요? 되돌릴 수 없어요.`, '버리기', '그만두기'))) return; G.inv.removeAt(sel, s0.n); G.audio.sfx('drop'); sel = -1; render(); }; acts.append(b); }
+        info.append(acts);
+      }
+      pane.append(head, tools, chips, grid, info);
     };
     render();
   }
 
+  // 보관함 (12차 회의): 어디서나, 가방·보관함 두 칸(넓은 화면은 나란히), 한 번에 정리 버튼
+  function storagePane(pane, show) {
+    let side = UI._stoSide || 'bag', cat = 'all';
+    const render = () => {
+      pane.innerHTML = '';
+      const tabs = $('div', 'stotabs');
+      for (const [k, nm] of [['bag', `🎒 가방 ${G.inv.slots.length}/${G.inv.size}`], ['box', `📦 보관함 ${G.storage.slots.length}/${G.storage.size}`]]) { const b = $('button', 'tab' + (side === k ? ' on' : ''), nm); b.onclick = () => { side = UI._stoSide = k; cat = 'all'; G.audio.sfx('tap'); render(); }; tabs.append(b); }
+      const quick = $('div', 'row wrap quick');
+      const moveAll = (test, msg) => { let n = 0; for (let i = G.inv.slots.length - 1; i >= 0; i--) { const sl = G.inv.slots[i], it = G.items.get(sl.id); if (it && it.cat !== 'letter' && test(sl, it) && G.storage.put(i)) n++; } G.audio.sfx(n ? 'pop' : 'error'); UI.toast(n ? `${msg} ${n}칸을 보관함에 넣었어요.` : '넣을 게 없어요.', { icon: '📦' }); render(); };
+      const q = (label, test, msg) => { const b = $('button', 'btn small', label); b.onclick = () => moveAll(test, msg); quick.append(b); };
+      q('🔁 같은 물건 채우기', (sl) => G.storage.slots.some((b) => b.id === sl.id), '같은 물건');
+      q('🪵 재료 넣기', (sl) => catOf(sl.id) === 'mat', '재료');
+      q('🦋 생물 넣기', (sl) => catOf(sl.id) === 'life', '생물');
+      q('🥕 작물·요리 넣기', (sl) => catOf(sl.id) === 'food', '작물·요리');
+      q('⬇ 전부 넣기', () => true, '');
+      const col = (which) => {
+        const list = which === 'bag' ? G.inv.slots : G.storage.slots, wrap = $('div', 'stocol ' + which + (side === which ? ' on' : ''));
+        wrap.append($('div', 'stohead', which === 'bag' ? `🎒 가방 ${list.length}/${G.inv.size} — 누르면 보관함으로` : `📦 보관함 ${list.length}/${G.storage.size} — 누르면 가방으로`));
+        wrap.append(catChips(cat, list, (k) => { cat = k; render(); }));
+        const grid = $('div', 'grid stogrid');
+        list.forEach((sl, i) => {
+          if (cat !== 'all' && catOf(sl.id) !== cat) return;
+          const c = slotBtn(sl, false); c.title = G.items.name(sl.id, sl.x);
+          c.onclick = () => {
+            const ok = which === 'bag' ? G.storage.put(i) : G.storage.take(i);
+            if (!ok) { UI.toast(which === 'bag' ? (G.items.get(sl.id).cat === 'letter' ? '편지는 가방에 두고 배달해요.' : '보관함이 꽉 찼어요.') : '가방이 꽉 찼어요.', { icon: '📦' }); G.audio.sfx('error'); return; }
+            G.audio.sfx('pop'); render();
+          };
+          grid.append(c);
+        });
+        if (!grid.children.length) grid.append($('div', 'muted small', which === 'bag' ? '가방이 비었어요.' : '보관함이 비었어요.'));
+        wrap.append(grid); return wrap;
+      };
+      const two = $('div', 'sto2'); two.append(col('bag'), col('box'));
+      pane.append(tabs, quick, two);
+    };
+    render();
+  }
+
+  // 카탈로그 (12차 회의: 가판대에만 있어 못 찾았다 → 잎첩에서 어디서나, 색은 점을 늘어놓고 고르기)
+  function catalogPane(pane) {
+    const render = () => { pane.innerHTML = ''; catalogInto(pane, render); };
+    render();
+  }
+  function catalogInto(body, render) {
+    const list = G.house.catalog();
+    body.append($('div', 'pane-head', `<span>본 적 있는 가구 ${list.length}/${G.house.SHOP_FORMS.length}종 · 원하는 색으로 주문하면 가방으로 와요 · 내 돈 ${G.fmt.money(G.wallet.get())}</span>`));
+    if (!list.length) body.append($('div', 'muted small', '아직 본 가구가 없어요. 땅굴상점 「사기」의 오늘의 가구를 보면 여기에 쌓여요.'));
+    const row = $('div', 'buyrow');
+    UI._catCol = UI._catCol || {};
+    for (const f of list) {
+      const c = UI._catCol[f.id] || 0, price = Math.round(f.val * 1.2);
+      const card = $('div', 'buycard', `<img src="${G.art.iconURL('furn:' + f.id + '#' + c, 64)}" alt=""><b>${esc(G.items.name('furn:' + f.id, { c }))}</b><small>${G.fmt.money(price)}</small>`);
+      if (f.col) {
+        const pal = $('div', 'palette');
+        G.house.COLS.forEach((hex, k) => { const d = $('button', 'dot' + (k === c ? ' on' : '')); d.style.background = hex; d.title = G.house.COLN[k] || ''; d.onclick = () => { UI._catCol[f.id] = k; G.audio.sfx('tap'); render(); }; pal.append(d); });
+        card.append(pal);
+      }
+      const b = $('button', 'btn small', '주문');
+      b.onclick = () => {
+        if (!G.inv.canFit('furn:' + f.id, { c })) { UI.toast('가방이 꽉 찼어요.', { icon: '🎒' }); G.audio.sfx('error'); return; }
+        if (!G.wallet.spend(price, 'buy')) { UI.toast('몽이 조금 모자라요.', { icon: '🪙' }); G.audio.sfx('error'); return; }
+        G.inv.add('furn:' + f.id, 1, { c }); G.emit('shop:buy', { id: f.id, price }); G.audio.sfx('coin');
+        UI.toast(`${G.items.name('furn:' + f.id, { c })}을(를) 주문했어요! 가방에 넣었어요.`, { icon: '📦', ms: 2600 }); render();
+      };
+      card.append(b); row.append(card);
+    }
+    body.append(row);
+  }
   function dexPane(pane) {
     const kinds = [['bug', '곤충', 'bugs'], ['fish', '물고기', 'fish'], ['sea', '바다', 'sea'], ['fossil', '화석', 'fossils']];
     let k = 'bug';
@@ -892,7 +971,7 @@
     pane.dataset.settings = '1'; pane.innerHTML = '';
     const row = (label, el) => { const r = $('label', 'setrow', `<span>${label}</span>`); r.append(el); return r; };
     const slider = (key) => { const s = $('input'); s.type = 'range'; s.min = 0; s.max = 1; s.step = 0.05; s.value = G.settings.get(key); s.oninput = () => G.settings.set(key, +s.value); return s; };
-    const me = $('button', 'btn', '🪞 내 이름·모습 바꾸기'); me.onclick = () => { G.audio.sfx('tap'); UI.open.body.querySelector('[data-t=me]').click(); };
+    const me = $('button', 'btn', '🪞 내 이름·모습 바꾸기'); me.onclick = () => { G.audio.sfx('tap'); UI._nbShow && UI._nbShow('me'); };
     pane.append(me);
     // 📱 홈 화면에 설치 (이미 앱으로 열었으면 숨김)
     if (!UI.installed()) { const ib = $('button', 'btn', '📱 홈 화면에 설치하기'); ib.style.marginTop = '8px'; ib.onclick = () => { G.audio.sfx('tap'); UI.install(); }; pane.append(ib); }
@@ -1155,27 +1234,7 @@
         };
         buy.append(b);
       }
-      if (tab === 'cat') {
-        const list = G.house.catalog();
-        body.append($('div', 'pane-head', `<span>본 적 있는 가구 ${list.length}/${G.house.SHOP_FORMS.length}종 · 언제든 원하는 색으로 주문 · 내 돈 ${G.fmt.money(G.wallet.get())}</span>`));
-        if (!list.length) body.append($('div', 'muted small', '아직 본 가구가 없어요. 「사기」 칸의 오늘의 가구를 보면 여기에 쌓여요.'));
-        const row = $('div', 'buyrow');
-        UI._catCol = UI._catCol || {};
-        for (const f of list) {
-          const c = UI._catCol[f.id] || 0, price = Math.round(f.val * 1.2);
-          const card = $('div', 'buycard', `<img src="${G.art.iconURL('furn:' + f.id + '#' + c, 64)}" alt=""><b>${esc(G.items.name('furn:' + f.id, { c }))}</b><small>${G.fmt.money(price)}</small>`);
-          if (f.col) { const sw = $('button', 'swatch'); sw.style.background = G.house.COLS[c]; sw.title = '색 바꾸기'; sw.onclick = () => { UI._catCol[f.id] = (c + 1) % G.house.COLS.length; G.audio.sfx('tap'); render(); }; card.append(sw); }
-          const b = $('button', 'btn small', '주문');
-          b.onclick = () => {
-            if (!G.inv.canFit('furn:' + f.id, { c })) { UI.toast('가방이 꽉 찼어요.', { icon: '🎒' }); G.audio.sfx('error'); return; }
-            if (!G.wallet.spend(price, 'buy')) { UI.toast('몽이 조금 모자라요.', { icon: '🪙' }); G.audio.sfx('error'); return; }
-            G.inv.add('furn:' + f.id, 1, { c }); G.emit('shop:buy', { id: f.id, price }); G.audio.sfx('coin');
-            UI.toast(`${G.items.name('furn:' + f.id, { c })}을(를) 주문했어요! 가방에 넣었어요.`, { icon: '📦', ms: 2600 }); render();
-          };
-          card.append(b); row.append(card);
-        }
-        body.append(row);
-      }
+      if (tab === 'cat') catalogInto(body, render);
       else {
         const heading = buyGroup === 'furn' ? '오늘의 가구 · ' : '';
         body.append(categories, $('div', 'pane-head', `<span>${heading}내 돈 ${G.fmt.money(G.wallet.get())}</span>`), buy);

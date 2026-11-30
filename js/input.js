@@ -38,7 +38,7 @@
         if ((e.code === 'Enter' || e.code === 'NumpadEnter') && G.net && G.net.active) { I.emit('chat'); e.preventDefault(); }
         else if (ACTION_KEYS.has(e.code)) { I.emit('act'); e.preventDefault(); }
         else if (TOOL_KEYS.has(e.code)) I.emit('tool');
-        else if (e.code === 'Tab' || e.code === 'KeyI' || e.code === 'KeyB') { I.emit('menu'); e.preventDefault(); }
+        else if (e.code === 'Tab' || e.code === 'KeyI' || e.code === 'KeyB') { I.menuTo = e.code === 'Tab' ? null : 'bag'; I.emit('menu'); e.preventDefault(); }
         else if (e.code === 'KeyM') I.emit('map');
         else if (e.code === 'KeyR') I.toggleMode('run');
         else if (e.code === 'KeyC') I.toggleMode('sneak');

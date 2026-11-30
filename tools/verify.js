@@ -270,9 +270,14 @@ ok('축제 4개·조각 아이템', G.fest.FESTS.length === 4 && G.fest.FESTS.ev
 
 // 가방: 쌓기·가득 참
 G.inv.slots.length = 0;
-ok('가방 쌓기', G.inv.add('branch', 45) === 0 && G.inv.slots.length === 2 && G.inv.count('branch') === 45);
-for (let i = 0; i < 35; i++) G.inv.add('fish:carp', 1, { size: 30 + i, v: 0 });
-ok('가방 30칸 상한', G.inv.slots.length === G.inv.size && G.inv.size === 30 && !G.inv.canFit('fish:carp', { size: 1 }));
+ok('가방 쌓기 (12차 회의: 재료 99개)', G.inv.add('branch', 145) === 0 && G.inv.slots.length === 2 && G.inv.count('branch') === 145);
+for (let i = 0; i < 5; i++) G.inv.add('fish:carp', 1, { size: 30 + i, v: 0 });
+ok('같은 종·같은 변이 생물은 한 칸에 겹친다(가장 큰 크기 기록)', G.inv.slots.length === 3 && G.inv.count('fish:carp') === 5 && G.inv.slots[2].x.size === 34);
+G.inv.add('fish:carp', 1, { size: 50, v: 1 });
+ok('변이가 다르면 다른 칸', G.inv.slots.length === 4);
+G.inv.slots.length = 0;
+for (let i = 0; i < 45; i++) G.inv.add('furn:sofa', 1, { c: i % 6 });
+ok('가방 40칸 상한', G.inv.slots.length === G.inv.size && G.inv.size === 40 && !G.inv.canFit('furn:sofa', { c: 0 }));
 
 // 보관함: 넣고 빼기
 { G.inv.slots.length = 0; G.inv.add('branch', 25); G.storage.slots.length = 0;
