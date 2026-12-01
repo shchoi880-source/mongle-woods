@@ -596,3 +596,8 @@ html.kb .chattools + .chatline { margin-top: auto; } /* 대화는 아래쪽부�
 .towncard.here { border-color: #ffb300; box-shadow: 0 0 0 2px #ffe08a inset; }
 .towncard.sel { outline: 3px solid #ffd24d; }
 .towncard.locked { opacity: .55; }
+/* 14차 테스트: 폰 지역 가판대 「팔기」 머리줄 — 버튼이 한 글자씩 접히던 것 */
+.pane-head { flex-wrap: wrap; row-gap: 6px; }
+.pane-head .btn, .pane-head .sortsel { white-space: nowrap; flex: none; }
+.pane-head .sortsel { max-width: 46vw; }
+.toast { word-break: keep-all; overflow-wrap: anywhere; }

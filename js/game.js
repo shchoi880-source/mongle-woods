@@ -590,10 +590,19 @@
     const S = G.C.CHUNK * TILE;
     // 레이어 0: 지면 청크
     const cx0 = Math.floor(rect.x / S), cy0 = Math.floor(rect.y / S), cx1 = Math.floor((rect.x + rect.w) / S), cy1 = Math.floor((rect.y + rect.h) / S);
+    // 새 조각은 한 프레임에 약 10ms 어치만 그리고, 나머지는 그 계절 풀색으로 잠깐 채운다. 한가할 땐 화면 바깥 조각을 미리 그려 둔다
+    const t0b = performance.now(); let bakedAny = false;
+    const inMap = (cx, cy) => cx >= 0 && cy >= 0 && cx * G.C.CHUNK < W.map.w && cy * G.C.CHUNK < W.map.h;
     for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
-      if (cx < 0 || cy < 0 || cx * G.C.CHUNK >= W.map.w || cy * G.C.CHUNK >= W.map.h) continue;
-      const c = A.chunk(cx, cy);
-      ctx.drawImage(c, Math.round((cx * S - camX) * cam.PX), Math.round((cy * S - camY) * cam.PX));
+      if (!inMap(cx, cy)) continue;
+      const had = A.hasChunk(cx, cy), c = A.chunk(cx, cy, !bakedAny || performance.now() - t0b < 10);
+      if (!had && c) bakedAny = true;
+      const px = Math.round((cx * S - camX) * cam.PX), py = Math.round((cy * S - camY) * cam.PX);
+      if (c) ctx.drawImage(c, px, py);
+      else { const pal = A.PAL[W.seasonAt(cx * G.C.CHUNK + 4, cy * G.C.CHUNK + 4)] || A.pal(); ctx.fillStyle = pal.grass; ctx.fillRect(px, py, Math.ceil(S * cam.PX) + 1, Math.ceil(S * cam.PX) + 1); }
+    }
+    if (performance.now() - t0b < 4) {
+      outer: for (let cy = cy0 - 1; cy <= cy1 + 1; cy++) for (let cx = cx0 - 1; cx <= cx1 + 1; cx++) if (inMap(cx, cy) && !A.hasChunk(cx, cy)) { A.chunk(cx, cy); break outer; }
     }
     // 월드 좌표계
     ctx.setTransform(cam.PX, 0, 0, cam.PX, -camX * cam.PX, -camY * cam.PX);

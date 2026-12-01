@@ -117,7 +117,7 @@
       if (first && !gifts.length) { first = false; return; } // 새로 시작한 마을의 「들러 보기」 같은 건 조용히
       G.ui.toast(`📜 마을 이야기 ${notes.length}단계를 이미 해 두었어요!${gifts.length ? ' 선물: ' + gifts.join(', ') : ''}`, { icon: '🎁', ms: 5200 });
     } else for (const n of notes) {
-      G.ui.toast(`${ICON[n.q]} ${NAME[n.q]} ${RQ.done(n.q)}/5 · ${n.s.text} 완료!${n.out.length ? ' ' + n.out.join(', ') : ''}`, { icon: ICON[n.q], ms: 3400 });
+      G.ui.toast(`${NAME[n.q]} ${RQ.done(n.q)}/5 · ${n.s.text} 완료!${n.out.length ? ' ' + n.out.join(', ') : ''}`, { icon: ICON[n.q], ms: 3400 });
       G.audio.sfx('stamp'); if (G.game.celebrate) G.game.celebrate(G.player.x, G.player.y - 40, false);
     }
     first = false;
