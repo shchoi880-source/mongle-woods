@@ -326,7 +326,7 @@
       case 'cook': await G.craft.open('cook'); break;
       case 'house': if (G.villaHome && tg.ref.owner && G.npc.isResident(tg.ref.owner)) await G.villaHome.enter(tg.ref.owner); else await G.ui.say([{ who: 'sys', text: '아직 아무도 살지 않는 집이에요. 곧 새 이웃이 이사 올 것 같아요.' }]); break;
       case 'postoffice': await G.ui.say([{ who: 'sys', text: '우체국 문이 잠겨 있어요. 보리 할멈은 문 앞에서 기다리고 있어요.' }]); break;
-      case 'stall': if (tg.ref && tg.ref.shop) { G.audio.sfx('open'); await G.ui.shop(tg.ref.shop); } else await GM.openShop(); break;
+      case 'stall': if (tg.ref && tg.ref.shop) await GM.openStall(tg.ref.shop); else await GM.openShop(); break;
       case 'rock': await G.ui.say([{ who: 'sys', text: '동글동글한 바위예요. 밑에서 뭔가 데굴데굴 굴러다니는 소리가 나요.' }]); break;
       case 'poke': o_poke(tg.ref); break;
       case 'snowman': await G.events.snowmanTalk(); break;
@@ -373,6 +373,13 @@
     }
   };
   GM.STALL_NAME = { summer: '☀️ 여름 바닷가 가판대', autumn: '🍁 가을 숲 가판대', winter: '❄️ 겨울 산 가판대' };
+  // 지역 가판대: 주인(그림이 있으면)이 인사하고 연다
+  GM.openStall = async (shop) => {
+    const keeper = { summer: 'kkiruk', autumn: 'dotori', winter: 'nunsong' }[shop];
+    if (keeper && A.charImg && A.charImg(keeper)) await G.ui.say([{ who: keeper, text: u.pick(G.lines(keeper, 'hello'), Math.random()).text }]);
+    else G.audio.sfx('open');
+    await G.ui.shop(shop);
+  };
   GM.openShop = async () => {
     const h = G.time.hour();
     // 24시간 영업 (오너: 가게가 너무 빨리 닫는다) — 밤엔 토실이 혼자 졸린 목소리로

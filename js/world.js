@@ -262,6 +262,14 @@
       const o = placeClear('house', 4, 3, cx, cy, { owner });
       if (o) { sites[key] = o; o.door = doorOf(o); road(o); }
     }
+    // 13차 회의 5단계: 지역마다 이웃 둘 더 (그림이 올라오면 이사)
+    for (const [key, owner, cx, cy] of [['house13', 'sappun', plx - 58, ply + 16], ['house14', 'boksul', plx + 12, ply + 28],
+      ['house15', 'mongdol', rxAt(sY) + 28, sY - 4], ['house16', 'allok', rxAt(sY) + 90, coastAvg - 26],
+      ['house17', 'totol', rxAt(nY) + 92, nY - 8], ['house18', 'bamtol', rxAt(nY) + 18, nY - 14],
+      ['house19', 'pogeun', rxAt(nY) - 92, nY - 8], ['house20', 'hayang', rxAt(nY) - 18, nY - 14]]) {
+      const o = placeClear('house', 4, 3, cx, cy, { owner });
+      if (o) { sites[key] = o; o.door = doorOf(o); road(o); }
+    }
     // 13차 회의 4단계: 지역 가판대 셋 (무인) — 그 지역 씨앗·요리법·가구, 특산물은 비싸게 산다
     for (const [key, shop, cx, cy] of [['stall_summer', 'summer', rxAt(sY) + 40, coastAvg - 34], ['stall_autumn', 'autumn', rxAt(nY) + 38, nY + 16], ['stall_winter', 'winter', rxAt(nY) - 38, nY + 16]]) {
       const o = placeClear('stall', 4, 3, cx, cy, { shop });

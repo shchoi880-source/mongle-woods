@@ -19,6 +19,14 @@
     bogeul: { wall: '#e0f2f6', wall2: '#cbe8ee', floor: ['#f0e2c0', '#e8d8b4'], items: [['bed', 8, 3, 0], ['aquarium', 0, 2, 0], ['globe', 2, 2, 0], ['rug', 3, 4, 1], ['shelf', 5, 2, 0], ['lamp', 7, 2, 0]] },
     dodam: { wall: '#f6e2cc', wall2: '#ecd2b4', floor: ['#c89a6a', '#bf905e'], items: [['bed', 8, 3, 3], ['fireplace', 3, 2, 0], ['cushion', 4, 4, 1], ['cushion', 5, 4, 3], ['tv', 0, 2, 0], ['teddy', 7, 2, 0]] },
     sobok: { wall: '#e4e8f4', wall2: '#d4daec', floor: ['#b8aa98', '#ae9f8c'], items: [['bed', 8, 3, 4], ['shelf', 0, 2, 0], ['shelf', 1, 2, 0], ['desk', 3, 2, 0], ['starlamp', 5, 2, 4], ['globe', 6, 2, 0], ['clock', 7, 2, 0]] },
+    sappun: { wall: '#eef6e0', wall2: '#e0eccc', floor: ['#d8c8a8', '#cfbe9c'], items: [['bed', 0, 2, 2], ['plant', 3, 2, 0], ['tree_pot', 8, 2, 0], ['flower_can', 6, 2, 0], ['rug', 4, 4, 2], ['sakura_pot', 2, 5, 0]] },
+    boksul: { wall: '#f8ecd8', wall2: '#f0dcbc', floor: ['#d9b48a', '#cfa97e'], items: [['bed', 8, 3, 1], ['cushion', 3, 4, 1], ['cushion', 5, 4, 3], ['teddy', 0, 2, 1], ['crate', 2, 2, 0], ['table', 4, 2, 0]] },
+    mongdol: { wall: '#e4f0f4', wall2: '#d0e6ee', floor: ['#ece0c4', '#e4d6b8'], items: [['bed', 8, 3, 1], ['melon_cushion', 3, 4, 0], ['aquarium', 0, 2, 0], ['parasol', 6, 2, 0], ['hammock', 2, 2, 0]] },
+    allok: { wall: '#fff4d0', wall2: '#ffe8a8', floor: ['#e8d4a8', '#e0c89c'], items: [['bed', 0, 2, 3], ['radio', 3, 2, 3], ['desk_fan', 5, 2, 0], ['surfboard', 8, 2, 0], ['rug', 4, 4, 3], ['shell_lamp', 7, 2, 0]] },
+    totol: { wall: '#f4e2c8', wall2: '#e8d0ac', floor: ['#b88a5e', '#ae8054'], items: [['bed', 8, 3, 3], ['acorn_chair', 3, 3, 0], ['apple_basket', 0, 2, 0], ['maple_pot', 5, 2, 0], ['crate', 1, 2, 0], ['table', 4, 4, 0]] },
+    bamtol: { wall: '#e0d8ec', wall2: '#cfc4e0', floor: ['#a8987e', '#9e8e74'], items: [['bed', 8, 3, 4], ['pumpkin_lamp', 2, 2, 0], ['book_stack', 4, 2, 0], ['rocking_chair', 6, 3, 0], ['starlamp', 0, 2, 4], ['rug', 3, 4, 4]] },
+    pogeun: { wall: '#f6ece0', wall2: '#ecdcc8', floor: ['#c8b8a0', '#bead94'], items: [['bed', 8, 3, 0], ['fireplace', 3, 2, 0], ['yarn_basket', 1, 2, 0], ['cocoa_table', 6, 4, 0], ['rug', 4, 4, 5], ['woodpile', 0, 5, 0]] },
+    hayang: { wall: '#e8eef8', wall2: '#d6e0f0', floor: ['#c0c8d4', '#b6bfcc'], items: [['bed', 8, 3, 1], ['sled', 0, 2, 0], ['snowman_doll', 3, 2, 0], ['star_tree', 5, 2, 0], ['cocoa_table', 6, 4, 0]] },
   };
   let RW = W * TILE, RH = H * TILE, ox = 0, oy = 0, PXr = 2, saved = null, guest = null;
   const form = (id) => G.house.FORMS.find((f) => f.id === id);
@@ -57,7 +65,7 @@
     for (const it of ROOMS[VH.id].items) { const f = form(it[0]); if (!f || f.layer === 'rug') continue; const b = fpOf(it); if (fx > it[1] * TILE - 4 && fx < (it[1] + b.w) * TILE + 4 && fy > it[2] * TILE - 6 && fy < (it[2] + b.h) * TILE + 10) return { it, f }; }
     return null;
   }
-  const LOOKS = { bongbong: '창가마다 꽃 화분이 놓여 있어요. 식탁 위엔 상추가 한 바구니 있어요.', bogeul: '어항 옆에 크기별로 줄 세운 조개껍데기가 있어요. 제일 큰 건 「보물 1호」래요.', dodam: '방구석마다 도토리가 숨겨져 있어요. 아마 도담도 다 기억하지는 못할 거예요.', sobok: '천장까지 닿는 책장에 별자리 책이 빼곡해요. 책상 위엔 관측 일지가 펼쳐져 있어요.', ddalang: '방울이 잔뜩 달린 분홍 방이에요. 곰돌이 인형 귀에도 방울이 달려 있어요.', sogeum: '어항 옆 책상 위에 「강물 연구 일지 제37권」이 펼쳐져 있어요.', lime: '화분마다 이름표가 붙어 있어요. 「코코」「봄이」「흥칫이」….', jjongal: '책상 위에 쓰다 만 쫑알 일보 원고가 수북해요.', hotteok: '벽난로 옆에 아령 대신 고구마 두 개가 놓여 있어요.', mungchi: '방석이 여기저기… 어디든 누울 수 있는 방이에요.', mongsil: '천장에 구름 모빌이 빙글빙글 돌아요.', danchu: '모든 물건이 자로 잰 듯 반듯하게 놓여 있어요.' };
+  const LOOKS = { sappun: '창가에 들꽃이 한 다발 꽂혀 있어요. 방 안이 숲처럼 조용해요.', boksul: '바닥에 막대기 수집품이 크기순으로 줄 서 있어요. 제일 긴 건 「보물 1호」래요.', mongdol: '어디에 앉아도 푹신해요. 해먹에는 몽돌 모양으로 눌린 자국이 있어요.', allok: '벽에 노래 가사 종이가 잔뜩 붙어 있어요. 「짹짹」이 백 번쯤 적혀 있어요.', totol: '탐험대 지도가 벽에 붙어 있어요. 엑스 표시마다 「버섯?」이라고 적혀 있어요.', bamtol: '천장에 거꾸로 매달리는 봉이 있어요. 창가엔 별자리 그림이 놓여 있어요.', pogeun: '털실 뭉치가 바구니 가득해요. 벽난로 앞이 세상에서 제일 따뜻한 자리예요.', hayang: '현관에 달리기 기록표가 붙어 있어요. 기록이 매일 조금씩 빨라져요.', bongbong: '창가마다 꽃 화분이 놓여 있어요. 식탁 위엔 상추가 한 바구니 있어요.', bogeul: '어항 옆에 크기별로 줄 세운 조개껍데기가 있어요. 제일 큰 건 「보물 1호」래요.', dodam: '방구석마다 도토리가 숨겨져 있어요. 아마 도담도 다 기억하지는 못할 거예요.', sobok: '천장까지 닿는 책장에 별자리 책이 빼곡해요. 책상 위엔 관측 일지가 펼쳐져 있어요.', ddalang: '방울이 잔뜩 달린 분홍 방이에요. 곰돌이 인형 귀에도 방울이 달려 있어요.', sogeum: '어항 옆 책상 위에 「강물 연구 일지 제37권」이 펼쳐져 있어요.', lime: '화분마다 이름표가 붙어 있어요. 「코코」「봄이」「흥칫이」….', jjongal: '책상 위에 쓰다 만 쫑알 일보 원고가 수북해요.', hotteok: '벽난로 옆에 아령 대신 고구마 두 개가 놓여 있어요.', mungchi: '방석이 여기저기… 어디든 누울 수 있는 방이에요.', mongsil: '천장에 구름 모빌이 빙글빙글 돌아요.', danchu: '모든 물건이 자로 잰 듯 반듯하게 놓여 있어요.' };
   async function act() {
     const tg = target(), pl = G.player;
     if (!tg) { if (pl.y > RH - 30) VH.exit(); else { pl.squash = 0.12; G.audio.sfx('bump'); } return; }
