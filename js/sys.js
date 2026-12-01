@@ -327,10 +327,10 @@
   };
   // 가구도 지역마다 (지역 가판대에서 구경하면 카탈로그로 주문할 수 있다)
   G.shop.FURN_REGION = {
-    spring: ['bed', 'lamp', 'chair', 'table', 'plant', 'floorlamp', 'tree_pot'],
-    summer: ['aquarium', 'bathtub', 'rug', 'radio', 'bench', 'globe', 'crate'],
-    autumn: ['sofa', 'cushion', 'teddy', 'piano', 'wardrobe', 'clock', 'cake'],
-    winter: ['fireplace', 'starlamp', 'desk', 'tv', 'fridge', 'stove', 'shelf'],
+    spring: ['bed', 'lamp', 'chair', 'table', 'plant', 'floorlamp', 'tree_pot', 'sakura_pot', 'flower_arch', 'birdcage', 'garden_swing', 'tea_set', 'flower_can'],
+    summer: ['aquarium', 'bathtub', 'rug', 'radio', 'bench', 'globe', 'crate', 'parasol', 'hammock', 'surfboard', 'melon_cushion', 'shell_lamp', 'desk_fan'],
+    autumn: ['sofa', 'cushion', 'teddy', 'piano', 'wardrobe', 'clock', 'cake', 'maple_pot', 'rocking_chair', 'pumpkin_lamp', 'acorn_chair', 'book_stack', 'apple_basket'],
+    winter: ['fireplace', 'starlamp', 'desk', 'tv', 'fridge', 'stove', 'shelf', 'snowman_doll', 'woodpile', 'yarn_basket', 'sled', 'cocoa_table', 'star_tree'],
   };
   G.shop.furnRegion = (id) => Object.keys(G.shop.FURN_REGION).find((q) => G.shop.FURN_REGION[q].includes(id)) || 'spring';
   // ---------- 관리자 선물 (오너 계정) ----------
