@@ -35,6 +35,23 @@
       sched: [[7, 10, 'far'], [10, 13, 'river'], [13, 17, 'stroll'], [17, 20, 'garden'], [20, 23, 'home']], tool: null },
     sobok: { name: '소복', species: 'owl', pers: '박식', catch: '부엉', bday: '12-20', plot: 'house12', look: { scarf: '#8c9ab8' }, heart: '#8c9ab8', art: true,
       sched: [[5, 8, 'home'], [8, 12, 'far'], [12, 16, 'pond'], [16, 19, 'stroll'], [19, 24, 'hill']], tool: null },
+    // 13차 회의 5단계: 지역마다 둘씩 더 (그림이 올라오면 이사)
+    sappun: { name: '사뿐', species: 'deer', pers: '조용', catch: '사뿐', bday: '05-12', plot: 'house13', look: { scarf: '#b8e68f' }, heart: '#c9a06a', art: true,
+      sched: [[6, 9, 'garden'], [9, 13, 'far'], [13, 16, 'pond'], [16, 19, 'stroll'], [19, 22, 'home']], tool: null },
+    boksul: { name: '복슬', species: 'dog', pers: '명랑', catch: '멍멍', bday: '03-03', plot: 'house14', look: { scarf: '#8cc4ec' }, heart: '#e8c88a', art: true,
+      sched: [[6, 9, 'plaza'], [9, 12, 'stroll'], [12, 15, 'river'], [15, 19, 'plaza'], [19, 22, 'home']], tool: null },
+    mongdol: { name: '몽돌', species: 'seal', pers: '느긋', catch: '푸우', bday: '08-08', plot: 'house15', look: { scarf: '#9ad0e8' }, heart: '#9aa8b8', art: true,
+      sched: [[7, 11, 'beach'], [11, 15, 'home'], [15, 19, 'beach'], [19, 23, 'stroll']], tool: null },
+    allok: { name: '알록', species: 'parrot', pers: '흥', catch: '짹짹', bday: '06-21', plot: 'house16', look: { scarf: '#ffd23a' }, heart: '#3fb87a', art: true,
+      sched: [[6, 9, 'garden'], [9, 13, 'stroll'], [13, 17, 'beach'], [17, 20, 'stroll'], [20, 22, 'home']], tool: null },
+    totol: { name: '토톨', species: 'boar', pers: '씩씩', catch: '뿌잉', bday: '09-15', plot: 'house17', look: { scarf: '#c08a5e' }, heart: '#a0704a', art: true,
+      sched: [[6, 10, 'far'], [10, 13, 'stroll'], [13, 17, 'far'], [17, 20, 'river'], [20, 22, 'home']], tool: null },
+    bamtol: { name: '밤톨', species: 'bat', pers: '몽상', catch: '파닥', bday: '10-31', plot: 'house18', look: { scarf: '#b098dc' }, heart: '#8a6ab0', art: true,
+      sched: [[5, 14, 'home'], [14, 17, 'garden'], [17, 21, 'stroll'], [21, 24, 'far']], tool: null },
+    pogeun: { name: '포근', species: 'alpaca', pers: '포근', catch: '폭신', bday: '01-23', plot: 'house19', look: { scarf: '#ff8a7a' }, heart: '#d8c4a8', art: true,
+      sched: [[7, 10, 'home'], [10, 14, 'stroll'], [14, 17, 'pond'], [17, 20, 'far'], [20, 22, 'home']], tool: null },
+    hayang: { name: '하양', species: 'ermine', pers: '날쌘', catch: '쌩', bday: '02-14', plot: 'house20', look: { scarf: '#3c4c80' }, heart: '#7a8ac8', art: true,
+      sched: [[6, 9, 'far'], [9, 12, 'river'], [12, 15, 'stroll'], [15, 19, 'far'], [19, 22, 'home']], tool: null },
   };
   const LV = [0, 5, 15, 35, 70]; // 하트 1~4 문턱
   // 좋아하는 선물: 아이템 id 또는 'cat:<분류>'
@@ -45,6 +62,10 @@
     mungchi: ['crop:wheat', 'crop:pumpkin', 'dish:carrot_soup'], mongsil: ['crop:cabbage', 'dish:cabbage_stew', 'star_fragment', 'dish:pumpkin_porridge'],
     bongbong: ['crop:lettuce', 'crop:strawberry', 'dish:lettuce_salad', 'crop:pea'], bogeul: ['crop:watermelon', 'dish:hwachae', 'cat:shell', 'cat:sea'],
     dodam: ['fruit_acorn', 'crop:sweet_potato', 'dish:pumpkin_pie', 'crop:peanut'], sobok: ['star_fragment', 'crop:garlic', 'dish:radish_soup', 'milk'],
+    sappun: ['crop:pea', 'crop:lettuce', 'dish:pea_soup', 'crop:carrot'], boksul: ['dish:potato_pancake', 'crop:potato', 'milk', 'dish:pancake'],
+    mongdol: ['cat:fish', 'dish:grilled_corn', 'crop:cucumber', 'dish:hwachae'], allok: ['crop:sunflower', 'dish:sunflower_seeds', 'crop:corn', 'crop:pepper'],
+    totol: ['truffle', 'crop:sweet_potato', 'fruit_acorn', 'dish:matang'], bamtol: ['crop:pumpkin', 'dish:pumpkin_pie', 'dish:pumpkin_porridge', 'star_fragment'],
+    pogeun: ['wool', 'milk', 'dish:cabbage_stew', 'crop:cabbage'], hayang: ['cat:fish', 'dish:garlic_bread', 'crop:garlic', 'dish:omelet'],
   };
   const GIFT_SAY = {
     ddalang: ['우와아, 이거 내가 제일 좋아하는 거야! 어떻게 알았어?! 랄랄!', '고마워! 방울이 기뻐서 저절로 울려!'],
@@ -59,6 +80,14 @@
     bogeul: ['…어, 이거… 제일 좋아하는 거야. 집게가 막 떨려. 보글….', '고, 고마워. 모래성 맨 꼭대기에 둘게.'],
     dodam: ['헤헷! 이건 숨겨 둘 수가 없겠다. 너무 좋아서 자랑해야 해!', '고마워! 내 보물 굴에 일등으로 넣어 둘게!'],
     sobok: ['오호… 이건 제가 아끼는 것이군요. 오늘 밤 별 관측 일지에 적어 두겠습니다. 부엉.', '고맙습니다. 책장 맨 윗칸에 모셔 두지요.'],
+    sappun: ['…어머. 이거, 제가 제일 좋아하는 거예요. 발끝까지 따뜻해져요. 사뿐.', '고마워요. 꽃밭 옆에 살짝 놓아둘게요.'],
+    boksul: ['멍멍! 이거 내 최애야! 꼬리가 멈추질 않아! 멍!', '고마워! 오늘은 최고의 날이야! 멍멍!'],
+    mongdol: ['푸우… 이건… 내가 제일 좋아하는 거네…. 낮잠이 더 달콤하겠다….', '고마워…. 배 위에 올려놓고 잘게…. 푸우.'],
+    allok: ['짹짹! 대박! 이거 내 최애야! 온 마을에 소문낼래! 짹!', '고마워! 노래 한 곡 지어 줄게! 짹짹!'],
+    totol: ['뿌잉! 이거 내가 제일 좋아하는 거야! 코가 먼저 알았어!', '고마워! 힘이 불끈 솟는다! 뿌잉!'],
+    bamtol: ['…파닥. 이거… 내가 제일 좋아하는 거야. 날개가 저절로 펄럭여.', '고마워…. 밤하늘만큼 고마워. 파닥.'],
+    pogeun: ['폭신… 이건 내가 제일 좋아하는 거야. 마음까지 포근해져.', '고마워. 따뜻한 털 사이에 소중히 넣어 둘게. 폭신.'],
+    hayang: ['쌩! 이거 내 최애잖아! 어떻게 알았어? 빨리도 알아챘네!', '고마워! 눈밭 세 바퀴 돌고 올게! 쌩!'],
   };
   const isFav = (id, itemId) => (FAV[id] || []).some((f) => f === itemId || (f.startsWith('cat:') && (G.items.get(itemId) || {}).cat === f.slice(4)));
   const defSt = () => {
@@ -84,6 +113,11 @@
       const sd = pl.shop;
       list.push(mk('todak', '토닥', 'mole', { band: '#ff7a7a', apron: '#fff2c9' }, (sd.x + 1.2) * TILE, (sd.y + 2.25) * TILE, { static: true, behind: true }));
       list.push(mk('tosil', '토실', 'mole', { ribbon: '#ffb3cf', apron: '#e8f6ff' }, (sd.x + 2.8) * TILE, (sd.y + 2.25) * TILE, { static: true, behind: true }));
+      // 지역 가판대 주인 (그림이 올라오면 가판대 뒤에 선다)
+      for (const [id, nm, sp, key, shop] of [['kkiruk', '끼룩', 'gull', 'stall_summer', 'summer'], ['dotori', '도토리', 'squirrel2', 'stall_autumn', 'autumn'], ['nunsong', '눈송', 'hare', 'stall_winter', 'winter']]) {
+        const q = pl[key]; if (!q) continue;
+        list.push(mk(id, nm, sp, {}, (q.x + 2) * TILE, (q.y + 2.25) * TILE, { static: true, behind: true, shop, visFn: () => !!(G.art.charImg && G.art.charImg(id)) }));
+      }
       const bp = door('post', 1.4, 0.4);
       list.push(mk('bori', '보리 할멈', 'hedgehog', {}, bp.x, bp.y, { static: true }));
       // 밤 손님 단풍(여우): 22시~4시, 나무 다리 위. 등불 1 전에는 다가가면 사라진다
@@ -282,6 +316,7 @@
       G.emit('npc:talk', { id: n.id });
       try {
         if (n.id === 'todak' || n.id === 'tosil') { await G.game.openShop(); return; }
+        if (n.shop) { await G.game.openStall(n.shop); return; }
         if (n.id === 'bori') { await N.boriTalk(); return; }
         if (n.id === 'slowpoke') { await G.museum.talk(); return; }
         if (n.id === 'danpung') { await N.foxTalk(n); return; }
@@ -584,6 +619,90 @@
   add('sobok', 'net', ['잠자리채로군요. 겨울 곤충은 느릿느릿하니 서두르지 마십시오.']);
   add('sobok', 'rod', ['얼음장 아래에도 물고기가 삽니다. 참을성이 필요하지요. 부엉.']);
   add('sobok', 'hearts', ['{name}은 제 관측 일지의 가장 밝은 별입니다. 학술적으로도, 개인적으로도. 부엉.']);
+  // 지역 가판대 주인
+  add('kkiruk', 'hello', ['끼룩! 어서 와! 바닷가 특산 씨앗이랑 여름 요리법 있어!', '끼룩끼룩! 수박화채 요리법은 내 자랑이야! 여름 물건은 비싸게 사 줄게!', '바닷바람 맞으며 장사하는 게 최고지! 끼룩!']);
+  add('dotori', 'hello', ['어서 오세요! 가을 숲 가판대예요. 주판 튕기는 소리 들리죠? 딸깍!', '도토리 셈은 제가 제일 잘해요. 가을 작물은 값을 더 쳐 드려요!', '단풍처럼 알록달록한 물건이 가득해요. 천천히 골라요!']);
+  add('nunsong', 'hello', ['어서 와요. 눈송의 겨울 산 가판대예요. 방울 소리 들었죠? 딸랑.', '추운데 와 줘서 고마워요. 겨울 요리법은 몸을 따뜻하게 해 줘요.', '눈이 와도 가판대는 열려 있어요. 천천히 골라요.']);
+  // 사뿐 (아기 사슴, 조용, "사뿐") — 봄 마을
+  add('sappun', 'first', ['…안녕하세요. 아기 사슴 사뿐이에요. 발소리가 작아서 다들 놀라곤 해요. 사뿐.', '꽃잎 밟지 않게 걷는 게 제 특기예요. …조금 자랑이에요.']);
+  add('sappun', 'greet_morning', ['좋은 아침이에요. 이슬 맺힌 풀이 반짝여요.', '아침 숲은 조용해서 좋아요. 당신 발소리도… 좋아요.']);
+  add('sappun', 'greet_day', ['{name} 님, 오늘 꽃밭에 나비가 일곱 마리 왔어요.', '햇살이 따뜻해서 등 무늬가 간지러워요. 사뿐.']);
+  add('sappun', 'greet_evening', ['노을 질 때 숲 가장자리에 앉아 있으면 마음이 차분해져요.', '오늘 하루도 무사히 지나갔네요. 다행이에요.']);
+  add('sappun', 'greet_night', ['밤에는 개울 소리가 크게 들려요. 자장가 같아요.', '늦었네요. 조심히 들어가세요. …사뿐사뿐.']);
+  add('sappun', 'chat', ['봉봉 언니가 샐러드를 나눠 줬어요. 상추가 사각사각 맛있었어요.', '복슬이가 뛰어오면 저는 깜짝 놀라 펄쩍 뛰어요. 둘 다 웃어요.', '제 등의 흰 점은 아기 때부터 있었어요. 별 같다고 해 주면 기뻐요.', '숲속 작은 길은 제가 다 알아요. 길 잃으면 불러 주세요.', '봄비가 오면 풀 냄새가 진해져요. 그 냄새가 제일 좋아요.', '큰 소리는 조금 무섭지만… {name} 님 목소리는 괜찮아요.']);
+  add('sappun', 'net', ['잠자리채… 나비는 살살 잡아 주세요. 날개가 여리거든요.']);
+  add('sappun', 'rod', ['연못 물고기들이 놀라지 않게 살금살금 가세요. 사뿐.']);
+  add('sappun', 'hearts', ['{name} 님 옆에서는 귀가 쫑긋 서지 않아요. 편하다는 뜻이에요. 사뿐.']);
+  // 복슬 (강아지, 명랑, "멍멍") — 봄 마을
+  add('boksul', 'first', ['멍멍! 새 친구다! 나는 복슬이! 냄새 맡아도 돼? 좋은 냄새 난다! 멍!', '같이 산책하자! 광장 한 바퀴! 아니 열 바퀴!']);
+  add('boksul', 'greet_morning', ['아침이다! 산책 시간이다! 멍멍!', '좋은 아침! 오늘 첫 꼬리 흔들기는 너한테야!']);
+  add('boksul', 'greet_day', ['{name}! 방금 나비 쫓아갔다가 놓쳤어! 그래도 재밌었어! 멍!', '공 있어? 없어? 그럼 막대기라도! 멍멍!']);
+  add('boksul', 'greet_evening', ['하루 종일 뛰었더니 배고파! 감자전 냄새 안 나? 멍.', '노을 보면서 짖으면 메아리가 돌아와. 멍— 멍—.']);
+  add('boksul', 'greet_night', ['밤에는 달 보고 짖고 싶은데 참는 중이야. 이웃들 자니까.', '졸려…. 그래도 너 보니까 꼬리가 또 흔들려.']);
+  add('boksul', 'chat', ['딸랑이 방울 소리가 들리면 나도 모르게 따라가게 돼! 멍!', '토닥 아저씨가 땅굴 파는 거 구경하는 게 취미야. 나도 파 보고 싶어!', '사뿐이는 내가 뛰어가면 놀라. 천천히 걷는 연습 중이야.', '오늘 내 꼬리 잡기 기록은 세 바퀴! 신기록이야!', '우체국 할멈은 간식을 숨겨 두셔. 냄새로 다 알아. 비밀이야!', '세상에서 제일 좋은 건 산책이랑 너야! 순서는 비밀! 멍!']);
+  add('boksul', 'net', ['그걸로 뭐 잡아? 나도 잡을래! 물어 올까? 멍!']);
+  add('boksul', 'rod', ['낚시! 물고기 잡히면 나 먼저 냄새 맡게 해 줘!']);
+  add('boksul', 'hearts', ['{name}은 내 제일 친한 친구야! 꼬리가 증거야! 멍멍!']);
+  // 몽돌 (바다표범, 느긋, "푸우") — 여름 바닷가
+  add('mongdol', 'first', ['푸우… 안녕…. 나는 몽돌…. 바위 위에서 낮잠 자는 바다표범이야….', '튜브는… 수영 못해서가 아니라… 베개야…. 푸우.']);
+  add('mongdol', 'greet_morning', ['아침이네…. 조금만 더 자고 일어날게…. 푸우.', '아침 바다는 차가워서… 정신이 들어…. 조금.']);
+  add('mongdol', 'greet_day', ['{name}…. 햇볕 좋다…. 옆에 누울래…?', '파도 소리 들으면… 또 졸려…. 푸우.']);
+  add('mongdol', 'greet_evening', ['노을빛 바다는… 수프 같아…. 배고파졌어….', '오늘 한 일…? 낮잠 세 번…. 잘했지?']);
+  add('mongdol', 'greet_night', ['밤바다는 조용해서… 꿈이 잘 꿔져…. 푸우.', '잘 자…. 나도 벌써 자고 있어….']);
+  add('mongdol', 'chat', ['보글이 모래성 옆에서 자면… 깨어나면 성이 하나 더 생겨 있어….', '호떡이 같이 뛰자는데… 나는 굴러가도 될까…?', '물고기 잡는 건 잘해…. 다만 잡고 나서 잊어버리고 자….', '알록이가 노래하면… 자장가 같아서 좋아…. 알록이는 화내….', '바위는 몽돌몽돌해야 누워 있기 좋아…. 내 이름도 거기서 왔어….', '서두르면… 파도가 먼저 가 버려…. 천천히 가도 바다는 기다려 줘….']);
+  add('mongdol', 'net', ['잠자리채…. 나는 곤충 아니야…. 그냥 동글한 거야…. 푸우.']);
+  add('mongdol', 'rod', ['바다낚시…? 잡히면 깨워 줘…. 아니 안 깨워도 돼….']);
+  add('mongdol', 'hearts', ['{name} 옆에서 자는 낮잠이… 제일 꿀잠이야…. 푸우.']);
+  // 알록 (앵무새, 흥, "짹짹") — 여름 바닷가
+  add('allok', 'first', ['짹짹! 반가워! 나는 알록! 깃털이 일곱 빛깔! 노래는 백 곡! 짹!', '해바라기 핀 예쁘지? 이건 여름 기념이야! 짹짹!']);
+  add('allok', 'greet_morning', ['굿모닝 짹짹! 오늘의 첫 곡은 「아침 해 짹짹」!', '아침엔 목을 풀어야지! 짹— 짹— 짹짹!']);
+  add('allok', 'greet_day', ['{name}! 방금 새 노래 지었어! 제목은 「바닷가 수박 짹짹」!', '여름엔 뭐든 신나! 햇볕도 신나! 짹!']);
+  add('allok', 'greet_evening', ['노을 노래 들려줄까? 살짝 슬프고 많이 예뻐! 짹.', '오늘 노래 스물세 곡 불렀어! 목이 조금 쉬었어! 짹짹!']);
+  add('allok', 'greet_night', ['밤엔 작은 소리로만 노래해. 별들이 자니까. 짹….', '자장가 불러 줄까? 짹짹 자장 짹짹 자장….']);
+  add('allok', 'chat', ['몽돌이는 내 노래 듣고 꼭 자! 그건 칭찬일까?', '보글이랑 듀엣 하고 싶은데 부끄럽대! 언젠가 꼭!', '쫑알 신문에 내 노래 가사 실렸어! 1면은 아니었지만! 짹!', '해바라기는 해를 따라 고개를 돌려. 나는 너를 따라 고개를 돌려! 짹짹!', '깃털 색 중에 제일 좋아하는 건 노랑! 해 색이니까!', '노래는 혼자 부르는 것보다 같이 부를 때 두 배로 커져! 짹!']);
+  add('allok', 'net', ['그걸로 날 잡으려고? 짹짹! 나는 하늘 위로 휘리릭!']);
+  add('allok', 'rod', ['낚시 응원가 불러 줄게! 걸려라 걸려라 짹짹!']);
+  add('allok', 'hearts', ['{name}을 위한 노래가 벌써 열 곡이야! 다 들려줄게! 짹짹!']);
+  // 토톨 (아기 멧돼지, 씩씩, "뿌잉") — 가을 숲
+  add('totol', 'first', ['뿌잉! 안녕! 나는 토톨! 가을 숲 버섯 찾기 대장이야! 코가 최고야!', '도토리 모자 멋있지? 내가 직접 골랐어! 뿌잉!']);
+  add('totol', 'greet_morning', ['아침 숲 냄새 최고! 버섯 냄새 세 개 맡았어! 뿌잉!', '오늘도 힘차게! 꼬리 빙글빙글!']);
+  add('totol', 'greet_day', ['{name}! 저기 낙엽 밑에 뭐가 있는 것 같아! 같이 파 볼래?', '가을 햇볕은 등이 따뜻해서 좋아! 뿌잉!']);
+  add('totol', 'greet_evening', ['오늘 찾은 도토리가 열두 개! 내일은 열세 개 목표!', '저녁엔 군고구마가 최고지! 뿌잉!']);
+  add('totol', 'greet_night', ['밤에도 코는 일해! 하지만 눈은 쉬어야지. 뿌잉.', '밤톨이 형이 날아다니는 시간이야. 같이 놀다 가!']);
+  add('totol', 'chat', ['도담이 형이 도토리를 숨기면 내가 다 찾아내! 그래서 도담이 형이 삐졌어!', '송로버섯은 코로만 찾을 수 있어! 찾으면 너한테 먼저 알려 줄게!', '뭉치 누나는 낮잠을 자도 도토리는 꼭 쥐고 자. 신기해!', '줄무늬는 아기 때만 있대! 지금 많이 많이 자랑할 거야!', '가을 숲은 바스락 소리로 가득해. 그게 숲의 박수래!', '힘이 세지면 너를 업고 숲을 한 바퀴 돌 거야! 뿌잉!']);
+  add('totol', 'net', ['곤충 잡으러 가? 낙엽 밑에 많아! 내가 냄새로 알려 줄게!']);
+  add('totol', 'rod', ['강에서 낚시? 나는 코로 물고기 냄새도 맡을 수 있어! 아마도!']);
+  add('totol', 'hearts', ['{name} 냄새는 숲에서 제일 좋은 냄새야! 진짜야! 뿌잉!']);
+  // 밤톨 (아기 박쥐, 몽상, "파닥") — 가을 숲
+  add('bamtol', 'first', ['…파닥. 안녕. 나는 밤톨. 낮에는 거꾸로 매달려서 자. 지금은… 일어났어.', '밤하늘 날아 본 적 있어? 별이 아주 가까워. 파닥.']);
+  add('bamtol', 'greet_morning', ['…아침이야? 나한텐 밤이야…. 좋은 밤…. 아니 아침.', '해가 눈부셔…. 망토로 살짝 가릴게. 파닥.']);
+  add('bamtol', 'greet_day', ['{name}…. 낮에 만나는 건 특별한 일이야. 일부러 일어났어.', '그늘이 좋아. 단풍잎 그늘은 빨갛게 물들어서 더 좋아.']);
+  add('bamtol', 'greet_evening', ['이제 내 시간이야! 파닥파닥! 노을이 제일 예쁜 순간이야.', '저녁 바람 타고 한 바퀴 날고 올게. 기다려 줄래?']);
+  add('bamtol', 'greet_night', ['밤하늘 좋지? 저 별은 내가 이름 붙였어. 「도토리별」. 파닥.', '밤에 만나니까 더 반가워. 우리 둘만 깨어 있는 것 같아.']);
+  add('bamtol', 'chat', ['호박 등불을 보면 마음이 따뜻해져. 가을 밤엔 숲 곳곳에 켜 두고 싶어.', '소복 박사님이 별자리를 알려 줬어. 나는 대신 박쥐 비행법을 알려 줬어.', '토톨이는 내가 날아가면 쫓아오다가 꼭 넘어져. 그래도 웃어.', '거꾸로 매달려 있으면 세상이 반대로 보여. 그것도 나름 예뻐.', '꿈에서 구름 위를 날았어. 몽실 언니 구름 병 속이었던 것 같아.', '나는 수줍지만… 밤엔 조금 용감해져. 파닥.']);
+  add('bamtol', 'net', ['…잠자리채로 나 잡으면 안 돼…. 나는 곤충이 아니야. 파닥.']);
+  add('bamtol', 'rod', ['밤낚시면 같이 갈래. 달빛에 찌가 반짝여서 예뻐.']);
+  add('bamtol', 'hearts', ['{name}은 내 밤하늘에서 제일 밝은 달이야. …부끄러워. 파닥.']);
+  // 포근 (알파카, 포근, "폭신") — 겨울 산
+  add('pogeun', 'first', ['안녕…. 나는 알파카 포근이야. 털이 폭신해서 겨울도 따뜻해. 폭신.', '추우면 언제든 와. 옆에 앉으면 따뜻할 거야.']);
+  add('pogeun', 'greet_morning', ['좋은 아침…. 털에 서리가 내려서 반짝반짝해. 폭신.', '아침 공기가 차갑지? 목도리 단단히 매.']);
+  add('pogeun', 'greet_day', ['{name}, 눈 위를 걸으면 뽀득뽀득 소리가 나. 그 소리가 좋아.', '오늘은 털 손질하는 날이야. 더 폭신해질 거야.']);
+  add('pogeun', 'greet_evening', ['저녁엔 따뜻한 우유 한 잔이 최고야. 같이 마실래?', '해가 지면 눈이 파랗게 보여. 신기하지? 폭신.']);
+  add('pogeun', 'greet_night', ['밤엔 털 속에 쏙 들어가서 자. 세상에서 제일 따뜻한 이불이야.', '추운 밤엔 별이 더 또렷해. 따뜻하게 하고 봐.']);
+  add('pogeun', 'chat', ['하양이는 너무 빨라서 눈으로 쫓기 힘들어. 나는 천천히가 좋아.', '내 털로 실을 자아서 목도리를 떠. 언젠가 너한테도 떠 줄게.', '단추 군은 추위를 좋아한대. 펭귄이니까. 나는 따뜻한 게 좋아.', '서두르지 않아도 봄은 와. 그때까지 포근하게 지내면 돼.', '목장에 양이 있다며? 털 친구야. 언제 인사하러 가야지.', '화난 적 있냐고? 음… 기억이 안 나. 아마 없을 거야. 폭신.']);
+  add('pogeun', 'net', ['겨울 곤충은 잠이 많아. 살살 깨워 줘.']);
+  add('pogeun', 'rod', ['얼음 낚시는 천천히가 비결이야. 나랑 잘 맞아.']);
+  add('pogeun', 'hearts', ['{name} 옆에 있으면 털이 없어도 따뜻할 것 같아. 폭신.']);
+  // 하양 (흰 족제비, 날쌘, "쌩") — 겨울 산
+  add('hayang', 'first', ['쌩! 놀랐지? 나는 하양! 겨울 산에서 제일 빠른 족제비야! 쌩!', '눈밭에선 내가 안 보여. 하얗거든! 숨바꼭질은 내가 이겨!']);
+  add('hayang', 'greet_morning', ['아침 달리기 끝! 산 꼭대기 찍고 왔어! 쌩!', '좋은 아침! 너 일어나기 전에 벌써 세 바퀴 돌았어!']);
+  add('hayang', 'greet_day', ['{name}! 같이 달리기 할래? 나 한쪽 다리로 뛰어 줄게!', '눈 위에 발자국 봤어? 그거 다 내 거야! 쌩!']);
+  add('hayang', 'greet_evening', ['노을 질 때 눈이 분홍색이 돼. 그때 달리면 하늘 나는 기분이야!', '오늘도 신나게 달렸다! 내일은 더 빨리!']);
+  add('hayang', 'greet_night', ['밤에도 달리고 싶은데 포근이가 자라고 해. 알았어 알았어.', '별똥별 봤어? 나보다 빠른 건 걔밖에 없어. 쌩.']);
+  add('hayang', 'chat', ['호떡 형이랑 달리기 했는데 내가 이겼어! 형은 운동장이 좁대!', '포근이는 느릿느릿한데 이상하게 같이 있으면 마음이 놓여.', '여름이 되면 내 털이 갈색이 된대. 그런데 여긴 늘 겨울이라 늘 하양이야!', '단추 군은 내 달리기 기록을 재 줘. 매번 신기록이래! 쌩!', '빠른 것도 좋지만, 너랑 걸을 땐 천천히 걸을게. 약속!', '겨울 산 지름길은 다 알아. 필요하면 말해! 쌩!']);
+  add('hayang', 'net', ['그걸로 나 잡으려고? 쌩! 어림없지!']);
+  add('hayang', 'rod', ['얼음 구멍 낚시? 물고기보다 내가 먼저 뛰어들 수도 있어! 쌩!']);
+  add('hayang', 'hearts', ['{name}이랑 있을 땐 멈춰 있어도 신나. 이상하지? 쌩.']);
   // 호떡 (곰, 씩씩, 입버릇 "후끈")
   add('hotteok', 'first', ['오! 새 얼굴! 나는 호떡! 운동이 취미고 특기는 운동이야! 후끈!', '겨울인데 반팔이냐고? 근육이 목도리야! …그래도 목도리는 세 개 했어.']);
   add('hotteok', 'greet_morning', ['좋은 아침! 해변 열 바퀴 돌고 왔어! 너도 같이 뛸래? 후끈!', '아침 공기 최고! 폐가 웃고 있어!']);

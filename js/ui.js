@@ -3,8 +3,8 @@
   'use strict';
   const $ = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const NAMES = { ddalang: '딸랑', bori: '보리 할멈', todak: '토닥', tosil: '토실', kongal: '콩알', sogeum: '소금', lime: '라임', slowpoke: '느림보 박사', jjongal: '쫑알', danchu: '단추', hotteok: '호떡', mungchi: '뭉치', mongsil: '몽실', danpung: '단풍', bongbong: '봉봉', bogeul: '보글', dodam: '도담', sobok: '소복', sys: '' };
-  const NAMECOL = { ddalang: '#ff8fb1', bori: '#c98e5a', todak: '#8a7366', tosil: '#b48aa6', kongal: '#8fb4ff', sogeum: '#6fa8c9', lime: '#9bc94a', slowpoke: '#7fae7a', jjongal: '#e09a56', danchu: '#46546a', hotteok: '#b07a4e', mungchi: '#e8a868', mongsil: '#a68ee0', danpung: '#d0702c', bongbong: '#e0a020', bogeul: '#e8604a', dodam: '#8a6a4a', sobok: '#6a7a9c' };
+  const NAMES = { ddalang: '딸랑', bori: '보리 할멈', todak: '토닥', tosil: '토실', kongal: '콩알', sogeum: '소금', lime: '라임', slowpoke: '느림보 박사', jjongal: '쫑알', danchu: '단추', hotteok: '호떡', mungchi: '뭉치', mongsil: '몽실', danpung: '단풍', bongbong: '봉봉', bogeul: '보글', dodam: '도담', sobok: '소복', sappun: '사뿐', boksul: '복슬', mongdol: '몽돌', allok: '알록', totol: '토톨', bamtol: '밤톨', pogeun: '포근', hayang: '하양', kkiruk: '끼룩', dotori: '도토리', nunsong: '눈송', sys: '' };
+  const NAMECOL = { ddalang: '#ff8fb1', bori: '#c98e5a', todak: '#8a7366', tosil: '#b48aa6', kongal: '#8fb4ff', sogeum: '#6fa8c9', lime: '#9bc94a', slowpoke: '#7fae7a', jjongal: '#e09a56', danchu: '#46546a', hotteok: '#b07a4e', mungchi: '#e8a868', mongsil: '#a68ee0', danpung: '#d0702c', bongbong: '#e0a020', bogeul: '#e8604a', dodam: '#8a6a4a', sobok: '#6a7a9c', sappun: '#a08050', boksul: '#c09a5a', mongdol: '#6a7a8a', allok: '#2e9a60', totol: '#8a5a3a', bamtol: '#7a5aa0', pogeun: '#b0946c', hayang: '#5a6aa8', kkiruk: '#4a8ab8', dotori: '#a0643a', nunsong: '#7a90b8' };
 
   const UI = G.ui = { root: null, open: null };
   let hud = {}, toastBox, dialogEl, popEl, modalEl;
