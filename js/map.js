@@ -222,6 +222,7 @@
       if (p) out.push({ tx: p.x + p.w / 2, ty: p.y + p.h / 2, icon, name, kind: 'bld', art });
     };
     b('shop', '🏪', '땅굴상점', 'stall');
+    b('stall_summer', '🐚', '여름 바닷가 가판대', 'stall'); b('stall_autumn', '🌰', '가을 숲 가판대', 'stall'); b('stall_winter', '❄️', '겨울 산 가판대', 'stall');
     if (!guest && G.ranch.st.pen) add(G.ranch.st.pen.x + G.ranch.st.pen.w / 2, G.ranch.st.pen.y + G.ranch.st.pen.h / 2, '🐮', '내 목장', 'bld');
     if (!guest && G.farm.st.plots[0]) {
       const p = G.farm.st.plots[0];

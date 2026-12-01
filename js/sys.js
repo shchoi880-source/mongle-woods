@@ -24,6 +24,7 @@
       const tr = G.market.trend();
       if (tr && tr.test(it)) p *= 1.2;
       if (it.cat === 'dish' && G.skills) p *= G.skills.cookMul();
+      if (G.market.isSpecial && G.market.isSpecial(it)) p *= 1.3; // 지역 가판대 특산물
       return Math.round(p);
     },
   };
@@ -140,6 +141,15 @@
     spend(n, why) { if (econ.money < n) return false; econ.money -= n; G.emit('wallet:change', { delta: -n, why }); G.save.mark('wallet'); return true; },
   };
   G.market = {
+    // 지역 가판대에서 파는 동안: 그 지역 특산물(그 지역 요리·그 계절 작물·그 지역에 사는 곤충·물고기) +30%
+    region: null,
+    isSpecial(it) {
+      const q = G.market.region; if (!q || !it) return false;
+      if (it.cat === 'dish') return G.craft && G.craft.regionOfDish(it.id.slice(5)) === q;
+      if (it.cat === 'crop') return !!(it.ref && it.ref.season === q) || (G.data.get('crops', it.id.slice(5)) || {}).season === q;
+      if ((it.cat === 'bug' || it.cat === 'fish') && G.eco && G.eco.regionsOf && it.ref) return G.eco.regionsOf(it.ref).includes(q);
+      return false;
+    },
     trend(day) {
       const d = day === undefined ? G.time.day() : day;
       const r = G.rng.stream(G.rng.KEYS.SHOP, d, 1)();
@@ -183,9 +193,17 @@
     },
     // 오늘의 진열 (가판대 단계: 도구만)
     // 오늘의 진열: 도구 + 가구 6점(날마다 결정적으로 바뀜, 하루 한 번씩만 판매)
-    stock(day) {
-      const d = day === undefined ? G.time.day() : day;
-      const list = [{ kind: 'tool', id: 'shovel', name: G.TOOLS.shovel.name, price: G.TOOLS.shovel.price, key: 'shovel' }];
+    // 13차 회의 4단계: 가판대마다 다른 물건 — 봄 마을 땅굴상점(도구·가방·목장·옷·봄 씨앗·봄 요리법) / 여름·가을·겨울 가판대(그 계절 씨앗·요리법)
+    stock(day, shop = 'spring') {
+      const d = day === undefined ? G.time.day() : day, main = shop === 'spring';
+      const list = [];
+      if (G.craft && G.craft.RECIPE_REGION) for (const id of G.craft.RECIPE_REGION[shop] || []) {
+        const it = G.items.get('dish:' + id); if (!it) continue;
+        const r = G.craft.RECIPES.find((x) => x.out === 'dish:' + id); if (!r) continue;
+        list.push({ kind: 'recipe', id, name: it.name + ' 요리법', price: Math.round(it.val * 0.8 / 50) * 50, key: 'rc_' + id, detail: r.need.map(([n, k]) => G.items.get(n).name + (k > 1 ? ' ' + k : '')).join(' + ') });
+      }
+      if (!main) { this._seeds(list, shop); return list; }
+      list.push({ kind: 'tool', id: 'shovel', name: G.TOOLS.shovel.name, price: G.TOOLS.shovel.price, key: 'shovel' });
       for (const it of G.data.all('items')) {
         if (it.cat === 'valuable') list.push({ kind: 'valuable', id: it.id, name: it.name, price: it.val, key: 'valuable_' + it.id, detail: '구매가 그대로 되팔기' });
       }
@@ -196,8 +214,8 @@
         // 오너: 씨앗 사려는데 다 안 보인다 — 계절 씨앗만 팔던 것 → 전부 팔고, 제철 것을 앞에 (제철이 아니면 천천히 자란다)
         const SN = { spring: '봄', summer: '여름', autumn: '가을', winter: '겨울' };
         const SO = { spring: 0, summer: 1, autumn: 2, winter: 3 }; void season; // 13차 회의: 계절은 지역으로 — 내 텃밭에선 무엇이든 잘 자란다
-        const crops = G.data.all('crops').slice().sort((a, b) => SO[a.season] - SO[b.season] || a.seed - b.seed);
-        for (const c of crops) list.push({ kind: 'seed', id: c.id, name: c.name + ' 씨앗 3개', price: c.seed * 3, key: 'seed_' + c.id, detail: `${({ spring: '🌸', summer: '☀️', autumn: '🍁', winter: '❄️' })[c.season]} ${SN[c.season]} 작물 · 다 자라는 데 ${c.grow}일` });
+        void SO; this._seeds(list, 'spring');
+        if (false) for (const c of []) list.push({ kind: 'seed', id: c.id, name: c.name + ' 씨앗 3개', price: c.seed * 3, key: 'seed_' + c.id, detail: `${({ spring: '🌸', summer: '☀️', autumn: '🍁', winter: '❄️' })[c.season]} ${SN[c.season]} 작물 · 다 자라는 데 ${c.grow}일` });
         if (G.TOOLS.can && !G.player.hasTool('can')) list.push({ kind: 'tool', id: 'can', name: G.TOOLS.can.name, price: G.TOOLS.can.price, key: 'can' });
         if (G.farm.canExpand()) list.push({ kind: 'plot', id: 'plot', name: `텃밭 3칸 넓히기 (지금 ${G.farm.st.plots.length}칸)`, price: G.farm.expandPrice(), key: 'plot' });
       }
@@ -218,15 +236,11 @@
         if (G.ranch.canExpand()) list.push({ kind: 'pen', id: 'pen', name: `목장 넓히기 (지금 ${G.ranch.capacity()}마리)`, price: G.ranch.expandPrice(), key: 'pen_' + (G.ranch.st.ext || 0), detail: '울타리가 커지고 3마리 더' });
         for (const [k, v] of Object.entries(G.ranch.KINDS)) list.push({ kind: 'animal', id: k, name: v.baby, price: v.price, key: 'an_' + k });
       }
-      if (!G.house) return list;
-      const R = G.rng.stream(G.rng.KEYS.SHOP, d, 2);
-      const forms = G.house.SHOP_FORMS.slice();
-      for (let k = 0; k < 6 && forms.length; k++) {
-        const f = forms.splice(Math.floor(R() * forms.length), 1)[0];
-        const c = f.col ? Math.floor(R() * G.house.COLS.length) : 0;
-        list.push({ kind: 'furn', id: f.id, c, name: G.items.name('furn:' + f.id, { c }), price: f.val, key: 'f' + k });
-      }
       return list;
+    },
+    _seeds(list, season) {
+      const SN = { spring: '🌸 봄', summer: '☀️ 여름', autumn: '🍁 가을', winter: '❄️ 겨울' };
+      for (const c of G.data.all('crops').filter((x) => x.season === season).sort((a, b) => a.seed - b.seed)) list.push({ kind: 'seed', id: c.id, name: c.name + ' 씨앗 3개', price: c.seed * 3, key: 'seed_' + c.id, detail: `${SN[c.season]} 작물 · 다 자라는 데 ${c.grow}일` });
     },
     soldOut(e) { return econ.boughtDay === G.time.day() && !!(econ.bought || {})[e.key]; },
     buy(entry) {
@@ -284,6 +298,11 @@
         G.emit('shop:buy', { id: it.id, price: it.val });
         return { ok: true };
       }
+      if (entry.kind === 'recipe') {
+        if (G.craft.knows(entry.id)) return { ok: false, why: '이미 아는 요리법이에요.' };
+        if (!G.wallet.spend(entry.price, 'buy')) return { ok: false, why: '몽이 조금 모자라요.' };
+        G.craft.learn(entry.id); G.emit('shop:buy', { id: 'recipe_' + entry.id, price: entry.price }); return { ok: true };
+      }
       if (entry.kind === 'seed') {
         if (!G.inv.canFit('seed:' + entry.id)) return { ok: false, why: '가방이 꽉 찼어요.' };
         if (!G.wallet.spend(entry.price, 'buy')) return { ok: false, why: '몽이 조금 모자라요.' };
@@ -306,6 +325,14 @@
       return { ok: false };
     },
   };
+  // 가구도 지역마다 (지역 가판대에서 구경하면 카탈로그로 주문할 수 있다)
+  G.shop.FURN_REGION = {
+    spring: ['bed', 'lamp', 'chair', 'table', 'plant', 'floorlamp', 'tree_pot'],
+    summer: ['aquarium', 'bathtub', 'rug', 'radio', 'bench', 'globe', 'crate'],
+    autumn: ['sofa', 'cushion', 'teddy', 'piano', 'wardrobe', 'clock', 'cake'],
+    winter: ['fireplace', 'starlamp', 'desk', 'tv', 'fridge', 'stove', 'shelf'],
+  };
+  G.shop.furnRegion = (id) => Object.keys(G.shop.FURN_REGION).find((q) => G.shop.FURN_REGION[q].includes(id)) || 'spring';
   // ---------- 관리자 선물 (오너 계정) ----------
   G.admin = {
     money(n = 10000000) { G.wallet.add(n, 'admin'); },

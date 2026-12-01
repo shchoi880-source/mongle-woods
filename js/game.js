@@ -189,7 +189,7 @@
     if (o.kind === 'stove_out') return { kind: 'cook', ref: o, icon: '🍳', label: '요리하기', name: '화덕' };
     if (o.kind === 'house') { const v = G.npc.VILLAGERS[o.owner || 'ddalang']; return { kind: 'house', ref: o, icon: '🚪', label: '두드리기', name: `${v ? v.name : '이웃'}의 집` }; }
     if (o.kind === 'post') return { kind: 'postoffice', ref: o, icon: '🚪', label: '두드리기', name: '우체국' };
-    if (o.kind === 'stall') return { kind: 'stall', ref: o, icon: '🏪', label: '가판대', name: '땅굴상점' };
+    if (o.kind === 'stall') return { kind: 'stall', ref: o, icon: '🏪', label: '가판대', name: o.shop ? GM.STALL_NAME[o.shop] : '땅굴상점' };
     if (o.kind === 'rock') return { kind: 'rock', ref: o, icon: '🪨', label: '살펴보기', name: '바위' };
     if (o.kind === 'lamp' || o.kind === 'bench') return { kind: 'poke', ref: o, icon: '✋', label: '만지기', name: o.kind === 'lamp' ? '가로등' : '벤치' };
     return null;
@@ -326,7 +326,7 @@
       case 'cook': await G.craft.open('cook'); break;
       case 'house': if (G.villaHome && tg.ref.owner && G.npc.isResident(tg.ref.owner)) await G.villaHome.enter(tg.ref.owner); else await G.ui.say([{ who: 'sys', text: '아직 아무도 살지 않는 집이에요. 곧 새 이웃이 이사 올 것 같아요.' }]); break;
       case 'postoffice': await G.ui.say([{ who: 'sys', text: '우체국 문이 잠겨 있어요. 보리 할멈은 문 앞에서 기다리고 있어요.' }]); break;
-      case 'stall': await GM.openShop(); break;
+      case 'stall': if (tg.ref && tg.ref.shop) { G.audio.sfx('open'); await G.ui.shop(tg.ref.shop); } else await GM.openShop(); break;
       case 'rock': await G.ui.say([{ who: 'sys', text: '동글동글한 바위예요. 밑에서 뭔가 데굴데굴 굴러다니는 소리가 나요.' }]); break;
       case 'poke': o_poke(tg.ref); break;
       case 'snowman': await G.events.snowmanTalk(); break;
@@ -372,6 +372,7 @@
       kg.sleep = false;
     }
   };
+  GM.STALL_NAME = { summer: '☀️ 여름 바닷가 가판대', autumn: '🍁 가을 숲 가판대', winter: '❄️ 겨울 산 가판대' };
   GM.openShop = async () => {
     const h = G.time.hour();
     // 24시간 영업 (오너: 가게가 너무 빨리 닫는다) — 밤엔 토실이 혼자 졸린 목소리로

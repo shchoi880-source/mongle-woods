@@ -949,9 +949,14 @@
     const render = () => { pane.innerHTML = ''; catalogInto(pane, render); };
     render();
   }
-  function catalogInto(body, render) {
-    const list = G.house.SHOP_FORMS; // 오너: 오늘의 가구 같은 것 말고 다 보여 줘
-    body.append($('div', 'pane-head', `<span>🛋️ 가구 ${list.length}종 · 원하는 색으로 골라 주문하면 가방으로 와요 · 내 돈 ${G.fmt.money(G.wallet.get())}</span>`));
+  function catalogInto(body, render, shop) {
+    // 13차 회의 4단계: 가구도 지역마다 — 지역 가판대에선 그 지역 가구, 카탈로그는 한 번 구경한 가구만 주문 (봄 마을 가구는 처음부터)
+    const reg = (f) => (G.shop.furnRegion ? G.shop.furnRegion(f.id) : 'spring');
+    const local = shop && shop !== 'spring';
+    const list = local ? G.house.SHOP_FORMS.filter((f) => reg(f) === shop) : G.house.SHOP_FORMS;
+    const open = (f) => local || reg(f) === 'spring' || G.house.st.seen.includes(f.id);
+    const RN = { spring: '🌸 봄 마을', summer: '☀️ 여름 바닷가', autumn: '🍁 가을 숲', winter: '❄️ 겨울 산' };
+    body.append($('div', 'pane-head', local ? `<span>🛋️ ${RN[shop]} 가구 ${list.length}종 · 여기서 본 가구는 땅굴상점 카탈로그로도 주문할 수 있어요 · 내 돈 ${G.fmt.money(G.wallet.get())}</span>` : `<span>🛋️ 가구 ${list.filter(open).length}/${list.length}종 · 지역 가판대에서 구경한 가구도 여기서 주문해요 · 내 돈 ${G.fmt.money(G.wallet.get())}</span>`));
     const row = $('div', 'buyrow');
     UI._catCol = UI._catCol || {};
     for (const f of list) {
@@ -962,6 +967,7 @@
         G.house.COLS.forEach((hex, k) => { const d = $('button', 'dot' + (k === c ? ' on' : '')); d.style.background = hex; d.title = G.house.COLN[k] || ''; d.onclick = () => { UI._catCol[f.id] = k; G.audio.sfx('tap'); render(); }; pal.append(d); });
         card.append(pal);
       }
+      if (!open(f)) { card.classList.add('off'); card.append($('div', 'muted small', `${RN[reg(f)]} 가판대에서 팔아요`)); row.append(card); continue; }
       const b = $('button', 'btn small', '주문');
       b.onclick = () => {
         if (!G.inv.canFit('furn:' + f.id, { c })) { UI.toast('가방이 꽉 찼어요.', { icon: '🎒' }); G.audio.sfx('error'); return; }
@@ -1265,29 +1271,36 @@
   }
 
   // ---------- 상점 (가판대) ----------
-  UI.shop = () => UI.modal('땅굴상점 가판대', (body, close) => {
+  // 13차 회의 4단계: 가판대마다 다른 물건 (봄 마을 땅굴상점 + 여름·가을·겨울 무인 가판대)
+  const SHOP_TITLE = { spring: '땅굴상점 가판대', summer: '☀️ 여름 바닷가 가판대', autumn: '🍁 가을 숲 가판대', winter: '❄️ 겨울 산 가판대' };
+  UI.shop = (shop = 'spring') => {
+    G.market.region = shop === 'spring' ? null : shop;
+    if (shop !== 'spring' && G.shop.FURN_REGION) for (const id of G.shop.FURN_REGION[shop]) G.house.see(id); // 구경하면 카탈로그로도 주문
+    const pr = UI._shopModal(shop); pr.then(() => { G.market.region = null; }); return pr;
+  };
+  UI._shopModal = (shop) => UI.modal(SHOP_TITLE[shop] || SHOP_TITLE.spring, (body, close) => {
     let updTotal = () => {};
     const sel = new Map(); // 칸 → 팔 개수 (오너: 겹친 칸을 누르면 전부 팔려서 곤란 → 개수 고르기)
     const tr = G.market.trend();
-    const groups = { tool: '도구·확장', seed: '씨앗', animal: '목장', valuable: '귀중품', ...G.shop.WARDROBE }; // 가구는 카탈로그로 합침 (오너: 둘이 뭐가 달라?)
+    const groups = { tool: '도구·확장', seed: '씨앗', recipe: '📖 요리법', animal: '목장', valuable: '귀중품', ...G.shop.WARDROBE }; // 가구는 카탈로그로 합침 (오너: 둘이 뭐가 달라?)
     const groupOf = (e) => {
       if (e.kind === 'pk' || e.kind === 'look') return e.part;
       if (e.kind === 'pen') return 'animal';
       return ['up', 'own', 'plot', 'bag'].includes(e.kind) ? 'tool' : e.kind;
     };
-    let buyGroup = 'tool', sellGroup = 'all';
+    let buyGroup = shop === 'spring' ? 'tool' : 'seed', sellGroup = 'all';
     const render = () => {
       body.innerHTML = '';
       // 사기/팔기 탭 (7차 회의: 폰에서 사는 칸이 한참 아래에 있어 안 보였다)
       const tabs = $('div', 'subtabs shoptabs');
       const sellable = G.inv.slots.filter((x) => G.items.sellPrice(x.id, x.x)).length;
       const tab = UI._shopTab || (sellable ? 'sell' : 'buy');
-      for (const [id, nm] of [['sell', `💰 팔기 (${sellable})`], ['buy', '🛒 사기'], ['cat', '📖 카탈로그']]) {
+      for (const [id, nm] of [['sell', `💰 팔기 (${sellable})`], ['buy', '🛒 사기'], ['cat', shop === 'spring' ? '📖 카탈로그' : '🛋️ 가구']]) {
         const b = $('button', 'tab' + (tab === id ? ' on' : ''), nm); b.onclick = () => { UI._shopTab = id; G.audio.sfx('tap'); render(); body.scrollTop = 0; }; tabs.append(b);
       }
       body.append(tabs);
-      const stock = G.shop.stock();
-      for (const e of stock) if (e.kind === 'furn') G.house.see(e.id);
+      const stock = G.shop.stock(undefined, shop);
+      if (!stock.some((e) => groupOf(e) === buyGroup)) { const g0 = Object.keys(groups).find((g) => stock.some((e) => groupOf(e) === g)); if (g0) buyGroup = g0; }
       if (tab === 'sell') {
         // 오너: 팔기도 정렬이 안 돼서 보기 힘들다 → 사기처럼 종류 칩 + 보는 순서(가방과 같은 설정)
         const valuables = G.inv.slots.filter((s) => isValuable(s) && G.items.sellPrice(s.id, s.x));
@@ -1296,7 +1309,7 @@
         const chips = catChips(sellGroup, G.inv.slots.filter((s) => !isValuable(s)), (k) => { sellGroup = k; render(); body.scrollTop = 0; });
         if (valuables.length) { const vb = $('button', 'chip' + (sellGroup === 'valuable' ? ' on' : ''), `💎 귀중품 <small>${valuables.length}</small>`); vb.onclick = () => { G.audio.sfx('tap'); sellGroup = 'valuable'; render(); body.scrollTop = 0; }; chips.append(vb); }
         body.append(chips);
-        const heading = sellGroup === 'valuable' ? '귀중품은 산 값 그대로 팔 수 있어요.' : `유행 바람: 「${tr.name}」 +20%`;
+        const heading = sellGroup === 'valuable' ? '귀중품은 산 값 그대로 팔 수 있어요.' : `유행 바람: 「${tr.name}」 +20%` + (shop !== 'spring' ? ` · ${({ summer: '☀️ 여름', autumn: '🍁 가을', winter: '❄️ 겨울' })[shop]} 특산물 +30%` : '');
         const head = $('div', 'pane-head', `<span>${heading}</span>`);
         const hb = $('div', 'row'); hb.style.gap = '6px';
         if (sellGroup !== 'valuable') hb.append(sortSelect(G.settings.get('bagSort') || 'cat', () => render()));
@@ -1362,10 +1375,10 @@
         categories.append(b);
       }
       for (const e of tab === 'buy' ? stock.filter((item) => groupOf(item) === buyGroup) : []) {
-        const own = e.kind === 'own' ? true : e.kind === 'tool' ? G.player.hasTool(e.id) : e.kind === 'look' || e.kind === 'pk' ? !!(G.player.unlocks || {})[e.key] : G.shop.soldOut(e);
-        const ico = e.kind === 'valuable' ? `<img src="${G.art.iconURL(e.id, 64)}" alt="">` :
+        const own = e.kind === 'own' ? true : e.kind === 'recipe' ? G.craft.knows(e.id) : e.kind === 'tool' ? G.player.hasTool(e.id) : e.kind === 'look' || e.kind === 'pk' ? !!(G.player.unlocks || {})[e.key] : G.shop.soldOut(e);
+        const ico = e.kind === 'recipe' ? `<img src="${G.art.iconURL('dish:' + e.id, 64)}" alt=""><i class="upmark">📖</i>` : e.kind === 'valuable' ? `<img src="${G.art.iconURL(e.id, 64)}" alt="">` :
           e.kind === 'pk' ? `<span class="lookico">${e.part === 'hat' ? '🎩' : e.part === 'head' ? '💇' : '👕'}</span>` : e.kind === 'look' ? `<span class="lookico">${e.part === 'hat' ? '👒' : '👕'}</span>` : e.kind === 'pen' ? `<span class="lookico">🐑</span><i class="upmark">＋</i>` : e.kind === 'plot' ? `<img src="${G.art.iconURL('seed:carrot', 64)}" alt=""><i class="upmark">＋</i>` : e.kind === 'bag' ? '<span class="lookico">🎒</span><i class="upmark">＋</i>' : e.kind === 'tool' || e.kind === 'up' || e.kind === 'own' ? `<img src="${G.art.iconURL('tool:' + e.id, 64)}" alt="">${e.kind === 'up' ? '<i class="upmark">⬆</i>' : ''}` : e.kind === 'seed' ? `<img src="${G.art.iconURL('seed:' + e.id, 64)}" alt="">` : e.kind === 'animal' ? `<img src="${G.art.iconURL('animal:' + e.id, 64)}" alt="">` : `<img src="${G.art.iconURL('furn:' + e.id + '#' + e.c, 64)}" alt="">`;
-        const status = !own ? G.fmt.money(e.price) : e.kind === 'furn' ? '다 팔림' : '가지고 있음';
+        const status = !own ? G.fmt.money(e.price) : e.kind === 'furn' ? '다 팔림' : e.kind === 'recipe' ? '배웠어요' : '가지고 있음';
         const detail = e.detail ? `<small>${esc(e.detail)}</small>` : '';
         const b = $('button', 'buycard' + (own ? ' off' : ''), `${ico}<b>${esc(e.name)}</b><small>${status}</small>${detail}`);
         b.disabled = !!own;
@@ -1387,6 +1400,7 @@
           else if (e.kind === 'up' && e.level) { UI.refreshHud(); tip(`${e.name} ${e.level + 1}단계 · ${e.detail}`, '⬆️', 3600); }
           else if (e.kind === 'up') tip('큰 물뿌리개! 주변 5×3 칸에 한 번에 물을 줘요.', '🚿', 3600);
           else if (e.kind === 'seed') tip(`${e.name}를 샀어요! 집 옆 텃밭에 심어요.`, '🌱');
+          else if (e.kind === 'recipe') tip(`「${e.name}」을 배웠어요! 작업대·화덕에서 만들 수 있어요.`, '📖', 3600);
           else if (e.kind === 'valuable') tip(`${e.name} 1개를 가방에 넣었어요.`, '✨');
           else tip(`${e.name}을(를) 샀어요! 집에서 꾸미기로 놓아 보세요.`, '🛋️');
           const scroll = body.scrollTop;
@@ -1394,7 +1408,7 @@
         };
         buy.append(b);
       }
-      if (tab === 'cat') catalogInto(body, render);
+      if (tab === 'cat') catalogInto(body, render, shop);
       else {
         const heading = '';
         body.append(categories, $('div', 'pane-head', `<span>${heading}내 돈 ${G.fmt.money(G.wallet.get())}</span>`), buy);
