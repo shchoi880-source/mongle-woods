@@ -14,7 +14,12 @@
   const MP = G.map = {};
 
   // ---------- 지금 할 일: 가장 먼저 할 만한 것 하나 ----------
-  MP.objective = () => {
+  // 매 프레임 불리므로 0.5초 동안은 같은 답을 쓴다 (넓은 지도에서 매번 계산하면 무겁다)
+  let objCache = null, objAt = 0;
+  MP.objective = () => { const now = performance.now(); if (objCache !== undefined && now - objAt < 500) return objCache; objAt = now; objCache = objectiveRaw(); return objCache; };
+  MP.dirty = () => { objAt = 0; };
+  let waterMap = null, waterList = [];
+  const objectiveRaw = () => {
     if (!G.game || !G.game.started || !G.quest.st.intro) return null;
     const pl = G.player, m = G.world.map, q = G.quest;
     const at = (x, y) => ({ x, y });
@@ -23,12 +28,18 @@
     // 가장 가까운 것 찾기 (위치가 정해지지 않은 미션도 ⭐로 안내)
     const near = (list, fx, fy) => { let best = null, bd = 1e18; for (const o of list) { const d = (fx(o) - pl.x) ** 2 + (fy(o) - pl.y) ** 2; if (d < bd) { bd = d; best = o; } } return best; };
     const nearObj = (pred) => { const o = near(m.objs.filter((x) => !x.gone && pred(x)), (o) => o.tx * TILE + 16, (o) => o.ty * TILE + 16); return o ? at(o.tx * TILE + 16, o.ty * TILE + 16) : null; };
+    // 강·연못 물가 (지도마다 한 번만 찾아 둔다)
     const nearWater = () => {
-      let best = null, bd = 1e18; const W = G.world;
-      for (let ty = 0; ty < m.h; ty += 1) for (let tx = 0; tx < m.w; tx += 1) {
-        if (!W.waterKind(tx, ty) || W.waterKind(tx, ty) === 'sea') continue;
-        for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) if (W.walkableTile(tx + dx, ty + dy)) { const x = (tx + dx) * TILE + 16, y = (ty + dy) * TILE + 16, d = (x - pl.x) ** 2 + (y - pl.y) ** 2; if (d < bd) { bd = d; best = at(x, y); } }
+      const W = G.world;
+      if (waterMap !== m) {
+        waterMap = m; waterList = [];
+        for (let ty = 0; ty < m.h; ty += 2) for (let tx = 0; tx < m.w; tx += 2) {
+          const k = W.waterKind(tx, ty); if (!k || k === 'sea') continue;
+          for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) if (W.walkableTile(tx + dx, ty + dy)) { waterList.push([(tx + dx) * TILE + 16, (ty + dy) * TILE + 16]); break; }
+        }
       }
+      let best = null, bd = 1e18;
+      for (const [x, y] of waterList) { const d = (x - pl.x) ** 2 + (y - pl.y) ** 2; if (d < bd) { bd = d; best = at(x, y); } }
       return best;
     };
     // 0) 달리기 중
@@ -84,6 +95,8 @@
     if (ripe) return { text: '텃밭 작물이 다 자랐어요! 수확하기 🧺', pos: at(ripe.tx * TILE + 16, ripe.ty * TILE + 16) };
     const dry = G.player.hasTool('can') && fp.find((x) => x.crop && !G.farm.watered(x));
     if (dry) return { text: '텃밭에 물 주기 🚿', pos: at(dry.tx * TILE + 16, dry.ty * TILE + 16) };
+    // 3.6) 마을 이야기 (14차 회의): 지금 있는 마을 → 순서대로, 한 줄만
+    if (G.rq) { const ro = rqObjective(); if (ro) return ro; }
     // 4) 오늘의 부탁
     const rq = G.requests.st;
     if (rq.day === G.time.day()) {
@@ -93,8 +106,29 @@
     // 5) 등불
     const n = G.lantern.count() + 1;
     if (n <= 10) { const c = G.lantern.conds(n).find((x) => !x.ok); const o = m.objs.find((x) => x.kind === 'lantern' && x.n === n); if (c) return { text: `${n}번 등불까지: ${c.text} (${Math.min(c.cur, c.need)}/${c.need})`, pos: o ? at(o.tx * TILE + 16, o.ty * TILE + 16) : null }; if (o) return { text: `${n}번 등불 기둥에 불 켜기!`, pos: at(o.tx * TILE + 16, o.ty * TILE + 16) }; }
+    // 다 했으면 덜 채운 마을 제안 (「자유롭게 산책」은 할 게 없다는 뜻으로 읽힌다 — 플레이어 의견)
+    if (G.rq) { const q = G.rq.ORDER.find((x) => G.rq.isOpen(x) && !G.rq.st.honor[x]); if (q) return { text: `${G.rq.ICON[q]} ${G.rq.NAME[q]} 둘러보기 — 아직 못 만난 생물이 있어요`, pos: G.rq.anchor(q) }; }
     return { text: '자유롭게 마을 산책하기 🌿', pos: null };
   };
+  function rqObjective() {
+    const R = G.rq, q = R.focus(); if (!q) return null;
+    const s = R.current(q); if (!s) return null;
+    const head = `${R.ICON[q]} ${R.NAME[q]} ${R.done(q)}/5 · ${s.text}${s.need > 1 ? ` (${Math.min(s.cur, s.need)}/${s.need})` : ''}`;
+    const npcAt = (id) => { const n = G.npc.get(id); return n && n.vis ? { x: n.x, y: n.y } : null; };
+    const plotOf = (id) => { const p = G.world.map.plots[G.npc.VILLAGERS[id].plot]; return p ? { x: (p.door.x + 0.5) * TILE, y: (p.door.y + 1.5) * TILE } : null; };
+    if (s.id === 'greet') { const id = R.villagers(q).find((x) => !G.npc.st[x].met); if (id) return { text: head, pos: npcAt(id) || plotOf(id) }; }
+    if (s.id === 'req') {
+      const rq = G.requests.st, r = rq.day === G.time.day() && rq.list.find((x) => x.state !== 'done' && R.homeOf(x.who) === q);
+      if (r) return { text: head, pos: npcAt(r.who) || plotOf(r.who) };
+      const id = R.villagers(q)[0]; return { text: head + ' — 이웃에게 말 걸어 부탁 듣기', pos: id ? npcAt(id) || plotOf(id) : R.anchor(q) };
+    }
+    if (s.id === 'cook') {
+      const known = (G.craft.RECIPE_REGION[q] || []).some((id) => G.craft.knows(id));
+      if (!known) return { text: head + ' — 가판대에서 요리법 배우기', pos: R.anchor(q) };
+      const w = G.workshop && G.workshop.spot; return { text: head + ' — 화덕에서', pos: w ? { x: (w.x + 2.5) * TILE, y: (w.y + 1.5) * TILE } : null };
+    }
+    return { text: head, pos: R.anchor(q) };
+  }
 
   // ---------- 지도 그리기 ----------
   MP.clearArtwork = () => { paperMap = null; };

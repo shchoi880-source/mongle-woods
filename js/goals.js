@@ -35,6 +35,8 @@
     const all = ['bugs', 'fish', 'sea', 'fossils'].reduce((a, t) => a + G.data.all(t).length, 0) || 1;
     const mus = G.museum.total(), dex = G.collect.total();
     out.push({ id: 'museum', icon: '🏛️', name: '박물관 채우기', pct: clamp(mus / all), sub: `기증 ${mus}/${all}점`, pos: plot('museum2'), done: mus >= all });
+    // 마을 이야기 (14차 회의)
+    if (G.rq) for (const q of G.rq.ORDER) if (G.rq.isOpen(q)) { const n = G.rq.done(q), c = G.rq.current(q); out.push({ id: 'rq_' + q, icon: G.rq.ICON[q], name: `${G.rq.NAME[q]} 이야기`, pct: n / 5, sub: G.rq.st.honor[q] ? '🎖️ 명예 주민' : c ? `${n}/5 · ${c.text}` : '', pos: (() => { const a = G.rq.anchor(q); return a ? { tx: a.x / TILE, ty: a.y / TILE } : null; })(), done: !!G.rq.st.honor[q] }); }
     out.push({ id: 'dex', icon: '📖', name: '도감 채우기', pct: clamp(dex / all), sub: `${dex}/${all}종`, pos: null, done: dex >= all });
     return out;
   };

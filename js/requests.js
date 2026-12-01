@@ -49,6 +49,9 @@
       const met = Object.keys(G.npc.VILLAGERS).filter((id) => G.npc.st[id] && G.npc.st[id].met && G.npc.isResident(id));
       // 날마다 주민 순서를 섞고, 앞에서부터 3명까지 (첫날처럼 이웃을 나중에 만나도 그때 채워진다)
       const order = met.slice().sort((a, b) => u.hash32(G.rng.seed, day, u.strHash(a)) - u.hash32(G.rng.seed, day, u.strHash(b)));
+      // 14차 회의: 첫 부탁은 지금 있는 마을 이웃 먼저 (먼 마을까지 걷기만 하지 않게)
+      const here = G.world && G.world.map ? G.world.seasonHere() : null, homeOf = (id) => (G.rq ? G.rq.homeOf(id) : null);
+      if (here && !st.list.length) { const i = order.findIndex((id) => homeOf(id) === here); if (i > 0) order.unshift(order.splice(i, 1)[0]); }
       const month = G.time.dayDate(day).m;
       for (const id of order) {
         if (st.list.length >= 3) break;
@@ -59,12 +62,14 @@
         if (roll < 0.25 && others.length) r = { type: 'deliver', to: others[Math.floor(R() * others.length)] };
         else if (roll < 0.5) r = { type: 'any', cat: R() < 0.5 && G.player.hasTool('net') ? 'bug' : 'fish' };
         else if (roll < 0.75) {
-          const pool = [...G.data.all('bugs').map((x) => ['bug', x]), ...G.data.all('fish').map((x) => ['fish', x])].filter(([, sp]) => sp.months.includes(month) && sp.tier <= 2);
+          // 그 이웃이 사는 마을에 사는 생물로 (예전엔 달력 달 기준이라 다른 마을 생물을 부탁했다)
+          const hq = homeOf(id), lives = (sp) => (hq && G.eco && G.eco.regionsOf ? G.eco.regionsOf(sp).includes(hq) : sp.months.includes(month));
+          const pool = [...G.data.all('bugs').map((x) => ['bug', x]), ...G.data.all('fish').map((x) => ['fish', x])].filter(([, sp]) => !sp.cloud && !sp.high && lives(sp) && sp.tier <= 2);
           const [k, sp] = pool[Math.floor(R() * pool.length)] || ['fish', G.data.all('fish')[0]];
           r = { type: 'species', item: k + ':' + sp.id };
         } else {
           const ok = MATS.filter((m) => !m.need || G.player.hasTool(m.need));
-          if (G.farm && G.player.hasTool('can')) { const sc = G.data.all('crops').filter((c) => c.season === G.farm.SEASON_OF(month)); const c = sc[Math.floor(R() * sc.length)]; if (c) ok.push({ id: 'crop:' + c.id, n: 2, need: 'can' }); }
+          if (G.farm && G.player.hasTool('can')) { const sc = G.data.all('crops').filter((c) => c.season === (homeOf(id) || G.farm.SEASON_OF(month))); const c = sc[Math.floor(R() * sc.length)]; if (c) ok.push({ id: 'crop:' + c.id, n: 2, need: 'can' }); }
           const m = ok[Math.floor(R() * ok.length)];
           r = { type: 'mat', item: m.id, n: m.n, any: m.any };
         }
