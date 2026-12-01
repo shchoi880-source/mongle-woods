@@ -6,7 +6,7 @@
   const coloredFrames = new Map();
   const animalColors = new Map();
   for (const name of ['home', 'room', 'objects', 'decor', 'harvest', 'crops-a', 'crops-b', 'food-a', 'food-b', 'food-c',
-    'bugs-a', 'bugs-b', 'fish', 'water-life', 'ranch', 'bugs-c', 'fish-b', 'water-life-b']) {
+    'bugs-a', 'bugs-b', 'fish', 'water-life', 'ranch', 'bugs-c', 'fish-b', 'water-life-b', 'furn-spring', 'furn-summer', 'furn-autumn', 'furn-winter']) {
     const image = new Image();
     image.onload = () => { A.clearCache(); A.iconReset?.(); };
     image.src = 'assets/scenery/items/' + name + '.webp';
@@ -25,7 +25,29 @@
     bathtub: ['objects', 8, 58, 43],
     clock: ['decor', 0, 24, 31], fireplace: ['decor', 1, 62, 51], aquarium: ['decor', 2, 58, 43],
     cake: ['decor', 3, 28, 34], globe: ['decor', 4, 26, 36],
+    // 지역 가구 (넓이만 정하고 높이는 그림 비율대로 — 칸 안 여백을 잘라 쓴다)
+    sakura_pot: ['furn-spring', 0, 30, null], flower_arch: ['furn-spring', 1, 58, null], birdcage: ['furn-spring', 2, 27, null],
+    garden_swing: ['furn-spring', 3, 60, null], tea_set: ['furn-spring', 4, 56, null], flower_can: ['furn-spring', 5, 30, null],
+    parasol: ['furn-summer', 0, 36, null], hammock: ['furn-summer', 1, 62, null], surfboard: ['furn-summer', 2, 20, null],
+    melon_cushion: ['furn-summer', 3, 30, null], shell_lamp: ['furn-summer', 4, 25, null], desk_fan: ['furn-summer', 5, 27, null],
+    maple_pot: ['furn-autumn', 0, 30, null], rocking_chair: ['furn-autumn', 1, 30, null], pumpkin_lamp: ['furn-autumn', 2, 26, null],
+    acorn_chair: ['furn-autumn', 3, 28, null], book_stack: ['furn-autumn', 4, 25, null], apple_basket: ['furn-autumn', 5, 28, null],
+    snowman_doll: ['furn-winter', 0, 26, null], woodpile: ['furn-winter', 1, 58, null], yarn_basket: ['furn-winter', 2, 29, null],
+    sled: ['furn-winter', 3, 58, null], cocoa_table: ['furn-winter', 4, 25, null], star_tree: ['furn-winter', 5, 29, null],
   };
+  // 그림이 실제로 있는 영역(투명 여백 제외) — 한 번 재서 기억
+  const bboxes = new Map();
+  function bbox(sheet, index) {
+    const key = sheet + ':' + index; if (bboxes.has(key)) return bboxes.get(key);
+    const image = sheets[sheet]; if (!image || !image.complete || !image.naturalWidth) return null;
+    const cell = image.naturalWidth / 3, cx = (index % 3) * cell + 4, cy = Math.floor(index / 3) * cell + 4, size = Math.floor(cell - 8);
+    const c = A.mkCanvas(size, size), g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(image, cx, cy, size, size, 0, 0, size, size);
+    let x0 = size, y0 = size, x1 = -1, y1 = -1;
+    try { const d = g.getImageData(0, 0, size, size).data; for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (d[(y * size + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } } catch (e) { x0 = 0; y0 = 0; x1 = size - 1; y1 = size - 1; }
+    const b = x1 < 0 ? null : { sx: cx + x0, sy: cy + y0, sw: x1 - x0 + 1, sh: y1 - y0 + 1 };
+    bboxes.set(key, b); return b;
+  }
   const chair = [['home', 5, 26, 41], ['home', 7, 27, 42], ['home', 6, 26, 41], ['home', 7, 27, 42]];
   const bed = [['home', 0, 31, 66], ['home', 1, 59, 42]];
 
@@ -36,7 +58,9 @@
   function frameFor(it, w, h) {
     if (it.f === 'bed') return bed[w > h ? 1 : 0];
     if (it.f === 'chair') return chair[(it.r || 0) & 3];
-    return furniture[it.f];
+    const fr = furniture[it.f];
+    if (fr && fr[3] === null) { const b = bbox(fr[0], fr[1]); return [fr[0], fr[1], fr[2], b ? Math.round(fr[2] * b.sh / b.sw) : fr[2], b]; }
+    return fr;
   }
 
   function recolor(image, sheet, index, color) {
@@ -118,12 +142,13 @@
   function drawFurniture(g, it, W, H, icon = false) {
     const frame = frameFor(it, W, H);
     if (!frame) return false;
-    const [sheet, index, width, height] = frame;
+    const [sheet, index, width, height, crop] = frame;
     const color = G.data.get('furn', it.f)?.col ? it.c : 0;
     const scale = icon ? 27 / Math.max(width, height) : 1;
     const w = width * scale, h = height * scale;
     const x = (icon ? 32 - w : W - width) / 2;
     const y = icon ? (32 - h) / 2 : it.f === 'rug' ? (H - h) / 2 : H - h - 3;
+    if (crop) { const image = imageReady(sheet); if (!image) return false; g.drawImage(image, crop.sx, crop.sy, crop.sw, crop.sh, x, y, w, h); return true; }
     if (!draw(g, sheet, index, x, y, w, h, color, it.f === 'chair' && it.r === 1)) return false;
     drawDetails(g, it.f, x, y, w, h, icon);
     return true;
