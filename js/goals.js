@@ -49,9 +49,12 @@
   // 진행 알림: 25% 단위를 넘으면 한 번 (목표가 바뀌면 다시)
   const seen = {};
   GO.check = (list) => {
+    // 불러온 직후 몇 초는 기준만 잡는다 (이웃 입주 등이 채워지기 전 값으로 「50% 달성」이 잘못 뜨던 것)
+    const warm = !GO.since || performance.now() - GO.since < 6000; if (!GO.since && G.game && G.game.started) GO.since = performance.now();
     for (const g of list) {
+      if (g.id.startsWith('rq_')) continue; // 마을 이야기는 단계마다 따로 알린다 (25% 알림과 겹치던 것)
       const k = g.id + ':' + g.name, q = Math.floor(g.pct * 4);
-      if (!(k in seen)) { seen[k] = q; continue; }
+      if (!(k in seen) || warm) { seen[k] = q; continue; }
       if (q > seen[k] && !g.done) {
         seen[k] = q;
         if (q < 4) G.ui.toast(`${g.icon} ${g.name} ${q * 25}% 달성! ${q === 3 ? '조금만 더!' : '잘하고 있어요.'}`, { icon: '✨', ms: 2600 });

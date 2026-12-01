@@ -126,7 +126,7 @@
 
   // ---------- 기록 ----------
   G.on('region:change', (p) => { const q = p.season; if (q && !st.visited[q]) { st.visited[q] = 1; G.save.mark('rquest'); } setTimeout(RQ.check, 300); });
-  G.on('request:done', (p) => { const q = RQ.homeOf(p.who); if (q) { st.n['req:' + q] = cnt('req:' + q) + 1; G.save.mark('rquest'); } setTimeout(RQ.check, 600); });
+  G.on('request:done', (p) => { const q = G.npc.isResident(p.who) ? RQ.homeOf(p.who) : null; if (q) { st.n['req:' + q] = cnt('req:' + q) + 1; G.save.mark('rquest'); } setTimeout(RQ.check, 600); });
   G.on('craft:make', (p) => { if (p.rid && p.rid.startsWith('cook_')) { const q = G.craft.regionOfDish(p.rid.slice(5)); st.n['cook:' + q] = cnt('cook:' + q) + 1; G.save.mark('rquest'); } setTimeout(RQ.check, 600); });
   G.on('npc:talk', () => setTimeout(RQ.check, 1500));
   G.on('dex:new', () => setTimeout(RQ.check, 1200));
