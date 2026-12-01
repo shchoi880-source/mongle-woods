@@ -116,7 +116,7 @@
       // 지역 가판대 주인 (그림이 올라오면 가판대 뒤에 선다)
       for (const [id, nm, sp, key, shop] of [['kkiruk', '끼룩', 'gull', 'stall_summer', 'summer'], ['dotori', '도토리', 'squirrel2', 'stall_autumn', 'autumn'], ['nunsong', '눈송', 'hare', 'stall_winter', 'winter']]) {
         const q = pl[key]; if (!q) continue;
-        list.push(mk(id, nm, sp, {}, (q.x + 2) * TILE, (q.y + 2.25) * TILE, { static: true, behind: true, shop, visFn: () => !!(G.art.charImg && G.art.charImg(id)) }));
+        list.push(mk(id, nm, sp, {}, (q.x + 4.7) * TILE, (q.y + 3.1) * TILE, { static: true, shop, visFn: () => !!(G.art.charImg && G.art.charImg(id)) }));
       }
       const bp = door('post', 1.4, 0.4);
       list.push(mk('bori', '보리 할멈', 'hedgehog', {}, bp.x, bp.y, { static: true }));
