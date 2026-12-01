@@ -698,7 +698,11 @@
         // 가판대는 앞뒤 두 장: 뒤(흙둔덕) → 두더지 → 앞(카운터·차양)
         const back = A.building('stall_back', os, night), fr = A.building('stall', os, night);
         R.push({ sy: by + 10, draw: (c) => c.drawImage(back, bx - 16, by - 44, 160, 140) });
-        R.push({ sy: by + 80, draw: (c) => c.drawImage(fr, bx - 16, by - 44, 160, 140) });
+        R.push({ sy: by + 80, draw: (c) => {
+          c.drawImage(fr, bx - 16, by - 44, 160, 140);
+          // 지역 가판대는 간판 위에 제 이름 (그림 간판은 「땅굴상점」)
+          if (o.shop) { const nm = { summer: '끼룩 상점', autumn: '도토리 상점', winter: '눈송 상점' }[o.shop]; A.paint.rrect(c, bx + 64 - 37, by + 30, 74, 16, 4, '#f6e6c6', A.C.line, 1.2); c.save(); c.font = G.fontPx(9); c.fillStyle = '#5b4636'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(nm, bx + 64, by + 38.5); c.restore(); }
+        } });
       } else if (k === 'museum') {
         const sp = A.building(G.museum.isOpen() ? 'museum' : 'museum_closed', os, night);
         R.push({ sy: foot - 2, draw: (c) => c.drawImage(sp, bx - 16, by - 44, 160, 140) });
@@ -851,7 +855,7 @@
         if (rg && rg !== GM.region) {
           const first = GM.region === null; GM.region = rg; A.season = G.world.SEASON_OF_REGION[rg];
           G.emit('region:change', { region: rg, season: A.season }); G.emit('weather:change', {});
-          if (!first) { const R = GM.REGION_NAME[rg]; G.ui.toast(`${R[0]} ${R[1]}에 들어왔어요`, { icon: R[0], ms: 2200 }); }
+          if (!first) { const R = GM.REGION_NAME[rg]; G.ui.toast(`${R[1]}에 들어왔어요`, { icon: R[0], ms: 2200 }); }
         }
       }
       if (G.net) G.net.update(dt);
