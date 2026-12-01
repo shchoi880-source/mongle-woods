@@ -3,7 +3,7 @@
 (function (G) {
   'use strict';
   const TILE = G.C.TILE;
-  const MAP_TILE = 8;
+  const MAP_TILE = 6; // 13차 회의 지도(272×232)는 넓어서 한 칸 6px — 그리는 시간·메모리 절약
   const EDGES = [[0, 0], [0.5, 0], [1, 0], [1, 0.5], [1, 1], [0.5, 1], [0, 1], [0, 0.5]];
   const CONTOURS = [[], [0, 1, 7], [1, 2, 3], [0, 2, 3, 7],
     [3, 4, 5], [0, 1, 3, 4, 5, 7], [1, 2, 4, 5], [0, 2, 4, 5, 7],
@@ -109,18 +109,26 @@
     const region = (test) => {
       const path = new Path2D();
       // Trace between tile centers so a diagonal river is continuous at every zoom.
-      for (let y = y0 - 1; y < m.h; y++) for (let x = -1; x < m.w; x++) {
-        const flags = +test(tile(x, y), x, y) | (test(tile(x + 1, y), x + 1, y) << 1) |
-          (test(tile(x + 1, y + 1), x + 1, y + 1) << 2) | (test(tile(x, y + 1), x, y + 1) << 3);
-        const px = (x + 0.5) * S, py = (y - y0 + 0.5) * S;
-        if (flags === 15) { path.rect(px, py, S, S); continue; }
-        if (!flags) continue;
-        for (const [i, point] of CONTOURS[flags].entries()) {
-          const [dx, dy] = EDGES[point];
-          if (i === 0) path.moveTo(px + dx * S, py + dy * S);
-          else path.lineTo(px + dx * S, py + dy * S);
+      // 속이 꽉 찬 칸은 가로로 이어 붙여 한 사각형으로 (넓은 지도에서 칸마다 사각형이면 몇 초씩 걸렸다)
+      for (let y = y0 - 1; y < m.h; y++) {
+        let run = -1;
+        const py = (y - y0 + 0.5) * S;
+        let r0 = test(tile(-1, y), -1, y), r1 = test(tile(-1, y + 1), -1, y + 1);
+        for (let x = -1; x <= m.w; x++) {
+          const n0 = x < m.w ? test(tile(x + 1, y), x + 1, y) : false, n1 = x < m.w ? test(tile(x + 1, y + 1), x + 1, y + 1) : false;
+          const flags = x < m.w ? (+r0 | (n0 << 1) | (n1 << 2) | (r1 << 3)) : 0;
+          r0 = n0; r1 = n1;
+          const px = (x + 0.5) * S;
+          if (flags === 15) { if (run < 0) run = x; continue; }
+          if (run >= 0) { path.rect((run + 0.5) * S, py, (x - run) * S, S); run = -1; }
+          if (!flags || x >= m.w) continue;
+          for (const [i, point] of CONTOURS[flags].entries()) {
+            const [dx, dy] = EDGES[point];
+            if (i === 0) path.moveTo(px + dx * S, py + dy * S);
+            else path.lineTo(px + dx * S, py + dy * S);
+          }
+          path.closePath();
         }
-        path.closePath();
       }
       return path;
     };
@@ -152,7 +160,12 @@
     // 13차 회의: 지역마다 계절 색
     const SR = { nw: 'winter', ne: 'autumn', sw: 'spring', se: 'summer' };
     const seasonOf = (x, y) => { if (!m.riverX) return season; const cx = Math.max(0, Math.min(m.w - 1, x)), cy = Math.max(0, Math.min(m.h - 1, y)); return SR[(cy < m.midY[cx] ? 'n' : 's') + (cx < m.riverX[cy] ? 'w' : 'e')]; };
-    if (m.riverX) for (const q of ['spring', 'summer', 'autumn', 'winter']) if (q !== season) paint(region((v, x, y) => isLand(v) && seasonOf(x, y) === q), A.mapColors(q)[T.GRASS]);
+    if (m.riverX) {
+      const SI = { spring: 0, summer: 1, autumn: 2, winter: 3 }, sa = new Uint8Array(m.w * m.h);
+      for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) sa[y * m.w + x] = SI[seasonOf(x, y)];
+      const sAt = (x, y) => sa[Math.max(0, Math.min(m.h - 1, y)) * m.w + Math.max(0, Math.min(m.w - 1, x))];
+      for (const q of ['summer', 'autumn', 'winter']) if (q !== season) { const qi = SI[q]; paint(region((v, x, y) => isLand(v) && sAt(x, y) === qi), A.mapColors(q)[T.GRASS]); }
+    }
     g.save(); g.clip(coast);
     for (let y = y0; y < m.h; y += 13) for (let x = 0; x < m.w; x += 13) {
       if (!isLand(tile(x, y))) continue;
@@ -205,13 +218,17 @@
     }
     return c;
   };
+  // 종이 지도는 지역마다 계절 색이 이미 칠해져 있어 지금 계절과 상관없이 한 번만 그린다 (오너: 지도 누르니 멈춤 — 지역 넘을 때마다 다시 그리던 것)
   function terrain(m, y0) {
-    const season = G.art.season;
-    if (!paperMap || paperMap.map !== m || paperMap.season !== season || paperMap.y0 !== y0) {
-      paperMap = { map: m, season, y0, canvas: MP.paintMap(m, y0, season) };
-    }
+    if (!paperMap || paperMap.map !== m || paperMap.y0 !== y0) paperMap = { map: m, y0, canvas: MP.paintMap(m, y0, m.riverX ? 'spring' : G.art.season) };
     return paperMap.canvas;
   }
+  // 게임이 쉬는 틈에 미리 그려 둔다 (처음 지도를 열 때 멈추지 않게)
+  MP.prepaint = () => {
+    const m = G.world.map; if (!m) return;
+    const go = () => { try { if (G.world.map === m) terrain(m, G.world.highOpen() ? 0 : G.world.HIGH_ROWS - 4); } catch (e) { /* 다음에 열 때 그린다 */ } };
+    if (globalThis.requestIdleCallback) requestIdleCallback(go, { timeout: 8000 }); else setTimeout(go, 3000);
+  };
   function markers() {
     const m = G.world.map, out = [];
     const guest = G.net?.guest;
