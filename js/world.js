@@ -239,24 +239,32 @@
       }
     }
     objs.push({ kind: 'falls', tx: fall.x, ty: fall.y, w: 1, h: 1, solid: true, deco: true });
-    // 13차 회의 3단계: 새 이웃 집 넷 (지역마다 하나) — 맨 끝에 덧붙여 다른 물체 자리는 그대로
-    for (const [key, owner, cx, cy] of [['house9', 'bongbong', plx - 46, ply - 2], ['house10', 'bogeul', rxAt(sY) + 66, coastAvg - 14], ['house11', 'dodam', rxAt(nY) + 66, nY + 12], ['house12', 'sobok', rxAt(nY) - 66, nY + 12]]) {
-      // 숲 한가운데면 그 자리 나무·꽃·바위를 치우고 짓는다
-      const NAT = new Set(['tree', 'pine', 'fruit', 'flower', 'rock']);
+    // 숲 한가운데면 그 자리 나무·꽃·바위를 치우고 짓는다 (맨 끝에 덧붙여 다른 물체 자리는 그대로)
+    const NAT = new Set(['tree', 'pine', 'fruit', 'flower', 'rock']);
+    function placeClear(kind, w, h, cx, cy, extra) {
       const natAt = new Map(); for (const ob of objs) if (NAT.has(ob.kind)) natAt.set(ob.ty * W + ob.tx, ob);
-      let o = null;
-      for (let r = 0; r < 26 && !o; r++) for (let a = 0; a < Math.max(1, r * 8) && !o; a++) {
-        const ang = (a / Math.max(1, r * 8)) * Math.PI * 2, x = Math.round(cx + Math.cos(ang) * r - 2), y = Math.round(cy + Math.sin(ang) * r - 1);
+      for (let r = 0; r < 26; r++) for (let a = 0; a < Math.max(1, r * 8); a++) {
+        const ang = (a / Math.max(1, r * 8)) * Math.PI * 2, x = Math.round(cx + Math.cos(ang) * r - w / 2), y = Math.round(cy + Math.sin(ang) * r - h / 2);
         let ok = true;
-        for (let yy = y - 3; yy < y + 3 + 3 && ok; yy++) for (let xx = x - 3; xx < x + 4 + 3 && ok; xx++) {
+        for (let yy = y - 3; yy < y + h + 3 && ok; yy++) for (let xx = x - 3; xx < x + w + 3 && ok; xx++) {
           if (!inb(xx, yy)) { ok = false; break; }
           const t = at(xx, yy), i = yy * W + xx;
           if (t !== T.GRASS && t !== T.PATH) ok = false; else if (noBuild[i]) ok = false; else if (occ[i] && !natAt.has(i)) ok = false;
         }
         if (!ok) continue;
-        for (let yy = y - 1; yy < y + 5; yy++) for (let xx = x - 1; xx < x + 5; xx++) { const i = yy * W + xx, ob = natAt.get(i); if (ob) { objs.splice(objs.indexOf(ob), 1); natAt.delete(i); occ[i] = 0; } }
-        occupy(x, y, 4, 3); o = { kind: 'house', tx: x, ty: y, w: 4, h: 3, solid: true, owner }; objs.push(o);
+        for (let yy = y - 1; yy < y + h + 2; yy++) for (let xx = x - 1; xx < x + w + 1; xx++) { const i = yy * W + xx, ob = natAt.get(i); if (ob) { objs.splice(objs.indexOf(ob), 1); natAt.delete(i); occ[i] = 0; } }
+        occupy(x, y, w, h); const o = Object.assign({ kind, tx: x, ty: y, w, h, solid: true }, extra || {}); objs.push(o); return o;
       }
+      return null;
+    }
+    // 13차 회의 3단계: 새 이웃 집 넷 (지역마다 하나)
+    for (const [key, owner, cx, cy] of [['house9', 'bongbong', plx - 46, ply - 2], ['house10', 'bogeul', rxAt(sY) + 66, coastAvg - 14], ['house11', 'dodam', rxAt(nY) + 66, nY + 12], ['house12', 'sobok', rxAt(nY) - 66, nY + 12]]) {
+      const o = placeClear('house', 4, 3, cx, cy, { owner });
+      if (o) { sites[key] = o; o.door = doorOf(o); road(o); }
+    }
+    // 13차 회의 4단계: 지역 가판대 셋 (무인) — 그 지역 씨앗·요리법·가구, 특산물은 비싸게 산다
+    for (const [key, shop, cx, cy] of [['stall_summer', 'summer', rxAt(sY) + 40, coastAvg - 34], ['stall_autumn', 'autumn', rxAt(nY) + 38, nY + 16], ['stall_winter', 'winter', rxAt(nY) - 38, nY + 16]]) {
+      const o = placeClear('stall', 4, 3, cx, cy, { shop });
       if (o) { sites[key] = o; o.door = doorOf(o); road(o); }
     }
     const plots = Object.fromEntries(Object.entries(sites).filter(([, o]) => o).map(([k, o]) => [k, { x: o.tx, y: o.ty, w: o.w, h: o.h, door: o.door }]));

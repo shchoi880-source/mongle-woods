@@ -131,9 +131,24 @@
     { id: 'stove', out: 'furn:stove', need: [['stone', 8], ['iron', 3], ['clay', 3]] },
     { id: 'fridge', out: 'furn:fridge', need: [['iron', 6], ['stone', 2]] },
   ];
+  // 13차 회의 4단계: 요리법도 지역마다 — 그 지역 가판대에서 배운다 (봄 마을 기본 넷은 처음부터 안다)
+  const RECIPE_REGION = {
+    spring: ['jam', 'carrot_soup', 'lettuce_salad', 'potato_pancake', 'pea_soup', 'bibimbap', 'pancake'],
+    summer: ['hwachae', 'grilled_corn', 'gochujang', 'eggplant_bake', 'sunflower_seeds', 'onion_rings'],
+    autumn: ['pumpkin_pie', 'matang', 'peanut_butter', 'broccoli_soup', 'pumpkin_porridge', 'truffle_soup'],
+    winter: ['radish_soup', 'cabbage_stew', 'cucumber_kimchi', 'garlic_bread', 'pajeon', 'omelet'],
+  };
+  const STARTER = ['jam', 'carrot_soup', 'lettuce_salad', 'potato_pancake'];
+  const rk = { known: STARTER.slice(), v: 0 };
   G.craft = {
-    RECIPES,
-    can: (r) => r.need.every(([id, n]) => G.inv.count(id) >= n) && !(r.out.startsWith('tool:') && G.player.hasTool(r.out.slice(5))),
+    RECIPES, RECIPE_REGION, rk,
+    regionOfDish: (id) => Object.keys(RECIPE_REGION).find((q) => RECIPE_REGION[q].includes(id)) || 'spring',
+    knows: (dishId) => {
+      if (rk.legacy) { rk.legacy = false; for (const sl of G.inv.slots.concat(G.storage.slots)) if (sl.id.startsWith('dish:') && !rk.known.includes(sl.id.slice(5))) rk.known.push(sl.id.slice(5)); G.save.mark('recipe'); }
+      return rk.known.includes(dishId);
+    },
+    learn(dishId) { if (rk.known.includes(dishId)) return false; rk.known.push(dishId); G.save.mark('recipe'); return true; },
+    can: (r) => r.need.every(([id, n]) => G.inv.count(id) >= n) && !(r.out.startsWith('tool:') && G.player.hasTool(r.out.slice(5))) && !(r.cook && !G.craft.knows(r.out.slice(5))),
     make(r, c = 0) {
       if (!G.craft.can(r)) return { ok: false, why: '재료가 모자라요.' };
       const isTool = r.out.startsWith('tool:');
@@ -162,7 +177,8 @@
         head.innerHTML = cook ? '<span>텃밭 작물·목장 생산물로 요리하면 훨씬 비싸게 팔려요</span>' : '<span>재료: 나뭇가지(나무 흔들기) · 목재(도끼로 나무) · 돌·점토·철광석(삽으로 바위)</span>';
         body.append(head);
         const list = document.createElement('div'); list.className = 'recipes';
-        for (const r of RECIPES.filter((x) => cook ? x.cook : !x.cook)) {
+        const kn = (r) => (r.cook && !G.craft.knows(r.out.slice(5)) ? 1 : 0); // 아는 요리부터
+        for (const r of RECIPES.filter((x) => cook ? x.cook : !x.cook).sort((a, b) => kn(a) - kn(b))) {
           const f = r.out.startsWith('furn:') ? G.data.get('furn', r.out.slice(5)) : null;
           const c = colPick[r.id] || 0;
           const can = G.craft.can(r);
@@ -170,13 +186,16 @@
           const row = document.createElement('div'); row.className = 'recipe' + (can ? ' can' : '');
           const ico = r.out.startsWith('tool:') ? `<img src="${G.art.iconURL(r.out, 64)}" alt="">` : `<img src="${G.art.iconURL(r.out + '#' + c, 64)}" alt="">`;
           const need = r.need.map(([id, n]) => { const have = G.inv.count(id); return `<span class="${have >= n ? 'ok' : 'no'}">${G.items.get(id).name} ${have}/${n}</span>`; }).join(' ');
-          row.innerHTML = `${ico}<div class="rinfo"><b>${G.craft.name(r)}</b><div class="small">${need}</div></div>`;
+          const lock = r.cook && !G.craft.knows(r.out.slice(5));
+          const RN = { spring: '🌸 봄 마을 땅굴상점', summer: '☀️ 여름 바닷가 가판대', autumn: '🍁 가을 숲 가판대', winter: '❄️ 겨울 산 가판대' };
+          row.innerHTML = `${ico}<div class="rinfo"><b>${lock ? '🔒 ' : ''}${G.craft.name(r)}</b><div class="small">${lock ? `요리법은 ${RN[G.craft.regionOfDish(r.out.slice(5))]}에서 배워요` : need}</div></div>`;
+          if (lock) row.classList.add('locked');
           if (f && f.col) {
             const pal = document.createElement('div'); pal.className = 'palette';
             G.house.COLS.forEach((hex, k) => { const d = document.createElement('button'); d.className = 'dot' + (k === c ? ' on' : ''); d.style.background = hex; d.title = (G.house.COLN || [])[k] || ''; d.onclick = () => { colPick[r.id] = k; G.audio.sfx('tap'); render(); }; pal.append(d); });
             row.querySelector('.rinfo').append(pal);
           }
-          const b = document.createElement('button'); b.className = 'btn small' + (can ? '' : ' off'); b.textContent = owned ? '있음' : '만들기';
+          const b = document.createElement('button'); b.className = 'btn small' + (can ? '' : ' off'); b.textContent = owned ? '있음' : lock ? '모름' : '만들기';
           b.onclick = async () => {
             // 요리는 만드는 장면을 보여 준다 (건너뛰기·다음부터 바로 완성 가능)
             if (r.cook && G.cook && G.craft.can(r) && G.inv.canFit(r.out)) {
@@ -186,6 +205,7 @@
               G.audio.sfx('catch'); G.ui.toast(`${G.craft.name(r)}${G.josa(G.craft.name(r), '을/를').slice(-1)} 만들었어요! 가방에 넣었어요.`, { icon: '🍳', ms: 2400 });
               render(); return;
             }
+            if (lock) { G.audio.sfx('error'); G.ui.toast('아직 모르는 요리법이에요. 그 지역 가판대에서 배워요.', { icon: '📖' }); return; }
             const res = G.craft.make(r, c);
             if (!res.ok) { G.audio.sfx('error'); G.ui.toast(owned ? '이미 가지고 있어요.' : res.why, { icon: '🔨' }); return; }
             G.audio.sfx('dug'); G.ui.itemPop(r.out.startsWith('tool:') ? r.out : r.out + '', r.out.startsWith('furn:') ? { c } : null, `${G.craft.name(r)}${G.josa(G.craft.name(r), '을/를').slice(-1)} 만들었다!`);
@@ -202,5 +222,14 @@
     },
   };
 
+  G.save.section('recipes', {
+    v: 1, def: () => ({ known: STARTER.slice(), v: 0 }),
+    get: () => ({ known: rk.known.slice(), v: 1 }),
+    set: (d) => {
+      rk.known = Array.from(new Set((d.known || STARTER).concat(STARTER)));
+      // 예전 저장(요리법 제도 전): 이미 가지고 있는 요리는 아는 것으로
+      rk.legacy = !d.v;
+    },
+  });
   G.modules.add('nest');
 })(globalThis.G);
