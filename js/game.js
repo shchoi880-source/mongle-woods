@@ -1040,7 +1040,7 @@
     meta.seed = seed; meta.created = G.time.day();
     G.rng.setSeed(seed);
     G.world.build(seed);
-    G.world.state.drops = [];
+    G.world.state.drops = []; G.world.state.gen = 2; // 새 마을은 처음부터 4계절 지도
     const tent = G.world.map.plots.tent;
     pl.x = (tent.door.x) * TILE + 16; pl.y = (tent.door.y + 1) * TILE + 10; pl.dir = 0;
     pl.tools = ['hand']; pl.tool = 'hand';
@@ -1048,11 +1048,35 @@
     G.scene.replace('town');
     afterWorld(true);
   }
+  // 자리 점검 (불러올 때마다): 지도와 어긋난 텃밭·목장은 집 옆 새 자리로(작물·동물째), 놓을 수 없는 자리의 마당 가구는 보관함으로, 집에서 아주 먼 곳이면 집 앞에서 시작
+  GM.fixPlaces = () => {
+    const W = G.world, m = W.map; if (!m || (G.net && G.net.guest)) return;
+    const d = m.plots.tent.door, NAT = new Set(['tree', 'pine', 'fruit', 'flower', 'rock']);
+    const bad = (x, y) => { const t = W.tile(x, y), o = W.objAtTile(x, y); return (t !== G.TERR.GRASS && t !== G.TERR.PATH) || (o && !NAT.has(o.kind)); };
+    const far = (cx, cy) => Math.hypot(cx - d.x, cy - d.y) > 32;
+    const notes = [];
+    const f = G.farm.st.field;
+    if (f && (far(f.x + f.w / 2, f.y + f.h / 2) || G.farm.st.plots.some((q) => bad(q.tx, q.ty)))) { G.farm.st.lay = 0; G.farm.st.side = 0; G.ranch.st.lay = 0; notes.push('텃밭'); }
+    const pen = G.ranch.st.pen;
+    if (pen) { let b = far(pen.x + pen.w / 2, pen.y + pen.h / 2); for (let y = pen.y; y < pen.y + pen.h && !b; y++) for (let x = pen.x; x < pen.x + pen.w && !b; x++) if (bad(x, y)) b = true; if (b) { G.ranch.st.lay = 0; notes.push('목장'); } }
+    if (G.yard) {
+      let n = 0; const keep = [];
+      for (const o of G.yard.st.items) {
+        const ff = G.data.get('furn', o.f) || { w: 1, h: 1 }; let ok = true;
+        for (let y = o.ty; y < o.ty + ff.h && ok; y++) for (let x = o.tx; x < o.tx + ff.w && ok; x++) { const t = W.tile(x, y), ob = W.objAtTile(x, y); if (W.isWater(t) || t === G.TERR.CLIFF || (ob && ob.solid)) ok = false; }
+        if (ok) keep.push(o); else { G.storage.slots.push({ id: 'furn:' + o.f, n: 1, x: { c: o.c || 0 } }); n++; }
+      }
+      if (n) { G.yard.st.items.length = 0; G.yard.st.items.push(...keep); const mg = G.items.compact(G.storage.slots); G.storage.slots.length = 0; G.storage.slots.push(...mg); G.save.mark('yard'); notes.push(`마당 가구 ${n}개(📦 보관함으로)`); }
+    }
+    if (notes.length && pl.x && far(pl.x / TILE, pl.y / TILE)) { pl.x = d.x * TILE + 16; pl.y = (d.y + 1) * TILE + 10; }
+    if (notes.length) { G.save.mark('fix'); GM.fixNote = notes; }
+  };
   GM._startTown = () => startTown(); // 시험용
   function startTown() {
     G.rng.setSeed(meta.seed);
     G.world.build(meta.seed);
     // 13차 회의: 4계절 지역 지도로 바뀐 예전 저장 — 집 앞에서 시작, 텃밭·목장은 새 자리로(작물·동물째), 마당 가구는 보관함으로
+    // (v0.21.0~0.21.5는 저장을 불러올 때 기본값이 「이미 옮김」으로 채워져 옮기지 않은 채 저장됐다 → 아래 「자리 점검」이 바로잡는다)
     if ((G.world.state.gen || 1) < 2) {
       const tent = G.world.map.plots.tent; pl.x = tent.door.x * TILE + 16; pl.y = (tent.door.y + 1) * TILE + 10;
       Object.assign(G.world.state, { drops: [], shakes: {}, taken: {}, gen: 2 });
@@ -1062,6 +1086,7 @@
       G.save.mark('world');
       GM.bigMapNote = moved;
     }
+    GM.fixPlaces();
     if (!pl.x || !G.world.canStand(pl.x, pl.y, pl.r)) { const tent = G.world.map.plots.tent; pl.x = tent.door.x * TILE + 16; pl.y = (tent.door.y + 1) * TILE + 10; }
     GM.unstick();
     G.scene.replace('town');
@@ -1085,6 +1110,8 @@
     G.ui.refreshHud();
     GM.started = true;
     G.net?.openIfAllowed();
+    if (G.map.prepaint) G.map.prepaint();
+    if (GM.fixNote) { const n = GM.fixNote; GM.fixNote = null; setTimeout(() => G.ui.toast(`넓어진 지도에 맞게 ${n.join(' · ')} 자리를 집 옆으로 다시 잡았어요. 🗺️ 지도로 확인해요.`, { icon: '🏡', ms: 5200 }), 2600); }
     if (GM.bigMapNote !== undefined) { const n = GM.bigMapNote; GM.bigMapNote = undefined; setTimeout(() => G.ui.say([{ who: 'sys', text: '마을이 네 배로 넓어졌어요! 🌸 봄 마을 · ☀️ 여름 바닷가 · 🍁 가을 숲 · ❄️ 겨울 산 — 지역마다 계절이 정해져 있어서, 그 계절의 곤충·물고기를 만나러 걸어가면 돼요.' }, { who: 'sys', text: `이웃들은 지역마다 둘씩 새 집으로 이사했고, 텃밭·목장은 집 옆 새 자리로 작물·동물째 옮겼어요.${n ? ` 마당에 놓았던 가구 ${n}개는 📦 보관함에 넣어 뒀어요.` : ''} 🗺️ 지도로 둘러보세요!` }]), 1800); }
     if (!G.quest.st.intro) {
       // 보리 할멈이 텐트 앞으로 마중 나온다

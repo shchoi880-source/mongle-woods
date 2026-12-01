@@ -148,10 +148,11 @@
     }
     const sites = {};
     const doorOf = (o) => ({ x: o.tx + Math.floor(o.w / 2), y: o.ty + o.h });
+    let skipHome = false; // 나중에 지은 집·가판대의 길은 내 집 마당(텃밭·목장 자리)을 지나지 않는다
     function carvePath(x0, y0, x1, y1) {
       let x = x0, y = y0; let guard = 0;
       while ((x !== x1 || y !== y1) && guard++ < 900) {
-        if (at(x, y) === T.GRASS && !occ[y * W + x]) set(x, y, T.PATH);
+        if (at(x, y) === T.GRASS && !occ[y * W + x] && !(skipHome && noBuild[y * W + x])) set(x, y, T.PATH);
         const dx = x1 - x, dy = y1 - y;
         if (Math.abs(dx) > Math.abs(dy) || (Math.abs(dx) === Math.abs(dy) && guard % 2)) x += Math.sign(dx); else y += Math.sign(dy);
         if (at(x, y) === T.PLAZA) break;
@@ -258,6 +259,7 @@
       return null;
     }
     // 13차 회의 3단계: 새 이웃 집 넷 (지역마다 하나)
+    skipHome = true;
     for (const [key, owner, cx, cy] of [['house9', 'bongbong', plx - 46, ply - 2], ['house10', 'bogeul', rxAt(sY) + 66, coastAvg - 14], ['house11', 'dodam', rxAt(nY) + 66, nY + 12], ['house12', 'sobok', rxAt(nY) - 66, nY + 12]]) {
       const o = placeClear('house', 4, 3, cx, cy, { owner });
       if (o) { sites[key] = o; o.door = doorOf(o); road(o); }
@@ -480,7 +482,7 @@
 
   G.save.section('world', {
     v: 1,
-    def: () => ({ gen: 2, seed: 0, dailyDay: -1, taken: {}, shakes: {}, drops: [], firstBalloon: false }),
+    def: () => ({ seed: 0, dailyDay: -1, taken: {}, shakes: {}, drops: [], firstBalloon: false }),
     get: () => ({ gen: state.gen || 1, seed: state.seed, dailyDay: state.dailyDay, taken: state.taken, shakes: state.shakes, drops: state.drops, firstBalloon: state.firstBalloon, high: !!state.high }),
     set: (d) => {
       state.gen = d.gen || 1; state.seed = d.seed; state.taken = d.taken || {}; state.shakes = d.shakes || {}; state.drops = d.drops || []; state.firstBalloon = !!d.firstBalloon; state.high = !!d.high;
