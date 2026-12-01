@@ -1058,8 +1058,34 @@
       pane.append(q);
     }
   }
+  // 14차 회의: 마을 이야기 — 2×2 마을 카드(아이콘·n/5·점·지금 단계), 누르면 5단계 상세 + 여기로 가기
+  let rqOpen = null;
+  function townCards(pane) {
+    const R = G.rq; if (!R || !G.world.map) return;
+    pane.append($('div', 'pane-head', `<span>🗺️ 마을 이야기 · 🎖️ 명예 주민 ${R.honorCount()}/4</span>`));
+    const grid = $('div', 'towngrid');
+    for (const q of R.ORDER) {
+      const open = R.isOpen(q), n = R.done(q), cur = R.current(q), honor = !!R.st.honor[q], here = G.world.seasonHere() === q;
+      const prev = R.ORDER[R.ORDER.indexOf(q) - 1];
+      const line = honor ? '🎖️ 명예 주민' : !open ? `🔒 ${R.SHORT[prev]} 3단계·${({ summer: 3, autumn: 5, winter: 7 })[q]}일째에 열려요` : cur ? cur.text : '';
+      const c = $('button', 'towncard' + (honor ? ' done' : '') + (!open ? ' locked' : '') + (rqOpen === q ? ' sel' : '') + (here && open && !honor ? ' here' : ''),
+        `<span class="ti">${R.ICON[q]}</span><b>${R.NAME[q]}</b><span class="tn">${open ? n + '/5' : ''}</span><span class="dots">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span><small></small>`);
+      c.querySelector('small').textContent = line;
+      c.onclick = () => { G.audio.sfx('tap'); rqOpen = rqOpen === q ? null : q; const sc = pane.scrollTop; todoPane(pane); pane.scrollTop = sc; };
+      grid.append(c);
+    }
+    pane.append(grid);
+    if (rqOpen && R.isOpen(rqOpen)) {
+      const q = rqOpen, box = $('div', 'todo');
+      for (const s of R.steps(q)) box.append($('div', 'card' + (s.ok ? ' done' : ''), `<span class="chk">${s.ok ? '✔' : ''}</span>${esc(s.text)} <small class="muted">(${Math.min(s.cur, s.need)}/${s.need})</small>`));
+      const go = $('button', 'btn small', '🚶 여기로 가기'); go.onclick = () => { const a = R.anchor(q), T = G.C.TILE; if (a && G.game.autoGo(a.x / T, a.y / T, R.NAME[q])) { G.ui.open.close(); } else UI.toast('거기로 가는 길을 찾지 못했어요.', { icon: '🚧' }); };
+      box.append(go); pane.append(box);
+    }
+  }
   function todoPane(pane) {
+    pane.innerHTML = '';
     if (G.goals) { const gb = $('button', 'btn small', '🎯 큰 목표 한눈에 보기'); gb.onclick = () => { G.ui.open.close(); setTimeout(() => G.goals.open(), 50); }; pane.append(gb); }
+    townCards(pane);
     // 등불 (메타 목표)
     const lit = G.lantern.count(), next = lit + 1;
     pane.append($('div', 'pane-head', lit >= 10 ? '<span>🏮 등불 10/10 — 큰솜이가 깨어났어요!</span>' : `<span>🏮 등불 ${lit}/10 — 다음: ${next}번 기둥</span>`));

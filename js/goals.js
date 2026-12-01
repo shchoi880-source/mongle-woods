@@ -35,6 +35,8 @@
     const all = ['bugs', 'fish', 'sea', 'fossils'].reduce((a, t) => a + G.data.all(t).length, 0) || 1;
     const mus = G.museum.total(), dex = G.collect.total();
     out.push({ id: 'museum', icon: '🏛️', name: '박물관 채우기', pct: clamp(mus / all), sub: `기증 ${mus}/${all}점`, pos: plot('museum2'), done: mus >= all });
+    // 마을 이야기 (14차 회의)
+    if (G.rq) for (const q of G.rq.ORDER) if (G.rq.isOpen(q)) { const n = G.rq.done(q), c = G.rq.current(q); out.push({ id: 'rq_' + q, icon: G.rq.ICON[q], name: `${G.rq.NAME[q]} 이야기`, pct: n / 5, sub: G.rq.st.honor[q] ? '🎖️ 명예 주민' : c ? `${n}/5 · ${c.text}` : '', pos: (() => { const a = G.rq.anchor(q); return a ? { tx: a.x / TILE, ty: a.y / TILE } : null; })(), done: !!G.rq.st.honor[q] }); }
     out.push({ id: 'dex', icon: '📖', name: '도감 채우기', pct: clamp(dex / all), sub: `${dex}/${all}종`, pos: null, done: dex >= all });
     return out;
   };
@@ -47,9 +49,12 @@
   // 진행 알림: 25% 단위를 넘으면 한 번 (목표가 바뀌면 다시)
   const seen = {};
   GO.check = (list) => {
+    // 불러온 직후 몇 초는 기준만 잡는다 (이웃 입주 등이 채워지기 전 값으로 「50% 달성」이 잘못 뜨던 것)
+    const warm = !GO.since || performance.now() - GO.since < 6000; if (!GO.since && G.game && G.game.started) GO.since = performance.now();
     for (const g of list) {
+      if (g.id.startsWith('rq_')) continue; // 마을 이야기는 단계마다 따로 알린다 (25% 알림과 겹치던 것)
       const k = g.id + ':' + g.name, q = Math.floor(g.pct * 4);
-      if (!(k in seen)) { seen[k] = q; continue; }
+      if (!(k in seen) || warm) { seen[k] = q; continue; }
       if (q > seen[k] && !g.done) {
         seen[k] = q;
         if (q < 4) G.ui.toast(`${g.icon} ${g.name} ${q * 25}% 달성! ${q === 3 ? '조금만 더!' : '잘하고 있어요.'}`, { icon: '✨', ms: 2600 });

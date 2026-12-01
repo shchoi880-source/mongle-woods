@@ -202,7 +202,7 @@
         const r = G.craft.RECIPES.find((x) => x.out === 'dish:' + id); if (!r) continue;
         list.push({ kind: 'recipe', id, name: it.name + ' 요리법', price: Math.round(it.val * 0.8 / 50) * 50, key: 'rc_' + id, detail: r.need.map(([n, k]) => G.items.get(n).name + (k > 1 ? ' ' + k : '')).join(' + ') });
       }
-      if (!main) { this._seeds(list, shop); return list; }
+      if (!main) { this._seeds(list, shop); return G.shop._honor(list, shop); }
       list.push({ kind: 'tool', id: 'shovel', name: G.TOOLS.shovel.name, price: G.TOOLS.shovel.price, key: 'shovel' });
       for (const it of G.data.all('items')) {
         if (it.cat === 'valuable') list.push({ kind: 'valuable', id: it.id, name: it.name, price: it.val, key: 'valuable_' + it.id, detail: '구매가 그대로 되팔기' });
@@ -236,8 +236,10 @@
         if (G.ranch.canExpand()) list.push({ kind: 'pen', id: 'pen', name: `목장 넓히기 (지금 ${G.ranch.capacity()}마리)`, price: G.ranch.expandPrice(), key: 'pen_' + (G.ranch.st.ext || 0), detail: '울타리가 커지고 3마리 더' });
         for (const [k, v] of Object.entries(G.ranch.KINDS)) list.push({ kind: 'animal', id: k, name: v.baby, price: v.price, key: 'an_' + k });
       }
-      return list;
+      return G.shop._honor(list, shop);
     },
+    // 명예 주민 단골 할인 (14차 회의): 그 마을 가판대 씨앗·요리법 10%
+    _honor(list, shop) { const k = G.rq ? G.rq.discount(shop) : 1; if (k < 1) for (const e of list) if (e.kind === 'seed' || e.kind === 'recipe') { e.price = Math.round(e.price * k); e.detail = (e.detail ? e.detail + ' · ' : '') + '🎖️ 단골 10%'; } return list; },
     _seeds(list, season) {
       const SN = { spring: '🌸 봄', summer: '☀️ 여름', autumn: '🍁 가을', winter: '❄️ 겨울' };
       for (const c of G.data.all('crops').filter((x) => x.season === season).sort((a, b) => a.seed - b.seed)) list.push({ kind: 'seed', id: c.id, name: c.name + ' 씨앗 3개', price: c.seed * 3, key: 'seed_' + c.id, detail: `${SN[c.season]} 작물 · 다 자라는 데 ${c.grow}일` });

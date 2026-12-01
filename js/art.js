@@ -104,16 +104,19 @@
 
   // ---------- 지형 청크 굽기 ----------
   const chunkCache = new Map();
-  A.chunk = (cx, cy) => {
+  // bake === false: 아직 안 그린 조각이면 null (한 프레임에 너무 많이 그려 멈추지 않게 — 14차 테스트: 순간이동 때 0.6초 멈춤)
+  A.chunk = (cx, cy, bake = true) => {
     const key = cx + ',' + cy;
     if (cachePx !== A.PX) { cache.clear(); chunkCache.clear(); cachePx = A.PX; }
     let c = chunkCache.get(key);
     if (c) { chunkCache.delete(key); chunkCache.set(key, c); return c; }
+    if (!bake) return null;
     c = bakeChunk(cx, cy);
     chunkCache.set(key, c);
-    while (chunkCache.size > 28) chunkCache.delete(chunkCache.keys().next().value);
+    while (chunkCache.size > 40) chunkCache.delete(chunkCache.keys().next().value);
     return c;
   };
+  A.hasChunk = (cx, cy) => chunkCache.has(cx + ',' + cy);
   A.dropChunks = () => chunkCache.clear();
 
   function bakeChunk(cx, cy) {
