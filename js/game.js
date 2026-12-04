@@ -414,6 +414,7 @@
     const before = pl.swing, hitAt = pl.tool === 'net' ? 0.5 : 0.46;
     pl.swing += dt * 2.8;
     if (before < hitAt && pl.swing >= hitAt) swingImpact();
+    if (pl.tool === 'shovel' && before < 0.8 && pl.swing >= 0.8) shovelToss();
     if (pl.swing >= 1) { pl.swing = 0; pl.swingHit = 0; }
   }
   function swingImpact() {
@@ -424,6 +425,11 @@
     else if (tool === 'net') burst(5, 'grass', ['#8fd06a', '#7cc35a', '#b6e08c'], 120, 60, 220, 0.4);
     else if (tool === 'can') burst(8, 'drop', '#bfe6ff', 70, 50, 300, 0.5);
     if (pl.swingHit && (tool === 'axe' || tool === 'shovel')) { pl.swingStop = 0.06; GM.shake = Math.max(GM.shake || 0, 0.14); if (G.settings.get('vibrate') && navigator.vibrate) navigator.vibrate(12); }
+  }
+  // 삽으로 떠 올린 흙을 옆으로 휙 던진다
+  function shovelToss() {
+    const side = pl.dir === 1 ? -1 : 1, d = [[10, -2], [-14, -12], [-8, -28], [14, -12]][pl.dir] || [10, -2];
+    for (let k = 0; k < 7; k++) GM.fx.push({ x: pl.x + d[0] + (Math.random() - 0.5) * 6, y: pl.y + d[1] - 6, vx: (pl.dir === 0 || pl.dir === 2 ? 70 : 40 * side) + (Math.random() - 0.5) * 50, vy: -110 - Math.random() * 60, g: 420, t: 0, life: 0.6, kind: 'chip', c: ['#8a6646', '#a88160', '#6e5038'][k % 3], spin: (Math.random() - 0.5) * 20 });
   }
   function leafFx(o) {
     const pal = A.pal();

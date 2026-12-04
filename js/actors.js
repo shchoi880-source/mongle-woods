@@ -264,12 +264,13 @@
       [0.5, 4, 0.16, 0.07, 15, -27, 1.58], [0.68, 3, 0.09, 0.04, 14, -22, 2.04], [1, 0, 0, 0, 7, -29, 0.43]],
     axe: [[0, 0, 0, 0, 7, -29, -0.35], [0.32, -2, -0.12, -0.03, 4, -39, -0.79],
       [0.46, 3, 0.15, 0.11, 15, -25, 1.97], [0.64, 2, 0.09, 0.05, 13, -23, 1.61], [1, 0, 0, 0, 7, -29, 0.5]],
-    shovel: [[0, 0, 0, 0, 7, -29, 0.36], [0.32, -1, -0.06, 0, 6, -37, 0.05],
-      [0.46, 2, 0.11, 0.1, 13, -19, 2.59], [0.64, 1, 0.09, 0.05, 12, -20, 2.14], [1, 0, 0, 0, 7, -29, 0.5]],
+    shovel: [[0, 0, 0, 0, 7, -29, 0.36], [0.24, -1, -0.05, 0, 6, -33, 0.05],
+      [0.46, 2, 0.14, 0.12, 13, -19, 2.59], [0.62, 2, 0.12, 0.1, 12, -20, 2.14], [0.8, -1, -0.09, 0.01, 9, -31, 1],
+      [1, 0, 0, 0, 7, -29, 0.5]],
     rod: [[0, 0, 0, 0, 7, -29, -0.4], [0.3, -2, -0.08, -0.01, 4, -35, -1.2],
       [0.5, 3, 0.08, 0.025, 16, -28, 1.27], [1, 0, 0, 0, 8, -29, 0.55]],
-    can: [[0, 0, 0, 0, 7, -29, 0], [0.42, 2, 0.08, 0.035, 13, -20, 0.78],
-      [0.7, 2, 0.07, 0.045, 14, -20, 0.98], [1, 0, 0, 0, 7, -29, 0]],
+    can: [[0, 0, 0, 0, 7, -29, 0], [0.3, 1, 0.05, 0.02, 13, -20, 0.2], [0.45, 2, 0.08, 0.035, 13, -20, 0.78],
+      [0.8, 2, 0.07, 0.045, 14, -20, 0.98], [1, 0, 0, 0, 7, -29, 0]],
   };
   function actionPose(tool, p) {
     const track = ACTION_POSES[tool];
@@ -333,10 +334,12 @@
   };
   const TOOL_TRACK = {
     axe: CHOP,
+    // 삽 (16차 회의, 오너: 삽은 푸는 자세): 날을 앞으로 들었다가 발 앞 땅에 푹 꽂고(0.46),
+    // 손잡이를 눌러 흙을 떠서(0.62) 위로 퍼 올려 던진다(0.8). 도끼처럼 머리 위로 치켜들지 않는다
     shovel: {
-      side: [[0, 4, -27, 2.75, 1], [0.32, 1, -36, -0.8, 1], [0.46, 10, -23, 2.4, 1], [0.64, 10, -22, 2.5, 1], [1, 4, -27, 2.75, 1]],
-      front: [[0, 7, -26, 2.95, 1], [0.32, 5, -34, 0.38, 1], [0.46, 4, -23, 2.75, 0.75], [0.64, 4, -22, 2.8, 0.75], [1, 7, -26, 2.95, 1]],
-      back: CHOP.back,
+      side: [[0, 4, -27, 2.75, 1], [0.24, 3, -33, 1.85, 1], [0.46, 9, -22, 2.55, 1], [0.62, 5, -20, 2.3, 1], [0.8, 3, -31, 1.05, 1], [1, 4, -27, 2.75, 1]],
+      front: [[0, 7, -26, 2.95, 1], [0.24, 7, -32, 2.35, 0.55], [0.46, 5, -20, 2.95, 0.8], [0.62, 5, -19, 2.85, 0.75], [0.8, 10, -30, 1.45, 1], [1, 7, -26, 2.95, 1]],
+      back: [[0, -6, -27, -2.95, 1], [0.24, -4, -32, -2.6, 0.6], [0.46, -2, -29, 3.05, 0.4], [0.62, -2, -28, 3.0, 0.38], [0.8, -9, -32, -1.35, 1], [1, -6, -27, -2.95, 1]],
     },
     // 잠자리채 (오너: 위에서 아래로 덮쳐야지): 머리 위로 들었다가 앞으로 덮어씌운다
     net: {
@@ -391,7 +394,7 @@
     const st = swinging ? trackAt(tr, phase) : fishingHold ? tr[tr.length - 1].slice(1) : tr[0].slice(1);
     const L = g[4] * k;
     // 휘두른 자국: 머리가 지나간 길을 초승달처럼 채운다
-    if (swinging && phase > 0.3 && phase < 0.7 && a.tool !== 'rod') {
+    if (swinging && phase > 0.3 && phase < 0.7 && a.tool !== 'rod' && a.tool !== 'shovel') {
       const p0 = Math.max(0.27, phase - 0.17), n = 7, outer = [], inner = [];
       for (let i = 0; i <= n; i++) { const s = trackAt(tr, p0 + (phase - p0) * i / n); outer.push(headAt(s, L * 1.02)); inner.push(headAt(s, L * (0.45 + 0.35 * i / n))); }
       const d = Math.hypot(outer[n][0] - outer[0][0], outer[n][1] - outer[0][1]);
@@ -409,7 +412,43 @@
     if (fishingHold && !swinging) { const fs = G.fishing.state, tt = a.t || 0; bend = fs === 'bite' || fs === 'reel' ? 7 + Math.sin(tt * 18) * 2.5 : fs === 'nibble' ? 2 + Math.max(0, Math.sin(tt * 9)) * 3 : 1.5; }
     paintToolArt(ctx, a.tool, k, bend);
     ctx.restore();
+    // 떠 올린 흙 한 덩이 (던지는 순간 사라지고 흙이 튄다)
+    if (a.tool === 'shovel' && phase > 0.5 && phase < 0.8) {
+      const [dx, dy] = headAt(st, L * 0.86);
+      P.blob(ctx, dx, dy - 1.5, 4.6, 3.1, '#8a6646', '#5e4330', 0.9);
+      P.blob(ctx, dx - 1.2, dy - 2.6, 1.6, 1, 'rgba(190,150,110,0.7)');
+    }
     if (view !== 'back') handBlob(ctx, x, y);
+  }
+  // 물뿌리개 (16차 회의, 오너: 도구마다 자세가 다르다): 허리에 들고 있다가 앞으로 내밀어 기울이고, 물줄기가 앞 칸에 쏟아진다
+  const CAN_TRACK = {
+    side: [[0, 4, -16, 0, 0.9], [0.3, 11, -24, -0.1, 1], [0.45, 12, -24, 0.75, 1], [0.8, 12, -24, 0.85, 1], [1, 4, -16, 0, 0.9]],
+    front: [[0, 2, -16, 0, 0.9], [0.3, 6, -22, -0.1, 1], [0.45, 6, -21, 0.95, 1], [0.8, 6, -21, 1.05, 1], [1, 2, -16, 0, 0.9]],
+    back: [[0, -4, -16, 0, 0.9], [0.3, 4, -28, -0.1, 1], [0.45, 4, -29, 0.7, 1], [0.8, 4, -29, 0.8, 1], [1, -4, -16, 0, 0.9]],
+  };
+  const CAN_TARGET = { side: [26, -4], front: [9, 12], back: [6, -30] };
+  function drawCanPour(ctx, a, view, phase, t) {
+    const [x, y, rot, k] = trackAt(CAN_TRACK[view], phase);
+    const c = Math.cos(rot), s2 = Math.sin(rot), sx = x + (13 * c + 10 * s2) * k, sy = y + (13 * s2 - 10 * c) * k;
+    const flow = phase > 0.42 && phase < 0.84 ? Math.min(1, (phase - 0.42) / 0.06, (0.84 - phase) / 0.06) : 0;
+    if (flow > 0) {
+      const [tx, ty] = CAN_TARGET[view], mx = (sx + tx) / 2 + (view === 'front' ? 2 : 3), my = Math.min(sy, ty) - 2;
+      ctx.save(); ctx.lineCap = 'round'; ctx.globalAlpha *= flow;
+      ctx.strokeStyle = 'rgba(160,215,245,0.55)'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(mx, my, tx, ty); ctx.stroke();
+      ctx.fillStyle = '#d9f1ff';
+      for (let i = 0; i < 6; i++) {
+        const q = ((t || 0) * 2.6 + i / 6) % 1, m = 1 - q;
+        const px = m * m * sx + 2 * m * q * mx + q * q * tx, py = m * m * sy + 2 * m * q * my + q * q * ty;
+        ctx.beginPath(); ctx.arc(px + (i % 2 ? 1 : -1), py, 1.1, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(220,244,255,0.75)'; ctx.lineWidth = 0.9;
+      const r = 2.5 + ((t || 0) * 6 % 1) * 3;
+      ctx.beginPath(); ctx.ellipse(tx, ty + 1, r, r * 0.4, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(k, k); paintTool(ctx, 'can'); ctx.restore();
+    if (view !== 'back') handBlob(ctx, x, y - 10 * k);
   }
 
   function paintTool(ctx, tool) {
@@ -491,6 +530,7 @@
     const fishingHold = a.kind === 'player' && a.tool === 'rod' && G.fishing && G.fishing.state && G.fishing.state !== 'idle';
     const tool = () => {
       if (TOOL_GRIP[a.tool]) { drawHeldTool(ctx, a, view, action, fishingHold); return; }
+      if (pose && a.tool === 'can') { drawCanPour(ctx, a, view, action, t); return; }
       if (pose) { drawSwing(ctx, a, action, pose, side, back); return; }
       ctx.save();
       if (a.tool === 'can' && !using) { const hx = back ? -4 : side ? 4 : 2; ctx.translate(hx, -16); ctx.scale(0.9, 0.9); paintTool(ctx, 'can'); ctx.restore(); if (!back) handBlob(ctx, hx, -26); return; }
@@ -499,7 +539,7 @@
       ctx.translate(-9, 10); A.actor.tool(ctx, using ? a : { tool: a.tool, swing: 0 }, t, false, false); ctx.restore();
     };
     // 손에 쥐고 있으니 몸 앞 (뒷모습일 땐 몸 뒤). 머리 위로 치켜든 순간엔 머리 뒤로 넘어간다
-    const raised = TOOL_GRIP[a.tool] && action > 0.12 && action < (a.tool === 'net' ? 0.44 : 0.4);
+    const raised = TOOL_GRIP[a.tool] && a.tool !== 'shovel' && action > 0.12 && action < (a.tool === 'net' ? 0.44 : 0.4);
     const toolBehind = back || raised;
     if (hasTool && toolBehind) tool();
     // 아틀라스에서 발바닥이 셀 바닥보다 6px 위에 등록되어 있다.
