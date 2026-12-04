@@ -133,13 +133,16 @@
       // 물 한가운데(사방이 물)만
       if (![[0, 1], [1, 0], [-1, 0], [0, -1]].every(([dx, dy]) => W.isWater(W.tile(tx + dx, ty + dy)))) continue;
       if (Math.abs(tx - ptx) < 2 && Math.abs(ty - pty) < 2) continue;
-      const style = F.shadowStyle(townFishWeights(wk, month, hour));
-      if (!style) continue;
-      fish.push({ kind: 'fish', loc: wk, ...style, x: tx * TILE + 16, y: ty * TILE + 16, ang: R() * 6.28, spd: 0, t: 0, seed: R() * 10, state: 'swim', fade: 0 });
+      // 오너: 잡히는 게 무작위면 재미없다 — 그림자가 생길 때 어떤 물고기인지 정하고, 그 물고기가 잡힌다 (크기·모양·상어 지느러미로 미리 알 수 있게)
+      const look = u.pickW(townFishWeights(wk, month, hour), R())?.s;
+      if (!look) continue;
+      fish.push({ kind: 'fish', loc: wk, sp: look, shadow: look.shadow || 2, slim: look.shape === 'eel' || look.shape === 'long', fin: /shark|shark$/.test(look.id) || look.fin, len: fishLen(look), x: tx * TILE + 16, y: ty * TILE + 16, ang: R() * 6.28, spd: 0, t: 0, seed: R() * 10, state: 'swim', fade: 0 });
       return;
     }
   }
 
+  // 그림자 길이(월드 픽셀): 실제 몸길이(cm)에 맞춰 — 피라미는 손가락만, 참치는 사람만, 고래상어는 배만
+  function fishLen(sp) { const cm = (sp.size && sp.size[1]) || 30; return Math.max(11, Math.min(78, 8 + Math.sqrt(cm) * 2.4)); }
   function inWater(x, y) { return G.world.isWater(G.world.tileAt(x, y)); }
 
   const E = G.eco = {
@@ -350,7 +353,7 @@
         F.state = 'idle'; F.bob = null; F.target = null;
         const i = fish.indexOf(f);
         if (i >= 0) fish.splice(i, 1);
-        const sp = F.pickCatch(townFishWeights(loc, monthsAt(f.x, f.y), G.time.hour()));
+        const sp = f.sp || F.pickCatch(townFishWeights(loc, monthsAt(f.x, f.y), G.time.hour()));
         if (!sp) return { cancel: true };
         const wx = G.weather.now();
         const v = G.rollVariant(Math.random(), { night: G.time.isNight(), wet: wx.type !== 'clear' && wx.type !== 'cloudy', golden: G.lantern && G.lantern.golden() });

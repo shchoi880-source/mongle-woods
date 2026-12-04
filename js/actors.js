@@ -924,7 +924,38 @@
     return col;
   };
   // ---------- 물고기 그림자 ----------
+  // 물고기 그림의 실루엣 (종마다 한 번 만들어 둔다) — 그림이 생기면 그림자도 그 모양이 된다
+  const silCache = new Map();
+  function silhouette(sp) {
+    let c = silCache.get(sp.id); if (c) return c;
+    try {
+      c = A.mkCanvas(64, 64); const g = c.getContext('2d');
+      g.scale(2, 2); A.drawIcon(g, 'fish:' + sp.id); g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgba(28,56,72,1)'; g.fillRect(0, 0, 64, 64);
+    } catch (e) { return null; }
+    silCache.set(sp.id, c); return c;
+  }
+  A.silReset = () => silCache.clear();
   A.fishShadow = (ctx, f, t) => {
+    // 실루엣 그림자 (몸길이에 맞춘 크기) + 상어는 물 위로 지느러미
+    if (f.sp && f.len) {
+      const sil = silhouette(f.sp);
+      if (sil) {
+        const L = f.len, wig = Math.sin(t * 8 + f.seed) * 0.06;
+        ctx.save(); ctx.translate(f.x, f.y); ctx.rotate((f.ang || 0) + wig);
+        const dir = Math.cos(f.ang || 0) < 0 ? -1 : 1; // 뒤집혀 보이지 않게
+        ctx.scale(-1, dir); ctx.globalAlpha *= 0.42;
+        ctx.drawImage(sil, -L / 2, -L / 2, L, L);
+        ctx.restore();
+        if (f.fin) {
+          const fx = f.x, fy = f.y - L * 0.12, h = Math.max(8, L * 0.22), sway = Math.sin(t * 3 + f.seed) * 1.5;
+          ctx.save(); ctx.fillStyle = '#5a6874'; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(fx - h * 0.45 + sway, fy); ctx.quadraticCurveTo(fx + sway, fy - h * 1.1, fx + h * 0.35 + sway, fy - h * 0.15); ctx.lineTo(fx + h * 0.5 + sway, fy); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(fx + sway, fy + 1, h * 0.9, h * 0.22, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+        }
+        return;
+      }
+    }
     const s = [0, 5, 7, 9, 12, 15][f.shadow] || 6;
     ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.ang || 0);
     const wig = Math.sin(t * 8 + f.seed) * 0.25;
@@ -1066,7 +1097,7 @@
   };
   // DOM용 아이콘 캔버스 (캐시)
   const iconCache = new Map();
-  A.iconReset = () => iconCache.clear();
+  A.iconReset = () => { iconCache.clear(); silCache.clear(); };
   A.iconURL = (id, px = 64) => {
     const k = id + '@' + px; if (iconCache.has(k)) return iconCache.get(k);
     const c = document.createElement('canvas'); c.width = c.height = px;
