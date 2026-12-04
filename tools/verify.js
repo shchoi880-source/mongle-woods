@@ -29,7 +29,7 @@ const ok = (name, cond, detail) => { console.log(`${cond ? '✔' : '✘'} ${name
   const ctx = {
     save() {}, restore() {}, translate() {},
     scale(x) { flip = x; },
-    rotate(angle) { toolAngle = angle; },
+    rotate(angle) { if (toolAngle === undefined) toolAngle = angle; },
     transform() {}, beginPath() { pathStarts = 0; }, moveTo() { pathStarts++; }, lineTo() {}, quadraticCurveTo() {},
     stroke() {}, clip() { clipPaths.push(pathStarts); }, arc() {}, closePath() {}, fill() {},
     createLinearGradient() { return { addColorStop() {} }; },
@@ -83,15 +83,17 @@ const ok = (name, cond, detail) => { console.log(`${cond ? '✔' : '✘'} ${name
   render({ ...male, pk: art.pkDefault('male') }, 0);
   ok('우편지기: 모든 헤어에서 곰돌이 귀만 잘라 그리고 우편 모자는 그대로 표시', croppedEars &&
     clipPaths.length === 0 && layers.at(-1)?.name === 'accessory-postal-cap.webp');
-  const swing = (tool, actionPhase) => {
-    art.actor.draw(ctx, { species: 'human', look: male, x: 0, y: 0, dir: 3, tool, actionPhase }, 0);
+  const swing = (tool, actionPhase, dir = 3) => {
+    toolAngle = undefined;
+    art.actor.draw(ctx, { species: 'human', look: male, x: 0, y: 0, dir, tool, actionPhase }, 0);
     return [sample[1], toolAngle];
   };
-  const [windupFrame, windupAngle] = swing('net', 0.23);
-  const [strikeFrame, strikeAngle] = swing('net', 0.46);
+  const [windupFrame, windupAngle] = swing('net', 0.28);
+  const [strikeFrame, strikeAngle] = swing('net', 0.5);
   const [, axeAngle] = swing('axe', 0.46);
+  const [, netFront] = swing('net', 0.5, 0), [, axeFront] = swing('axe', 0.46, 0);
   ok('우편지기: 도구 준비와 타격의 발·손 자세가 바뀜', windupFrame !== strikeFrame && windupAngle < 0 && strikeAngle > 1);
-  ok('우편지기: 채와 도끼의 타격 궤적이 다름', Math.abs(strikeAngle - axeAngle) > 0.5);
+  ok('우편지기: 채와 도끼의 타격 궤적이 다름 (앞모습: 채는 쓸고 도끼는 내리찍기)', Math.abs(netFront - axeFront) > 1.5 && axeAngle > 1.5);
   for (const name of ['postkeeper-walk.png', 'postkeeper-male-walk.png']) {
     const data = fs.readFileSync(path.join(ROOT, 'assets', 'chars', 's', name));
     ok('우편지기: 투명 3×3 그림 파일 ' + name, data.toString('ascii', 12, 16) === 'IHDR' &&

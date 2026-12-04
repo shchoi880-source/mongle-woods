@@ -260,14 +260,14 @@
   const WALK_FRAMES = [1, 0, 2, 0];
   // 진행도, 몸의 이동·기울기·눌림, 손 위치와 도구 각도.
   const ACTION_POSES = {
-    net: [[0, 0, 0, 0, 7, -29, -0.4], [0.23, -2, -0.09, -0.02, 1, -38, -1.16],
-      [0.46, 4, 0.16, 0.07, 15, -27, 1.58], [0.73, 3, 0.09, 0.04, 14, -22, 2.04], [1, 0, 0, 0, 7, -29, 0.43]],
+    net: [[0, 0, 0, 0, 7, -29, -0.4], [0.28, -2, -0.09, -0.02, 1, -38, -1.16],
+      [0.5, 4, 0.16, 0.07, 15, -27, 1.58], [0.68, 3, 0.09, 0.04, 14, -22, 2.04], [1, 0, 0, 0, 7, -29, 0.43]],
     axe: [[0, 0, 0, 0, 7, -29, -0.35], [0.32, -2, -0.12, -0.03, 4, -39, -0.79],
-      [0.57, 3, 0.15, 0.11, 15, -25, 1.97], [0.76, 2, 0.09, 0.05, 13, -23, 1.61], [1, 0, 0, 0, 7, -29, 0.5]],
-    shovel: [[0, 0, 0, 0, 7, -29, 0.36], [0.30, -1, -0.06, 0, 6, -37, 0.05],
-      [0.7, 2, 0.11, 0.1, 13, -19, 2.59], [0.85, 1, 0.09, 0.05, 12, -20, 2.14], [1, 0, 0, 0, 7, -29, 0.5]],
-    rod: [[0, 0, 0, 0, 7, -29, -0.4], [0.25, -2, -0.08, -0.01, 4, -35, -1.2],
-      [0.53, 3, 0.08, 0.025, 16, -28, 1.27], [1, 0, 0, 0, 8, -29, 0.55]],
+      [0.46, 3, 0.15, 0.11, 15, -25, 1.97], [0.64, 2, 0.09, 0.05, 13, -23, 1.61], [1, 0, 0, 0, 7, -29, 0.5]],
+    shovel: [[0, 0, 0, 0, 7, -29, 0.36], [0.32, -1, -0.06, 0, 6, -37, 0.05],
+      [0.46, 2, 0.11, 0.1, 13, -19, 2.59], [0.64, 1, 0.09, 0.05, 12, -20, 2.14], [1, 0, 0, 0, 7, -29, 0.5]],
+    rod: [[0, 0, 0, 0, 7, -29, -0.4], [0.3, -2, -0.08, -0.01, 4, -35, -1.2],
+      [0.5, 3, 0.08, 0.025, 16, -28, 1.27], [1, 0, 0, 0, 8, -29, 0.55]],
     can: [[0, 0, 0, 0, 7, -29, 0], [0.42, 2, 0.08, 0.035, 13, -20, 0.78],
       [0.7, 2, 0.07, 0.045, 14, -20, 0.98], [1, 0, 0, 0, 7, -29, 0]],
   };
@@ -316,6 +316,85 @@
     P.blob(ctx, 0, 0, 2.9, 3.4, '#efbd96', '#855c41', 0.9);
     P.blob(ctx, -0.8, -1.2, 1, 1.2, 'rgba(255,235,198,0.55)');
     ctx.restore();
+  }
+
+
+  // ---------- 손에 쥔 도구 (가방 그림) ----------
+  // 그림(32칸) 안 손잡이 자리 gx,gy · 손잡이→머리 방향(위=0, 시계 방향) · 크기 · 손잡이에서 머리 끝까지 길이
+  const TOOL_GRIP = { net: [7, 25, 0.66, 1.2, 30], axe: [9, 24.5, 0.2, 1.05, 22], shovel: [16, 4.5, Math.PI, 0.95, 24], rod: [6, 25, 0.74, 1.15, 36] };
+  // 보는 방향별 동작: [진행, 손x, 손y, 각도(위=0·시계 방향), 세로 눌림(1=화면 위쪽, -1=아래로 뒤집힘)]
+  // 앞모습은 머리 위로 들었다가 발 앞으로 내리찍고, 뒷모습은 위로 찍고, 옆모습은 앞으로 크게 휘두른다
+  const CHOP = {
+    side: [[0, 4, -28, 0.55, 1], [0.32, 1, -36, -1.05, 1], [0.46, 10, -25, 1.95, 1], [0.64, 10, -24, 2.05, 1], [1, 4, -28, 0.55, 1]],
+    // 앞모습: 머리 뒤로 치켜들었다가 오른쪽 어깨 너머로 발 앞에 내리찍기 (눌린 호라서 옆으로 휘두르는 것처럼 안 보인다)
+    front: [[0, 1, -27, 0.7, 1], [0.32, 5, -34, 0.38, 1], [0.46, 5, -24, 2.55, 0.75], [0.64, 5, -23, 2.62, 0.75], [1, 1, -27, 0.7, 1]],
+    back: [[0, -3, -28, -0.6, 1], [0.32, -4, -34, -0.55, 1], [0.46, 9, -30, 0.55, 0.9], [0.64, 9, -29, 0.6, 0.88], [1, -3, -28, -0.6, 1]],
+  };
+  const TOOL_TRACK = {
+    axe: CHOP,
+    shovel: {
+      side: [[0, 4, -28, 0.55, 1], [0.32, 1, -36, -0.8, 1], [0.46, 10, -23, 2.4, 1], [0.64, 10, -22, 2.5, 1], [1, 4, -28, 0.55, 1]],
+      front: [[0, 1, -27, 0.7, 1], [0.32, 5, -34, 0.38, 1], [0.46, 4, -23, 2.75, 0.75], [0.64, 4, -22, 2.8, 0.75], [1, 1, -27, 0.7, 1]],
+      back: CHOP.back,
+    },
+    // 잠자리채 (오너: 위에서 아래로 덮쳐야지): 머리 위로 들었다가 앞으로 덮어씌운다
+    net: {
+      side: [[0, 4, -28, 0.55, 1], [0.28, 1, -35, -0.6, 1], [0.5, 10, -27, 1.75, 1], [0.68, 10, -25, 2.1, 1], [1, 4, -28, 0.55, 1]],
+      front: [[0, 1, -27, 0.7, 1], [0.28, 4, -34, 0.32, 1], [0.5, 1, -24, 0.05, -0.62], [0.68, 1, -23, 0.05, -0.66], [1, 1, -27, 0.7, 1]],
+      back: [[0, -3, -28, -0.6, 1], [0.28, -2, -35, -0.2, 1], [0.5, 7, -31, 0.45, 0.85], [0.68, 7, -30, 0.5, 0.82], [1, -3, -28, -0.6, 1]],
+    },
+    rod: {
+      side: [[0, 4, -28, 0.55, 1], [0.3, 1, -36, -0.95, 1], [0.5, 11, -31, 1.2, 1], [1, 8, -29, 0.95, 1]],
+      front: [[0, 1, -27, 0.7, 1], [0.3, 5, -34, 0.35, 1], [0.5, 4, -26, 2.85, 0.72], [1, 4, -26, 2.78, 0.72]],
+      back: [[0, -3, -28, -0.6, 1], [0.3, -4, -34, -0.5, 1], [0.5, 8, -31, 0.45, 0.9], [1, 8, -30, 0.4, 0.85]],
+    },
+  };
+  function trackAt(track, p) {
+    let i = 1;
+    while (i < track.length - 1 && p > track[i][0]) i++;
+    const a = track[i - 1], b = track[i], q = u.clamp((p - a[0]) / (b[0] - a[0]), 0, 1);
+    const k = q * q * (3 - 2 * q);
+    return a.slice(1).map((v, n) => u.lerp(v, b[n + 1], k));
+  }
+  function handBlob(ctx, x, y) { P.blob(ctx, x, y, 2.9, 3.3, '#efbd96', '#855c41', 0.9); P.blob(ctx, x - 0.8, y - 1.2, 1, 1.2, 'rgba(255,235,198,0.55)'); }
+  // 도구 그림을 손잡이가 (0,0), 머리가 위(-y)를 보게 그린다. 그림이 아직 없으면 예전 선 그림
+  function paintToolArt(ctx, tool, k) {
+    const g = TOOL_GRIP[tool];
+    ctx.save(); ctx.scale(k, k);
+    ctx.rotate(-g[2]); ctx.scale(g[3], g[3]); ctx.translate(-g[0], -g[1]);
+    A.drawIcon(ctx, 'tool:' + tool);
+    ctx.restore();
+  }
+  // 낚싯줄이 나오는 낚싯대 끝 (발 기준 월드 좌표)
+  A.rodTip = (p) => {
+    const view = p.dir === 2 ? 'back' : p.dir === 0 ? 'front' : 'side', tr = TOOL_TRACK.rod[view];
+    const [x, y] = headAt(tr[tr.length - 1].slice(1), TOOL_GRIP.rod[4]);
+    return [p.x + (p.dir === 1 ? -x : x), p.y + y];
+  };
+  function headAt(st, L) { const [x, y, th, sy] = st; return [x + Math.sin(th) * L, y - Math.cos(th) * L * sy]; }
+  function drawHeldTool(ctx, a, view, phase, fishingHold) {
+    const g = TOOL_GRIP[a.tool], tr = TOOL_TRACK[a.tool][view];
+    const swinging = phase > 0, k = swinging || fishingHold ? 1 : 0.85;
+    const st = swinging ? trackAt(tr, phase) : fishingHold ? tr[tr.length - 1].slice(1) : tr[0].slice(1);
+    const L = g[4] * k;
+    // 휘두른 자국: 머리가 지나간 길을 초승달처럼 채운다
+    if (swinging && phase > 0.3 && phase < 0.7 && a.tool !== 'rod') {
+      const p0 = Math.max(0.27, phase - 0.17), n = 7, outer = [], inner = [];
+      for (let i = 0; i <= n; i++) { const s = trackAt(tr, p0 + (phase - p0) * i / n); outer.push(headAt(s, L * 1.02)); inner.push(headAt(s, L * (0.45 + 0.35 * i / n))); }
+      const d = Math.hypot(outer[n][0] - outer[0][0], outer[n][1] - outer[0][1]);
+      if (d > 6) {
+        ctx.save(); ctx.globalAlpha *= Math.min(0.6, d / 40) * (phase > 0.55 ? 1 - (phase - 0.55) / 0.15 : 1);
+        ctx.fillStyle = 'rgba(255,251,232,0.9)'; ctx.beginPath(); ctx.moveTo(...outer[0]);
+        for (let i = 1; i <= n; i++) ctx.lineTo(...outer[i]);
+        for (let i = n; i >= 0; i--) ctx.lineTo(...inner[i]);
+        ctx.closePath(); ctx.fill(); ctx.restore();
+      }
+    }
+    const [x, y, th, sy] = st;
+    ctx.save(); ctx.translate(x, y); ctx.scale(1, sy); ctx.rotate(th);
+    paintToolArt(ctx, a.tool, k);
+    ctx.restore();
+    if (view !== 'back') handBlob(ctx, x, y);
   }
 
   function paintTool(ctx, tool) {
@@ -391,15 +470,22 @@
     // 도구 (오너: 도끼를 왜 저렇게 들고 있냐): 평소엔 등에 메고(어깨 너머로 머리만 보임), 쓸 때만 손에 들고 휘두른다
     const hasTool = a.tool && a.tool !== 'hand';
     const using = !!pose || (a.swing || 0) > 0 || (a.kind === 'player' && G.fishing && G.fishing.state && G.fishing.state !== 'idle');
+    // 15차 회의 (오너: 들고 다니는 도구가 공중에 떠 있고 휘두르는 게 웃기다, 앞을 보는데 옆으로 휘두른다):
+    // 도구는 가방 그림 그대로 손에 쥐고, 보는 방향(앞·옆·뒤)마다 따로 휘두른다
+    const view = back ? 'back' : side ? 'side' : 'front';
+    const fishingHold = a.kind === 'player' && a.tool === 'rod' && G.fishing && G.fishing.state && G.fishing.state !== 'idle';
     const tool = () => {
+      if (TOOL_GRIP[a.tool]) { drawHeldTool(ctx, a, view, action, fishingHold); return; }
       if (pose) { drawSwing(ctx, a, action, pose, side, back); return; }
       ctx.save();
+      if (a.tool === 'can' && !using) { const hx = back ? -4 : side ? 4 : 2; ctx.translate(hx, -16); ctx.scale(0.9, 0.9); paintTool(ctx, 'can'); ctx.restore(); if (!back) handBlob(ctx, hx, -26); return; }
       if (using) { const [hx, hy, ex] = side ? [7, -29, 0.5] : [9, -29, 0.55]; ctx.translate(hx, hy); ctx.rotate(ex); }
-      else { ctx.translate(back ? -6 : -8, back ? -12 : -14); ctx.rotate(0.22); ctx.scale(0.95, 0.95); } // 도구 그림 자체가 -0.6 기울어 있어 최종 각도는 왼쪽 위로 약 20도
+      else { ctx.translate(back ? -6 : -8, back ? -12 : -14); ctx.rotate(0.22); ctx.scale(0.95, 0.95); }
       ctx.translate(-9, 10); A.actor.tool(ctx, using ? a : { tool: a.tool, swing: 0 }, t, false, false); ctx.restore();
     };
-    // 등에 멘 도구는 몸 뒤(뒷모습일 땐 앞), 쓰는 도구는 몸 앞(뒷모습일 땐 뒤)
-    const toolBehind = using ? back : !back;
+    // 손에 쥐고 있으니 몸 앞 (뒷모습일 땐 몸 뒤). 머리 위로 치켜든 순간엔 머리 뒤로 넘어간다
+    const raised = TOOL_GRIP[a.tool] && action > 0.12 && action < (a.tool === 'net' ? 0.44 : 0.4);
+    const toolBehind = back || raised;
     if (hasTool && toolBehind) tool();
     // 아틀라스에서 발바닥이 셀 바닥보다 6px 위에 등록되어 있다.
     if (im.outfit) drawPostkeeperParts(ctx, im, row, col, height);
