@@ -1085,7 +1085,7 @@
         const L = f.len, wig = Math.sin(t * 8 + f.seed) * 0.06;
         ctx.save(); ctx.translate(f.x, f.y); ctx.rotate((f.ang || 0) + wig);
         const dir = Math.cos(f.ang || 0) < 0 ? -1 : 1; // 뒤집혀 보이지 않게
-        ctx.scale(-1, dir); ctx.globalAlpha *= 0.42;
+        ctx.scale(1, dir); ctx.globalAlpha *= 0.42; // 그림은 머리가 오른쪽(+x) — 예전엔 뒤집어서 꼬리 쪽으로 헤엄쳤다(오너 제보)
         ctx.drawImage(sil, -L / 2, -L / 2, L, L);
         ctx.restore();
         if (f.fin) {
