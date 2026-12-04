@@ -330,6 +330,45 @@
     if (dung) Object.assign(dung, { own: ['bugs-i', 3], region: 'spring', months: ALL });
     if (stick) Object.assign(stick, { own: ['bugs-k', 5], region: 'summer', months: ALL }); }
 
+  // 2026-12 화석 4차: 공룡 8마리 × 뼈 3조각(머리·몸통·꼬리 — 다 모으면 박물관에 뼈대 완성) + 낱개 화석 12종 (GPT 그림 fossil-a~d)
+  D.add('fossils', [
+    { id: 'trex_head', ix: 12, name: '티라노사우루스 머리', val: 5000, dino: 'trex', dinoName: '티라노사우루스', part: 0, own: ['fossil-a', 0] },
+    { id: 'trex_body', ix: 13, name: '티라노사우루스 몸통', val: 4000, dino: 'trex', dinoName: '티라노사우루스', part: 1, own: ['fossil-a', 1] },
+    { id: 'trex_tail', ix: 14, name: '티라노사우루스 꼬리', val: 3000, dino: 'trex', dinoName: '티라노사우루스', part: 2, own: ['fossil-a', 2] },
+    { id: 'triceratops_head', ix: 15, name: '트리케라톱스 머리', val: 4500, dino: 'triceratops', dinoName: '트리케라톱스', part: 0, own: ['fossil-a', 3] },
+    { id: 'triceratops_body', ix: 16, name: '트리케라톱스 몸통', val: 3500, dino: 'triceratops', dinoName: '트리케라톱스', part: 1, own: ['fossil-a', 4] },
+    { id: 'triceratops_tail', ix: 17, name: '트리케라톱스 꼬리', val: 2500, dino: 'triceratops', dinoName: '트리케라톱스', part: 2, own: ['fossil-a', 5] },
+    { id: 'stegosaurus_head', ix: 18, name: '스테고사우루스 머리', val: 3500, dino: 'stegosaurus', dinoName: '스테고사우루스', part: 0, own: ['fossil-a', 6] },
+    { id: 'stegosaurus_body', ix: 19, name: '스테고사우루스 몸통', val: 4000, dino: 'stegosaurus', dinoName: '스테고사우루스', part: 1, own: ['fossil-a', 7] },
+    { id: 'stegosaurus_tail', ix: 20, name: '스테고사우루스 꼬리', val: 3000, dino: 'stegosaurus', dinoName: '스테고사우루스', part: 2, own: ['fossil-a', 8] },
+    { id: 'brachiosaurus_head', ix: 21, name: '브라키오사우루스 머리', val: 4500, dino: 'brachiosaurus', dinoName: '브라키오사우루스', part: 0, own: ['fossil-b', 0] },
+    { id: 'brachiosaurus_body', ix: 22, name: '브라키오사우루스 몸통', val: 4500, dino: 'brachiosaurus', dinoName: '브라키오사우루스', part: 1, own: ['fossil-b', 1] },
+    { id: 'brachiosaurus_tail', ix: 23, name: '브라키오사우루스 꼬리', val: 3000, dino: 'brachiosaurus', dinoName: '브라키오사우루스', part: 2, own: ['fossil-b', 2] },
+    { id: 'ankylosaurus_head', ix: 24, name: '안킬로사우루스 머리', val: 3500, dino: 'ankylosaurus', dinoName: '안킬로사우루스', part: 0, own: ['fossil-b', 3] },
+    { id: 'ankylosaurus_body', ix: 25, name: '안킬로사우루스 몸통', val: 4000, dino: 'ankylosaurus', dinoName: '안킬로사우루스', part: 1, own: ['fossil-b', 4] },
+    { id: 'ankylosaurus_tail', ix: 26, name: '안킬로사우루스 꼬리', val: 3500, dino: 'ankylosaurus', dinoName: '안킬로사우루스', part: 2, own: ['fossil-b', 5] },
+    { id: 'pachycephalosaurus_head', ix: 27, name: '파키케팔로사우루스 머리', val: 4000, dino: 'pachycephalosaurus', dinoName: '파키케팔로사우루스', part: 0, own: ['fossil-b', 6] },
+    { id: 'pachycephalosaurus_body', ix: 28, name: '파키케팔로사우루스 몸통', val: 3000, dino: 'pachycephalosaurus', dinoName: '파키케팔로사우루스', part: 1, own: ['fossil-b', 7] },
+    { id: 'pachycephalosaurus_tail', ix: 29, name: '파키케팔로사우루스 꼬리', val: 2500, dino: 'pachycephalosaurus', dinoName: '파키케팔로사우루스', part: 2, own: ['fossil-b', 8] },
+    { id: 'pteranodon_head', ix: 30, name: '프테라노돈 머리', val: 4000, dino: 'pteranodon', dinoName: '프테라노돈', part: 0, own: ['fossil-c', 0] },
+    { id: 'pteranodon_body', ix: 31, name: '프테라노돈 날개', val: 4500, dino: 'pteranodon', dinoName: '프테라노돈', part: 1, own: ['fossil-c', 1] },
+    { id: 'pteranodon_tail', ix: 32, name: '프테라노돈 꼬리', val: 2500, dino: 'pteranodon', dinoName: '프테라노돈', part: 2, own: ['fossil-c', 2] },
+    { id: 'plesiosaurus_head', ix: 33, name: '플레시오사우루스 머리', val: 4000, dino: 'plesiosaurus', dinoName: '플레시오사우루스', part: 0, own: ['fossil-c', 3] },
+    { id: 'plesiosaurus_body', ix: 34, name: '플레시오사우루스 몸통', val: 4500, dino: 'plesiosaurus', dinoName: '플레시오사우루스', part: 1, own: ['fossil-c', 4] },
+    { id: 'plesiosaurus_tail', ix: 35, name: '플레시오사우루스 꼬리', val: 3000, dino: 'plesiosaurus', dinoName: '플레시오사우루스', part: 2, own: ['fossil-c', 5] },
+    { id: 'mammoth_tusk', ix: 36, name: '매머드 엄니', val: 3200, own: ['fossil-c', 6] },
+    { id: 'smilodon_skull', ix: 37, name: '검치호랑이 두개골', val: 4200, own: ['fossil-c', 7] },
+    { id: 'feather_fossil', ix: 38, name: '공룡 깃털 화석', val: 2600, own: ['fossil-c', 8] },
+    { id: 'dragonfly_fossil', ix: 39, name: '고대 잠자리 화석', val: 1800, own: ['fossil-d', 0] },
+    { id: 'horseshoe_fossil', ix: 40, name: '투구게 화석', val: 1600, own: ['fossil-d', 1] },
+    { id: 'fish_fossil', ix: 41, name: '고대 물고기 화석', val: 1500, own: ['fossil-d', 2] },
+    { id: 'nautilus_fossil', ix: 42, name: '앵무조개 화석', val: 1700, own: ['fossil-d', 3] },
+    { id: 'coral_fossil', ix: 43, name: '산호 화석', val: 1200, own: ['fossil-d', 4] },
+    { id: 'petrified_wood', ix: 44, name: '규화목', val: 1400, own: ['fossil-d', 5] },
+    { id: 'megalodon_tooth', ix: 45, name: '메갈로돈 이빨', val: 5000, own: ['fossil-d', 6] },
+    { id: 'dodo_bone', ix: 46, name: '도도새 뼈', val: 2400, own: ['fossil-d', 7] },
+    { id: 'flower_fossil', ix: 47, name: '고대 꽃 화석', val: 2000, own: ['fossil-d', 8] },
+  ]);
   // 아이템: 생물·화석·조개는 데이터에서 파생, 나머지는 직접
   const items = [
     { id: 'branch', name: '나뭇가지', cat: 'mat', val: 15, stack: 30 },
