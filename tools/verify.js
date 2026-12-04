@@ -105,7 +105,7 @@ const ok = (name, cond, detail) => { console.log(`${cond ? '✔' : '✘'} ${name
 ok('V1 곤충 40종 이상', G.data.all('bugs').length >= 40, String(G.data.all('bugs').length));
 ok('V1 물고기 30종 이상', G.data.all('fish').length >= 30, String(G.data.all('fish').length));
 ok('V1 화석 12종', G.data.all('fossils').length === 12);
-ok('바다생물 20종 (2026-11 늘림)', G.data.all('sea').length === 20);
+ok('바다생물 59종 (2026-12 늘림: 새 39종)', G.data.all('sea').length === 59);
 ok('V1 조개 10종', G.data.all('shells').length === 10);
 for (const t of ['bugs', 'fish', 'fossils', 'shells', 'sea']) { const ix = G.data.all(t).map((r) => r.ix).sort((a, b) => a - b); ok(`V1 ${t} 번호 빈칸 없음`, ix.every((v, i) => v === i)); }
 for (const t of ['bugs', 'fish', 'fossils', 'shells', 'sea']) for (const r of G.data.all(t)) if (!G.items.get((t === 'bugs' ? 'bug' : t === 'fossils' ? 'fossil' : t === 'shells' ? 'shell' : t) + ':' + r.id)) ok(`V1 ${r.id} 아이템`, false);
