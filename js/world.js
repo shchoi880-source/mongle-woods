@@ -458,15 +458,21 @@
       state.listsDay = day;
       const m = W.map; const R = G.rng.stream(G.rng.KEYS.DAY, day, 1);
       const grassFree = (tx, ty) => (W.tile(tx, ty) === T.GRASS || (state.high && W.tile(tx, ty) === T.HIGH)) && !W.objAtTile(tx, ty);
+      // 화석 자리 (오너: 잘 안 나오고 하루 4개 고정이라 별로) — 넓어진 지도에 맞게 마을마다 4곳 + 열린 고지대 4곳,
+      // 하나 파면 몇 분 뒤 다른 곳에 새 자리가 생긴다(하루 12번까지)
       state.digs = [];
       const top = state.high ? 3 : HIGH_ROWS + 3;
-      for (let k = 0, guard = 0; k < (state.high ? 6 : 4) && guard < 800; guard++) {
+      const quota = { nw: 4, ne: 4, sw: 4, se: 4, high: state.high ? 4 : 0 }, got = { nw: 0, ne: 0, sw: 0, se: 0, high: 0 };
+      for (let k = 0, guard = 0; guard < 6000 && Object.keys(quota).some((q) => got[q] < quota[q]); guard++) {
         const tx = 3 + Math.floor(R() * (m.w - 6)), ty = top + Math.floor(R() * (m.h - top - 7));
-        if (!grassFree(tx, ty) || state.digs.some((d) => d.tx === tx && d.ty === ty)) continue;
-        state.digs.push({ tx, ty, id: 'dig' + k }); k++;
+        if (!grassFree(tx, ty) || state.digs.some((d) => Math.abs(d.tx - tx) + Math.abs(d.ty - ty) < 6)) continue;
+        const q = ty < HIGH_ROWS ? 'high' : W.regionAt(tx, ty); if (!q || got[q] >= quota[q]) continue;
+        got[q]++; state.digs.push({ tx, ty, id: 'dig' + k }); k++;
       }
+      if (!state.xdigs || state.xdigs.day !== day) state.xdigs = { day, list: [], n: 0 };
+      for (const d of state.xdigs.list) state.digs.push(d);
       state.shells = [];
-      const nShell = 4 + Math.floor(R() * 4);
+      const nShell = 10 + Math.floor(R() * 6); // 넓어진 해변 (예전 4~7)
       const shellRows = G.data.all('shells');
       for (let k = 0, guard = 0; k < nShell && guard < 800; guard++) {
         const tx = 2 + Math.floor(R() * (m.w - 4)), ty = Math.floor(m.h * 0.7 + R() * m.h * 0.3);
@@ -476,16 +482,31 @@
       }
     },
     isTaken: (id) => !!state.taken[id],
-    take(id) { state.taken[id] = 1; G.save.mark('take'); },
+    take(id) {
+      state.taken[id] = 1; G.save.mark('take');
+      if (String(id).startsWith('dig') || String(id).startsWith('dx')) setTimeout(() => W.respawnDig(), 4 * 60e3);
+    },
+    // 판 자리 대신 다른 곳에 새 화석 자리 (내 근처는 피해서 — 돌아다니며 찾게)
+    respawnDig() {
+      const m = W.map, x = state.xdigs; if (!m || !x || x.day !== state.dailyDay || x.n >= 12) return;
+      const p = G.player, ptx = p ? p.x / TILE : 0, pty = p ? p.y / TILE : 0, top = state.high ? 3 : HIGH_ROWS + 3;
+      for (let g = 0; g < 400; g++) {
+        const tx = 3 + Math.floor(Math.random() * (m.w - 6)), ty = top + Math.floor(Math.random() * (m.h - top - 7));
+        if (Math.hypot(tx - ptx, ty - pty) < 18) continue;
+        if (!((W.tile(tx, ty) === T.GRASS || (state.high && W.tile(tx, ty) === T.HIGH)) && !W.objAtTile(tx, ty))) continue;
+        if (state.digs.some((d) => Math.abs(d.tx - tx) + Math.abs(d.ty - ty) < 6)) continue;
+        const d = { tx, ty, id: 'dx' + x.day + '_' + (x.n++) }; x.list.push(d); state.digs.push(d); G.save.mark('dig'); return;
+      }
+    },
   };
   G.world = W;
 
   G.save.section('world', {
     v: 1,
     def: () => ({ seed: 0, dailyDay: -1, taken: {}, shakes: {}, drops: [], firstBalloon: false }),
-    get: () => ({ gen: state.gen || 1, seed: state.seed, dailyDay: state.dailyDay, taken: state.taken, shakes: state.shakes, drops: state.drops, firstBalloon: state.firstBalloon, high: !!state.high }),
+    get: () => ({ gen: state.gen || 1, xdigs: state.xdigs || null, seed: state.seed, dailyDay: state.dailyDay, taken: state.taken, shakes: state.shakes, drops: state.drops, firstBalloon: state.firstBalloon, high: !!state.high }),
     set: (d) => {
-      state.gen = d.gen || 1; state.seed = d.seed; state.taken = d.taken || {}; state.shakes = d.shakes || {}; state.drops = d.drops || []; state.firstBalloon = !!d.firstBalloon; state.high = !!d.high;
+      state.gen = d.gen || 1; state.xdigs = d.xdigs || null; state.seed = d.seed; state.taken = d.taken || {}; state.shakes = d.shakes || {}; state.drops = d.drops || []; state.firstBalloon = !!d.firstBalloon; state.high = !!d.high;
       // 일일 목록(화석 자리·조개)은 시드·날짜에서 재생성하므로 저장하지 않는다
       state.dailyDay = d.dailyDay; state.listsDay = -1;
     },

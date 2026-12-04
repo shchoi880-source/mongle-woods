@@ -323,7 +323,9 @@
   // 확률: 거대 5% · 새하얀 1.2%(밤 ×2) · 줄무늬 2%(비·눈 ×2) · 계절빛 3% · 황금은 등불 1 점등 후(베타는 잠김)
   G.rollVariant = (r, ctx) => {
     const night = ctx && ctx.night, wet = ctx && ctx.wet;
-    const t = [[1, 0.05], [2, 0.012 * (night ? 2 : 1)], [3, 0.02 * (wet ? 2 : 1)], [5, 0.03], [4, ctx && ctx.golden ? 0.004 : 0]];
+    // 2026-12 오너: 줄무늬·계절빛은 극혐 → 빼기. 거대·새하얀·황금은 재밌다 → 그대로
+    void wet;
+    const t = [[1, 0.05], [2, 0.012 * (night ? 2 : 1)], [4, ctx && ctx.golden ? 0.004 : 0]];
     let acc = 0; for (const [v, p] of t) { acc += p; if (r < acc) return v; }
     return 0;
   };
