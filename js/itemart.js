@@ -6,7 +6,7 @@
   const coloredFrames = new Map();
   const animalColors = new Map();
   for (const name of ['home', 'room', 'objects', 'decor', 'harvest', 'crops-a', 'crops-b', 'food-a', 'food-b', 'food-c',
-    'bugs-a', 'bugs-b', 'fish', 'water-life', 'ranch', 'bugs-c', 'fish-b', 'water-life-b', 'furn-spring', 'furn-summer', 'furn-autumn', 'furn-winter', 'fish-c', 'fish-d', 'fish-e', 'fish-f', 'fish-g', 'fish-h', 'fish-i', 'fish-j', 'fish-k', 'fish-l', 'fish-m', 'fish-n']) {
+    'bugs-a', 'bugs-b', 'fish', 'water-life', 'ranch', 'bugs-c', 'fish-b', 'water-life-b', 'furn-spring', 'furn-summer', 'furn-autumn', 'furn-winter', 'fish-c', 'fish-d', 'fish-e', 'fish-f', 'fish-g', 'fish-h', 'fish-i', 'fish-j', 'fish-k', 'fish-l', 'fish-m', 'fish-n', 'bugs-d', 'bugs-e', 'bugs-f', 'bugs-g', 'bugs-h', 'bugs-i', 'bugs-j', 'bugs-k', 'bugs-l', 'bugs-m', 'bugs-n', 'bugs-o']) {
     const image = new Image();
     image.onload = () => { A.clearCache(); A.iconReset?.(); };
     image.src = 'assets/scenery/items/' + name + '.webp';
@@ -238,7 +238,24 @@
     strider: ['bugs-c', 3, 20, 15], diving: ['bugs-c', 4, 15, 14], dung: ['bugs-c', 5, 20, 14],
     stick: ['bugs-c', 6, 24, 10], spider: ['bugs-c', 7, 16, 14], cloudfly: ['bugs-c', 8, 22, 19],
   };
+  // 2026-12: 곤충마다 제 그림. 크기는 원래 모양 칸만큼, 날개 달린 건 살짝 펄럭, 새하얀·황금은 색 필터
+  const FLAP = { butterfly: 1, moth: 1, dragonfly: 0.6, bee: 0.25, firefly: 0.2 };
+  function ownBug(g, b, flap, t) {
+    const own = b.sp.own, image = imageReady(own[0]); if (!image) return false;
+    const bx = bbox(own[0], own[1]); if (!bx) return false;
+    const base = bugs[b.sp.tpl] || [0, 0, 18, 16], box = Math.min(24, Math.max(15, Math.max(base[2], base[3]) * 1.08));
+    const k = Math.min(box / bx.sw, box / bx.sh);
+    let w = bx.sw * k, h = bx.sh * k;
+    const f = FLAP[b.sp.tpl] || 0; if (f) w *= 1 - f * 0.5 + Math.abs(flap) * f * 0.5;
+    if (b.sp.tpl === 'firefly') A.paint.blob(g, 0, 3, 7, 6, `rgba(245,237,156,${0.3 + 0.22 * Math.sin(t * 3 + b.seed)})`);
+    g.save();
+    if (b.v === 2) g.filter = 'grayscale(1) brightness(1.45) contrast(0.85)';
+    else if (b.v === 4) g.filter = 'sepia(1) saturate(2.8) hue-rotate(-12deg) brightness(1.12)';
+    g.drawImage(image, bx.sx, bx.sy, bx.sw, bx.sh, -w / 2, -h / 2, w, h);
+    g.restore(); return true;
+  }
   function bug(g, b, colors, flap, t) {
+    if (b.sp.own && b.state !== 'curl' && ownBug(g, b, flap, t)) return true;
     const type = b.sp.art || b.sp.tpl;
     if (b.state === 'curl' || !bugs[type]) return false;
     let [sheet, i, w, h] = bugs[type];

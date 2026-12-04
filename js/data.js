@@ -262,6 +262,74 @@
     { id: 'cloud_jelly', ix: 53, name: '구름해파리', months: ALL, hours: ALLDAY, loc: 'pond', shadow: 2, tier: 5, val: 6500, size: [10, 25], shape: 'cloudjelly', cloud: true, rare: 0.35 },
   ]);
 
+  // 2026-12 곤충 2차: 새 곤충 (마을마다 14종, 그 마을에서만 · GPT 그림 bugs-i~o)
+  D.add('bugs', [
+    { id: 'ae_swallowtail', ix: 64, name: '애호랑나비', tpl: 'butterfly', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'flower', tier: 2, val: 400, size: [4, 5], beh: 'A', spd: 1.7, flee: 2.3, region: 'spring', own: ['bugs-i', 0] },
+    { id: 'big_white', ix: 65, name: '큰줄흰나비', tpl: 'butterfly', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'flower', tier: 1, val: 140, size: [4, 6], beh: 'A', spd: 1.7, flee: 2.3, region: 'spring', own: ['bugs-i', 1] },
+    { id: 'spring_maiden', ix: 66, name: '봄처녀나비', tpl: 'butterfly', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'flower', tier: 3, val: 900, size: [3, 4], beh: 'A', spd: 1.7, flee: 2.3, region: 'spring', own: ['bugs-i', 2] },
+    { id: 'bumble_queen', ix: 67, name: '뒤영벌', tpl: 'bee', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'flower', tier: 2, val: 320, size: [1.5, 2.5], beh: 'A', spd: 1.7, flee: 2.3, region: 'spring', own: ['bugs-i', 4] },
+    { id: 'mini_bee', ix: 68, name: '꼬마꽃벌', tpl: 'bee', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'flower', tier: 1, val: 120, size: [0.6, 1], beh: 'A', spd: 1.7, flee: 2.3, region: 'spring', own: ['bugs-i', 5] },
+    { id: 'flower_longhorn', ix: 69, name: '꽃하늘소', tpl: 'beetle', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'flower', tier: 2, val: 380, size: [1.2, 2], beh: 'B', spd: 0.5, flee: 1.2, region: 'spring', own: ['bugs-i', 6] },
+    { id: 'mole_cricket', ix: 70, name: '땅강아지', tpl: 'cricket', col: ['#c9a070', '#5a4030'], months: ALL, hours: NIGHTS, loc: 'ground', tier: 2, val: 450, size: [3, 4], beh: 'E', spd: 0.4, flee: 1.0, region: 'spring', own: ['bugs-i', 7] },
+    { id: 'crane_fly', ix: 71, name: '각다귀', tpl: 'moth', col: ['#c9a070', '#5a4030'], months: ALL, hours: [[15, 21]], loc: 'air', tier: 1, val: 100, size: [1.5, 3], beh: 'A', spd: 1.7, flee: 2.3, region: 'spring', own: ['bugs-i', 8] },
+    { id: 'shield_bug', ix: 72, name: '큰광대노린재', tpl: 'ladybug', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'flower', tier: 2, val: 500, size: [1.6, 2], beh: 'B', spd: 0.5, flee: 1.2, region: 'spring', own: ['bugs-j', 0] },
+    { id: 'pale_chafer', ix: 73, name: '연노랑풍뎅이', tpl: 'beetle', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'flower', tier: 1, val: 180, size: [1, 1.5], beh: 'B', spd: 0.5, flee: 1.2, region: 'spring', own: ['bugs-j', 1] },
+    { id: 'seven_ladybug', ix: 74, name: '칠성무당벌레', tpl: 'ladybug', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'flower', tier: 1, val: 120, size: [0.5, 0.8], beh: 'B', spd: 0.5, flee: 1.2, region: 'spring', own: ['bugs-j', 2] },
+    { id: 'antlion', ix: 75, name: '개미귀신', tpl: 'pillbug', col: ['#c9a070', '#5a4030'], months: ALL, hours: ALLDAY, loc: 'ground', tier: 3, val: 800, size: [0.8, 1.2], beh: 'E', spd: 0.4, flee: 1.0, region: 'spring', own: ['bugs-j', 3] },
+    { id: 'cherry_longhorn', ix: 76, name: '벚꽃하늘소', tpl: 'beetle', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'tree', tier: 4, val: 2600, size: [2, 3], beh: 'C', spd: 1.1, flee: 1.6, region: 'spring', own: ['bugs-j', 4], rare: 0.5 },
+    { id: 'giant_dragonfly', ix: 77, name: '장수잠자리', tpl: 'dragonfly', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'water', tier: 3, val: 1100, size: [9, 11], beh: 'A', spd: 1.7, flee: 2.3, region: 'summer', own: ['bugs-j', 5] },
+    { id: 'flat_stag', ix: 78, name: '넓적사슴벌레', tpl: 'stag', col: ['#c9a070', '#5a4030'], months: ALL, hours: NIGHTS, loc: 'tree', tier: 3, val: 1500, size: [3, 8], beh: 'F', spd: 1.0, flee: 1.6, region: 'summer', own: ['bugs-j', 6] },
+    { id: 'hairy_cicada', ix: 79, name: '털매미', tpl: 'cicada', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'tree', tier: 1, val: 200, size: [2, 3], beh: 'C', spd: 1.1, flee: 1.6, region: 'summer', own: ['bugs-j', 7] },
+    { id: 'ae_firefly', ix: 80, name: '애반딧불이', tpl: 'firefly', col: ['#c9a070', '#5a4030'], months: ALL, hours: NIGHTS, loc: 'water', tier: 2, val: 600, size: [0.7, 1], beh: 'A', spd: 1.7, flee: 2.3, region: 'summer', own: ['bugs-j', 8] },
+    { id: 'giant_water_bug', ix: 81, name: '물장군', tpl: 'whirligig', col: ['#c9a070', '#5a4030'], months: ALL, hours: ALLDAY, loc: 'surface', tier: 4, val: 3000, size: [5, 7], beh: 'G', spd: 1.6, flee: 1.7, region: 'summer', own: ['bugs-k', 0], rare: 0.5 },
+    { id: 'water_scorpion', ix: 82, name: '게아재비', tpl: 'whirligig', col: ['#c9a070', '#5a4030'], months: ALL, hours: ALLDAY, loc: 'surface', tier: 3, val: 1000, size: [4, 5], beh: 'G', spd: 1.6, flee: 1.7, region: 'summer', own: ['bugs-k', 1] },
+    { id: 'chestnut_tiger', ix: 83, name: '왕나비', tpl: 'butterfly', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'flower', tier: 3, val: 1200, size: [8, 10], beh: 'A', spd: 1.7, flee: 2.3, region: 'summer', own: ['bugs-k', 2] },
+    { id: 'bluebottle', ix: 84, name: '청띠제비나비', tpl: 'butterfly', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'flower', tier: 3, val: 1000, size: [5, 7], beh: 'A', spd: 1.7, flee: 2.3, region: 'summer', own: ['bugs-k', 3] },
+    { id: 'jewel_stinkbug', ix: 85, name: '비단노린재', tpl: 'ladybug', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'flower', tier: 1, val: 180, size: [0.7, 1], beh: 'B', spd: 0.5, flee: 1.2, region: 'summer', own: ['bugs-k', 4] },
+    { id: 'lanternfly', ix: 86, name: '꽃매미', tpl: 'cicada', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'tree', tier: 2, val: 400, size: [1.5, 2], beh: 'C', spd: 1.1, flee: 1.6, region: 'summer', own: ['bugs-k', 6] },
+    { id: 'oak_longhorn', ix: 87, name: '참나무하늘소', tpl: 'beetle', col: ['#c9a070', '#5a4030'], months: ALL, hours: ALLDAY, loc: 'tree', tier: 3, val: 1400, size: [4, 5.5], beh: 'C', spd: 1.1, flee: 1.6, region: 'summer', own: ['bugs-k', 7] },
+    { id: 'dung_chafer', ix: 88, name: '소똥풍뎅이', tpl: 'beetle', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'ground', tier: 1, val: 200, size: [0.8, 1.4], beh: 'B', spd: 0.5, flee: 1.2, region: 'summer', own: ['bugs-k', 8] },
+    { id: 'glasswing', ix: 89, name: '유리날개나비', tpl: 'butterfly', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'flower', tier: 4, val: 3200, size: [5, 6], beh: 'A', spd: 1.7, flee: 2.3, region: 'summer', own: ['bugs-l', 0], rare: 0.5 },
+    { id: 'bell_cricket', ix: 90, name: '방울벌레', tpl: 'cricket', col: ['#c9a070', '#5a4030'], months: ALL, hours: NIGHTS, loc: 'ground', tier: 2, val: 380, size: [1.5, 2], beh: 'D', spd: 1.3, flee: 1.8, region: 'autumn', own: ['bugs-l', 1] },
+    { id: 'katydid', ix: 91, name: '여치', tpl: 'cricket', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'ground', tier: 2, val: 420, size: [3, 4], beh: 'D', spd: 1.3, flee: 1.8, region: 'autumn', own: ['bugs-l', 2] },
+    { id: 'bush_cricket', ix: 92, name: '베짱이', tpl: 'cricket', col: ['#c9a070', '#5a4030'], months: ALL, hours: NIGHTS, loc: 'ground', tier: 2, val: 450, size: [3, 4], beh: 'D', spd: 1.3, flee: 1.8, region: 'autumn', own: ['bugs-l', 3] },
+    { id: 'cone_grasshopper', ix: 93, name: '섬서구메뚜기', tpl: 'cricket', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'ground', tier: 1, val: 160, size: [3, 4], beh: 'D', spd: 1.3, flee: 1.8, region: 'autumn', own: ['bugs-l', 4] },
+    { id: 'banded_darter', ix: 94, name: '깃동잠자리', tpl: 'dragonfly', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'air', tier: 2, val: 300, size: [3.5, 4.5], beh: 'A', spd: 1.7, flee: 2.3, region: 'autumn', own: ['bugs-l', 5] },
+    { id: 'potter_wasp', ix: 95, name: '호리병벌', tpl: 'bee', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'flower', tier: 2, val: 450, size: [1.5, 2], beh: 'A', spd: 1.7, flee: 2.3, region: 'autumn', own: ['bugs-l', 6] },
+    { id: 'red_admiral', ix: 96, name: '큰멋쟁이나비', tpl: 'butterfly', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'flower', tier: 2, val: 500, size: [5, 6], beh: 'A', spd: 1.7, flee: 2.3, region: 'autumn', own: ['bugs-l', 7] },
+    { id: 'comma_butterfly', ix: 97, name: '네발나비', tpl: 'butterfly', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'flower', tier: 1, val: 220, size: [4, 5], beh: 'A', spd: 1.7, flee: 2.3, region: 'autumn', own: ['bugs-l', 8] },
+    { id: 'small_mantis', ix: 98, name: '좀사마귀', tpl: 'mantis', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'flower', tier: 2, val: 350, size: [4, 6], beh: 'B', spd: 0.5, flee: 1.2, region: 'autumn', own: ['bugs-m', 0] },
+    { id: 'chestnut_weevil', ix: 99, name: '밤바구미', tpl: 'beetle', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'tree', tier: 2, val: 300, size: [0.6, 1], beh: 'C', spd: 1.1, flee: 1.6, region: 'autumn', own: ['bugs-m', 1] },
+    { id: 'acorn_weevil', ix: 100, name: '도토리거위벌레', tpl: 'beetle', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'tree', tier: 2, val: 420, size: [0.8, 1], beh: 'C', spd: 1.1, flee: 1.6, region: 'autumn', own: ['bugs-m', 2] },
+    { id: 'maple_moth', ix: 101, name: '단풍나방', tpl: 'moth', col: ['#c9a070', '#5a4030'], months: ALL, hours: NIGHTS, loc: 'lamp', tier: 2, val: 500, size: [3, 4], beh: 'A', spd: 1.7, flee: 2.3, region: 'autumn', own: ['bugs-m', 3] },
+    { id: 'migratory_locust', ix: 102, name: '풀무치', tpl: 'cricket', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'ground', tier: 2, val: 500, size: [4, 6], beh: 'D', spd: 1.3, flee: 1.8, region: 'autumn', own: ['bugs-m', 4] },
+    { id: 'wide_mantis', ix: 103, name: '넓적배사마귀', tpl: 'mantis', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'tree', tier: 3, val: 1100, size: [5, 7], beh: 'C', spd: 1.1, flee: 1.6, region: 'autumn', own: ['bugs-m', 5] },
+    { id: 'snow_flea', ix: 104, name: '눈벌레', tpl: 'pillbug', col: ['#c9a070', '#5a4030'], months: ALL, hours: ALLDAY, loc: 'ground', tier: 2, val: 500, size: [0.1, 0.3], beh: 'B', spd: 0.5, flee: 1.2, region: 'winter', own: ['bugs-m', 6] },
+    { id: 'winter_stonefly', ix: 105, name: '겨울강도래', tpl: 'mantis', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'water', tier: 2, val: 400, size: [1, 2], beh: 'B', spd: 0.5, flee: 1.2, region: 'winter', own: ['bugs-m', 7] },
+    { id: 'toad_longhorn', ix: 106, name: '털두꺼비하늘소', tpl: 'beetle', col: ['#c9a070', '#5a4030'], months: ALL, hours: ALLDAY, loc: 'tree', tier: 3, val: 1200, size: [2, 3], beh: 'C', spd: 1.1, flee: 1.6, region: 'winter', own: ['bugs-m', 8] },
+    { id: 'frost_butterfly', ix: 107, name: '서리나비', tpl: 'butterfly', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'flower', tier: 3, val: 1300, size: [4, 5], beh: 'A', spd: 1.7, flee: 2.3, region: 'winter', own: ['bugs-n', 0] },
+    { id: 'snowflake_dragonfly', ix: 108, name: '눈꽃잠자리', tpl: 'dragonfly', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'air', tier: 4, val: 2800, size: [5, 6], beh: 'A', spd: 1.7, flee: 2.3, region: 'winter', own: ['bugs-n', 1], rare: 0.5 },
+    { id: 'silver_strider', ix: 109, name: '은빛소금쟁이', tpl: 'whirligig', col: ['#c9a070', '#5a4030'], months: ALL, hours: ALLDAY, loc: 'surface', tier: 2, val: 400, size: [1, 1.6], beh: 'G', spd: 1.6, flee: 1.7, region: 'winter', own: ['bugs-n', 2] },
+    { id: 'icicle_beetle', ix: 110, name: '고드름풍뎅이', tpl: 'beetle', col: ['#c9a070', '#5a4030'], months: ALL, hours: ALLDAY, loc: 'tree', tier: 3, val: 1500, size: [2, 3], beh: 'C', spd: 1.1, flee: 1.6, region: 'winter', own: ['bugs-n', 3] },
+    { id: 'chestnut_silkmoth', ix: 111, name: '밤나무산누에나방', tpl: 'moth', col: ['#c9a070', '#5a4030'], months: ALL, hours: NIGHTS, loc: 'lamp', tier: 3, val: 1400, size: [9, 12], beh: 'A', spd: 1.7, flee: 2.3, region: 'winter', own: ['bugs-n', 4] },
+    { id: 'ice_cranefly', ix: 112, name: '얼음각다귀', tpl: 'moth', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'air', tier: 1, val: 220, size: [2, 3], beh: 'A', spd: 1.7, flee: 2.3, region: 'winter', own: ['bugs-n', 5] },
+    { id: 'old_damselfly', ix: 113, name: '묵은실잠자리', tpl: 'dragonfly', col: ['#c9a070', '#5a4030'], months: ALL, hours: DAY, loc: 'water', tier: 2, val: 450, size: [3, 4], beh: 'A', spd: 1.7, flee: 2.3, region: 'winter', own: ['bugs-n', 6] },
+    { id: 'snow_firefly', ix: 114, name: '눈송이반딧불이', tpl: 'firefly', col: ['#c9a070', '#5a4030'], months: ALL, hours: NIGHTS, loc: 'air', tier: 4, val: 3000, size: [1, 1.5], beh: 'A', spd: 1.7, flee: 2.3, region: 'winter', own: ['bugs-n', 7], rare: 0.5 },
+    { id: 'winter_caterpillar', ix: 115, name: '겨울털애벌레', tpl: 'caterpillar', col: ['#c9a070', '#5a4030'], months: ALL, hours: ALLDAY, loc: 'ground', tier: 1, val: 160, size: [3, 5], beh: 'B', spd: 0.5, flee: 1.2, region: 'winter', own: ['bugs-n', 8] },
+    { id: 'pinecone_bug', ix: 116, name: '솔방울벌레', tpl: 'beetle', col: ['#c9a070', '#5a4030'], months: ALL, hours: ALLDAY, loc: 'tree', tier: 2, val: 380, size: [1, 1.6], beh: 'C', spd: 1.1, flee: 1.6, region: 'winter', own: ['bugs-o', 0] },
+    { id: 'frost_longhorn', ix: 117, name: '서리하늘소', tpl: 'beetle', col: ['#c9a070', '#5a4030'], months: ALL, hours: ALLDAY, loc: 'tree', tier: 4, val: 3300, size: [3, 4.5], beh: 'C', spd: 1.1, flee: 1.6, region: 'winter', own: ['bugs-o', 1], rare: 0.5 },
+  ]);
+  // 기존 곤충 39종에 제 그림 (bugs-d~h). 쇠똥구리·대벌레는 새 그림(bugs-i·k)을 쓰고 봄·여름 마을 곤충이 된다
+  { const OWN = ['배추흰나비', '호랑나비', '제비나비', '푸른부전나비', '오로라나비', '산호랑나비', '모르포나비', '갈구리나비', '공작나비',
+      '밀잠자리', '왕잠자리', '무지개실잠자리', '구름잠자리', '실잠자리', '눈송이무당벌레', '솜털무당벌레', '서리공벌레', '집귀뚜라미',
+      '왕귀뚜라미', '아틀라스장수풍뎅이', '황금장수풍뎅이', '별반딧불이', '달빛나방', '불나방', '겨울자나방', '눈꽃나방', '호박벌',
+      '꽃등에', '말매미', '쓰름매미', '방아깨비', '벼메뚜기', '왕사슴벌레', '비단벌레', '별가루풍뎅이', '고산하늘소',
+      '사향하늘소', '무당거미', '무지개구름나비'];
+    OWN.forEach((nm, k) => { const r = D.all('bugs').find((x) => x.name === nm); if (r) { r.own = ['bugs-' + 'defgh'[Math.floor(k / 9)], k % 9]; delete r.tint; } });
+    const dung = D.get('bugs', 'dung_beetle'), stick = D.get('bugs', 'walking_stick');
+    if (dung) Object.assign(dung, { own: ['bugs-i', 3], region: 'spring', months: ALL });
+    if (stick) Object.assign(stick, { own: ['bugs-k', 5], region: 'summer', months: ALL }); }
+
   // 아이템: 생물·화석·조개는 데이터에서 파생, 나머지는 직접
   const items = [
     { id: 'branch', name: '나뭇가지', cat: 'mat', val: 15, stack: 30 },
