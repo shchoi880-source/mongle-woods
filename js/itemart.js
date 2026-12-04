@@ -6,7 +6,7 @@
   const coloredFrames = new Map();
   const animalColors = new Map();
   for (const name of ['home', 'room', 'objects', 'decor', 'harvest', 'crops-a', 'crops-b', 'food-a', 'food-b', 'food-c',
-    'bugs-a', 'bugs-b', 'fish', 'water-life', 'ranch', 'bugs-c', 'fish-b', 'water-life-b', 'furn-spring', 'furn-summer', 'furn-autumn', 'furn-winter', 'fish-c', 'fish-d', 'fish-e', 'fish-f', 'fish-g', 'fish-h', 'fish-i', 'fish-j', 'fish-k', 'fish-l', 'fish-m', 'fish-n', 'bugs-d', 'bugs-e', 'bugs-f', 'bugs-g', 'bugs-h', 'bugs-i', 'bugs-j', 'bugs-k', 'bugs-l', 'bugs-m', 'bugs-n', 'bugs-o']) {
+    'bugs-a', 'bugs-b', 'fish', 'water-life', 'ranch', 'bugs-c', 'fish-b', 'water-life-b', 'furn-spring', 'furn-summer', 'furn-autumn', 'furn-winter', 'fish-c', 'fish-d', 'fish-e', 'fish-f', 'fish-g', 'fish-h', 'fish-i', 'fish-j', 'fish-k', 'fish-l', 'fish-m', 'fish-n', 'bugs-d', 'bugs-e', 'bugs-f', 'bugs-g', 'bugs-h', 'bugs-i', 'bugs-j', 'bugs-k', 'bugs-l', 'bugs-m', 'bugs-n', 'bugs-o', 'water-life-c', 'water-life-d', 'water-life-e', 'water-life-f', 'water-life-g', 'water-life-h']) {
     const image = new Image();
     image.onload = () => { A.clearCache(); A.iconReset?.(); };
     image.src = 'assets/scenery/items/' + name + '.webp';
@@ -310,6 +310,17 @@
     g.drawImage(image, b.sx, b.sy, b.sw, b.sh, -w / 2, -h / 2, w, h);
     g.restore(); return true;
   }
+  // 아무 제 그림이나 (bw×bh 안에 비율대로, 가운데)
+  function own(g, o, variant, bw = 28, bh = 26) {
+    const image = imageReady(o[0]); if (!image) return false;
+    const b = bbox(o[0], o[1]); if (!b) return false;
+    const k = Math.min(bw / b.sw, bh / b.sh), w = b.sw * k, h = b.sh * k;
+    g.save();
+    if (variant === 2) g.filter = 'grayscale(1) brightness(1.45) contrast(0.85)';
+    else if (variant === 4) g.filter = 'sepia(1) saturate(2.8) hue-rotate(-12deg) brightness(1.12)';
+    g.drawImage(image, b.sx, b.sy, b.sw, b.sh, -w / 2, -h / 2, w, h);
+    g.restore(); return true;
+  }
   function fish(g, key, shape, color, variant) {
     const sp = G.data.get('fish', key);
     if (sp && sp.own && ownFish(g, sp.own, variant)) return true;
@@ -344,5 +355,5 @@
     const s = 27 / Math.max(w, h);
     return draw(g, 'ranch', i, (32 - w * s) / 2, (32 - h * s) / 2, w * s, h * s);
   }
-  G.itemArt = { furniture: drawFurniture, icon, acornTree, bug, fish, ranch, ranchIcon, cell };
+  G.itemArt = { furniture: drawFurniture, icon, acornTree, bug, fish, ranch, ranchIcon, cell, own };
 })(globalThis.G);
