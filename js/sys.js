@@ -101,12 +101,14 @@
       G.emit('inv:change', {});
     },
   };
+  // 2026-12 정리: 예전에 잡은 줄무늬·계절빛은 보통 생물로 (거대·새하얀·황금은 그대로)
+  const plain = (x) => { if (x && (x.v === 3 || x.v === 5)) { x = Object.assign({}, x); delete x.v; delete x.s; } return x; };
   G.save.section('inv', {
     v: 2, def: () => ({ size: 40, slots: [] }),
     migrate: { 1: (d) => Object.assign({}, d, { size: Math.min(120, Math.max(d.size || 30, 30) + 10) }) }, // 12차 회의: 지금 가방 +10칸
     get: () => ({ size: inv.size, slots: inv.slots.map((s) => [s.id, s.n, s.x]) }),
     set: (d) => { inv.size = Math.min(120, Math.max(d.size || 20, 40)); // 6차 회의 30칸 → 12차 회의 40칸
-      inv.slots = compact((d.slots || []).filter((s) => G.items.get(s[0])).map((s) => ({ id: s[0], n: s[1], x: s[2] || null }))); },
+      inv.slots = compact((d.slots || []).filter((s) => G.items.get(s[0])).map((s) => ({ id: s[0], n: s[1], x: plain(s[2]) || null }))); },
   });
   // ---------- 📦 집 보관함 100칸 (6차 회의) ----------
   const box = { size: 300, slots: [] }; // 12차 회의: 100 → 300칸
@@ -130,7 +132,7 @@
       G.save.mark('storage'); return true;
     },
   };
-  G.save.section('storage', { v: 1, def: () => ({ slots: [] }), get: () => ({ slots: box.slots.map((s) => [s.id, s.n, s.x]) }), set: (d) => { box.slots = compact((d.slots || []).filter((s) => G.items.get(s[0])).map((s) => ({ id: s[0], n: s[1], x: s[2] || null }))); } });
+  G.save.section('storage', { v: 1, def: () => ({ slots: [] }), get: () => ({ slots: box.slots.map((s) => [s.id, s.n, s.x]) }), set: (d) => { box.slots = compact((d.slots || []).filter((s) => G.items.get(s[0])).map((s) => ({ id: s[0], n: s[1], x: plain(s[2]) || null }))); } });
 
 
   // ---------- 지갑·상점·유행 바람 ----------
