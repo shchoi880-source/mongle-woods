@@ -5,9 +5,9 @@
   const TILE = G.C.TILE, A = G.art;
   const MH = G.museumHall = { inside: false, hall: 'lobby' };
   const HALLS = {
-    lobby: { w: 16, h: 11, name: '🦴 화석관', wall: '#e9dfcf', wall2: '#d9ccb6', floor: ['#cfc6b8', '#c2b8a8'] },
-    bug: { w: 16, h: 15, name: '🦋 곤충 온실', wall: '#d6efd0', wall2: '#bfe3b6', floor: ['#bcd9a0', '#aecd92'] },
-    fish: { w: 16, h: 17, name: '🐟 수족관', wall: '#2f5f86', wall2: '#27507a', floor: ['#8fb4cc', '#82a8c2'] },
+    lobby: { w: 18, h: 20, name: '🦴 화석관', wall: '#e9dfcf', wall2: '#d9ccb6', floor: ['#cfc6b8', '#c2b8a8'] },
+    bug: { w: 16, h: 21, name: '🦋 곤충 온실', wall: '#d6efd0', wall2: '#bfe3b6', floor: ['#bcd9a0', '#aecd92'] },
+    fish: { w: 16, h: 29, name: '🐟 수족관', wall: '#2f5f86', wall2: '#27507a', floor: ['#8fb4cc', '#82a8c2'] },
   };
   const LOC = { flower: '꽃 근처', air: '하늘', tree: '나무', ground: '땅 위', lamp: '밤 가로등 근처', rock: '바위', river: '강', pond: '연못', sea: '바다', surface: '물 위', water: '물가' };
   const KIND = { bug: ['bug', 'bugs'], fish: ['fish', 'fish'], sea: ['sea', 'sea'], fossil: ['fossil', 'fossils'] };
@@ -18,9 +18,15 @@
     const out = [];
     const grid = (list, kind, rows, xs) => { let i = 0; for (const y of rows) for (const x of xs) { if (i >= list.length) return; out.push({ x, y, kind, r: list[i++] }); } };
     const xs14 = []; for (let x = 1; x <= 14; x++) xs14.push(x);
-    if (hall === 'bug') grid(G.data.all('bugs'), 'bug', [3, 5, 7, 9, 11], xs14);
-    else if (hall === 'fish') grid(G.data.all('fish').map((r) => ({ r, k: 'fish' })).concat(G.data.all('sea').map((r) => ({ r, k: 'sea' }))), 'mix', [3, 5, 7, 9, 11, 13], xs14);
-    else grid(G.data.all('fossils'), 'fossil', [4, 7], [2, 4, 6, 9, 11, 13]);
+    // 2026-12 생물 300종: 곤충 118 · 물고기+바다 179 · 화석 48 → 관을 길게 늘리고 화면이 플레이어를 따라간다
+    if (hall === 'bug') grid(G.data.all('bugs'), 'bug', [3, 5, 7, 9, 11, 13, 15, 17, 19], xs14);
+    else if (hall === 'fish') grid(G.data.all('fish').map((r) => ({ r, k: 'fish' })).concat(G.data.all('sea').map((r) => ({ r, k: 'sea' }))), 'mix', [3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27], xs14);
+    else {
+      // 화석관: 공룡 뼈대 8대(머리·몸통·꼬리 3칸 한 받침) + 낱개 화석 24점 (가운데는 통로)
+      const all = G.data.all('fossils'), dinos = [...new Set(all.filter((f) => f.dino).map((f) => f.dino))];
+      dinos.forEach((d, k) => { const x0 = [1, 5, 10, 14][k % 4], y = k < 4 ? 8 : 11; all.filter((f) => f.dino === d).sort((a, b) => a.part - b.part).forEach((f) => out.push({ x: x0 + f.part, y, kind: 'fossil', r: f })); });
+      grid(all.filter((f) => !f.dino), 'fossil', [14, 17], [1, 2, 3, 4, 5, 6, 11, 12, 13, 14, 15, 16]);
+    }
     for (const s of out) if (s.kind === 'mix') { s.kind = s.r.k; s.r = s.r.r; }
     return out;
   }
@@ -50,8 +56,14 @@
   };
   function layout() {
     const cv = G.game.canvas();
-    PXr = Math.min(G.cam.PX * 1.15, cv.width / (RW + 30), cv.height / (RH + 140));
-    ox = (cv.width / PXr - RW) / 2; oy = (cv.height / PXr - RH) / 2 - 4;
+    PXr = Math.min(G.cam.PX * 1.15, cv.width / (RW + 30));
+    ox = (cv.width / PXr - RW) / 2; follow();
+  }
+  // 관이 화면보다 길면 플레이어를 따라 위아래로
+  function follow() {
+    const vh = G.game.canvas().height / PXr;
+    if (RH + 140 <= vh) { oy = (vh - RH) / 2 - 4; return; }
+    oy = Math.max(vh - RH - 34, Math.min(64, vh / 2 - G.player.y));
   }
   // 문: 로비 아래(밖) · 로비 왼쪽(온실) · 로비 오른쪽(수족관) · 각 관 아래(로비)
   const DOOR_Y = 5.6;
@@ -164,6 +176,7 @@
   // ---------- 그리기 ----------
   function draw(ctx, t) {
     const cv = G.game.canvas(), H = HALLS[MH.hall], P = A.paint, L = '#5b4636';
+    follow();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#2e2838'; ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.setTransform(PXr, 0, 0, PXr, ox * PXr, oy * PXr);
@@ -235,6 +248,17 @@
         const ph = (t * 0.6 + seed) % 1; ctx.strokeStyle = `rgba(255,255,255,${1 - ph})`; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.arc(x + 24, y + 18 - ph * 18, 1.5, 0, 6.3); ctx.stroke();
       } else { ctx.globalAlpha = 0.35; ctx.drawImage(shadow(s), x + 7, y, 18, 18); ctx.globalAlpha = 1; qmark(ctx, x + 16, y + 9); }
       P.blob(ctx, x + 7, y + 2, 1.6, 5, 'rgba(255,255,255,0.45)', null);
+    } else if (s.r.dino && G.museum.dinoDone(s.r.dino)) {
+      // 뼈대 완성: 세 칸짜리 큰 받침 위에 머리·몸통·꼬리를 이어 세운다 (몸통 칸에서 한 번에 그림)
+      if (s.r.part !== 1) return;
+      const parts = G.data.all('fossils').filter((f) => f.dino === s.r.dino).sort((a, b) => a.part - b.part);
+      const x0 = x - TILE + 2, w = TILE * 3 - 4;
+      P.rrect(ctx, x0, y + 10, w, 22, 4, '#d8d0c4', '#7a6a5a', 1.3); P.rrect(ctx, x0 - 3, y + 6, w + 6, 7, 3, '#efe6d6', '#7a6a5a', 1.3);
+      const bob = Math.sin(t * 1.2 + seed) * 0.6;
+      const at = (f, cx, size, dy) => { const id = 'fossil:' + f.id; ctx.drawImage(A.sprite('mhi:' + id, 32, 32, (g) => A.drawIcon(g, id, 0)), cx - size / 2, y - size + 8 + dy, size, size); };
+      at(parts[2], x0 + w - 14, 30, 2); at(parts[1], x + 16, 40, bob); at(parts[0], x0 + 14, 32, -6 + bob);
+      P.rrect(ctx, x + 16 - 34, y + 17, 68, 12, 5, '#fff3c8', '#b08a3a', 1);
+      ctx.fillStyle = '#6a4a20'; ctx.font = G.fontPx(8); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🦴 ' + s.r.dinoName, x + 16, y + 23.5);
     } else {
       P.rrect(ctx, x + 4, y + 8, 24, 24, 3, '#d8d0c4', '#7a6a5a', 1.3); P.rrect(ctx, x + 1, y + 4, 30, 7, 3, '#e8e0d4', '#7a6a5a', 1.3);
       if (has) { ctx.drawImage(icon(s), x + 3, y - 22, 26, 26); }

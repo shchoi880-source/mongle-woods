@@ -104,7 +104,7 @@ const ok = (name, cond, detail) => { console.log(`${cond ? '✔' : '✘'} ${name
 // V1 데이터 무결성: 필수 필드·ix 중복은 G.data.add가 이미 검사. 여기선 수량과 참조.
 ok('V1 곤충 40종 이상', G.data.all('bugs').length >= 40, String(G.data.all('bugs').length));
 ok('V1 물고기 30종 이상', G.data.all('fish').length >= 30, String(G.data.all('fish').length));
-ok('V1 화석 12종', G.data.all('fossils').length === 12);
+ok('화석 48종 (공룡 8마리×3조각 + 낱개 24)', G.data.all('fossils').length === 48 && G.data.all('fossils').filter((f) => f.dino).length === 24);
 ok('바다생물 59종 (2026-12 늘림: 새 39종)', G.data.all('sea').length === 59);
 ok('V1 조개 10종', G.data.all('shells').length === 10);
 for (const t of ['bugs', 'fish', 'fossils', 'shells', 'sea']) { const ix = G.data.all(t).map((r) => r.ix).sort((a, b) => a - b); ok(`V1 ${t} 번호 빈칸 없음`, ix.every((v, i) => v === i)); }

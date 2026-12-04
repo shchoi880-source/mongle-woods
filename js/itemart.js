@@ -6,7 +6,7 @@
   const coloredFrames = new Map();
   const animalColors = new Map();
   for (const name of ['home', 'room', 'objects', 'decor', 'harvest', 'crops-a', 'crops-b', 'food-a', 'food-b', 'food-c',
-    'bugs-a', 'bugs-b', 'fish', 'water-life', 'ranch', 'bugs-c', 'fish-b', 'water-life-b', 'furn-spring', 'furn-summer', 'furn-autumn', 'furn-winter', 'fish-c', 'fish-d', 'fish-e', 'fish-f', 'fish-g', 'fish-h', 'fish-i', 'fish-j', 'fish-k', 'fish-l', 'fish-m', 'fish-n', 'bugs-d', 'bugs-e', 'bugs-f', 'bugs-g', 'bugs-h', 'bugs-i', 'bugs-j', 'bugs-k', 'bugs-l', 'bugs-m', 'bugs-n', 'bugs-o', 'water-life-c', 'water-life-d', 'water-life-e', 'water-life-f', 'water-life-g', 'water-life-h']) {
+    'bugs-a', 'bugs-b', 'fish', 'water-life', 'ranch', 'bugs-c', 'fish-b', 'water-life-b', 'furn-spring', 'furn-summer', 'furn-autumn', 'furn-winter', 'fish-c', 'fish-d', 'fish-e', 'fish-f', 'fish-g', 'fish-h', 'fish-i', 'fish-j', 'fish-k', 'fish-l', 'fish-m', 'fish-n', 'bugs-d', 'bugs-e', 'bugs-f', 'bugs-g', 'bugs-h', 'bugs-i', 'bugs-j', 'bugs-k', 'bugs-l', 'bugs-m', 'bugs-n', 'bugs-o', 'water-life-c', 'water-life-d', 'water-life-e', 'water-life-f', 'water-life-g', 'water-life-h', 'fossil-a', 'fossil-b', 'fossil-c', 'fossil-d']) {
     const image = new Image();
     image.onload = () => { A.clearCache(); A.iconReset?.(); };
     image.src = 'assets/scenery/items/' + name + '.webp';

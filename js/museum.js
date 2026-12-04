@@ -26,14 +26,19 @@
       });
       return out;
     },
+    // 공룡 뼈대: 세 조각(머리·몸통·꼬리)을 다 기증하면 완성
+    dinoDone(d) { const ps = G.data.all('fossils').filter((f) => f.dino === d); return ps.length > 0 && ps.every((f) => st.fossil.has(f.ix)); },
     donate(entries) {
-      const names = [];
+      const names = [], before = new Set(G.data.all('fossils').filter((f) => f.dino && M.dinoDone(f.dino)).map((f) => f.dino));
       for (const e of [...entries].sort((a, b) => b.i - a.i)) {
         if (st[e.cat].has(e.r.ix)) continue;
         st[e.cat].set(e.r.ix); G.inv.removeAt(e.i, 1); names.push(e.r.name);
         G.emit('museum:donate', { kind: e.cat, ix: e.r.ix });
       }
       G.save.mark('museum');
+      for (const f of G.data.all('fossils')) if (f.dino && f.part === 1 && !before.has(f.dino) && M.dinoDone(f.dino)) {
+        G.ui.toast(`🦖 ${f.dinoName} 뼈대가 완성됐어요! 화석관에 세워 뒀어요.`, { icon: '🦴', ms: 4200 }); G.emit('museum:dino', { dino: f.dino });
+      }
       return names;
     },
     async talk() {

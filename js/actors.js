@@ -1119,6 +1119,8 @@
       P.blob(g, 7, -1.5, 1.6, 1.6, vv === 2 ? '#e0405a' : '#2d2430'); P.blob(g, 6.5, -2.1, 0.6, 0.6, '#fff');
       if (vv === 4) { g.fillStyle = 'rgba(255,255,255,0.8)'; g.beginPath(); g.ellipse(-2, -3, 4, 1.2, -0.3, 0, 6.28); g.fill(); }
       if (key === 'catfish') { g.strokeStyle = LINE; g.beginPath(); g.moveTo(11, 1); g.quadraticCurveTo(15, 3, 14, 7); g.stroke(); }
+    } else if (cat === 'fossil' && G.data.get('fossils', key)?.own && G.itemArt?.own) {
+      g.translate(16, 16); G.itemArt.own(g, G.data.get('fossils', key).own, 0, 29, 27);
     } else if (cat === 'fossil') {
       P.blob(g, 16, 18, 12, 10, '#d8c7a8', LINE, 1.4);
       g.strokeStyle = '#9a8566'; g.lineWidth = 1.5; g.beginPath();
