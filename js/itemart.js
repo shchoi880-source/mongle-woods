@@ -6,7 +6,7 @@
   const coloredFrames = new Map();
   const animalColors = new Map();
   for (const name of ['home', 'room', 'objects', 'decor', 'harvest', 'crops-a', 'crops-b', 'food-a', 'food-b', 'food-c',
-    'bugs-a', 'bugs-b', 'fish', 'water-life', 'ranch', 'bugs-c', 'fish-b', 'water-life-b', 'furn-spring', 'furn-summer', 'furn-autumn', 'furn-winter']) {
+    'bugs-a', 'bugs-b', 'fish', 'water-life', 'ranch', 'bugs-c', 'fish-b', 'water-life-b', 'furn-spring', 'furn-summer', 'furn-autumn', 'furn-winter', 'fish-c', 'fish-d', 'fish-e', 'fish-f', 'fish-g', 'fish-h', 'fish-i', 'fish-j', 'fish-k', 'fish-l', 'fish-m', 'fish-n']) {
     const image = new Image();
     image.onload = () => { A.clearCache(); A.iconReset?.(); };
     image.src = 'assets/scenery/items/' + name + '.webp';
@@ -282,8 +282,20 @@
     else return false;
     return animal(g, sheet, i, -w / 2, -h / 2 - 0.4, w, h, tint || null, variant);
   }
+  // 2026-12: 물고기마다 제 그림 (여백을 잘라 비율대로). 새하얀·황금 변이는 색 필터로
+  function ownFish(g, own, variant) {
+    const image = imageReady(own[0]); if (!image) return false;
+    const b = bbox(own[0], own[1]); if (!b) return false;
+    const k = Math.min(30 / b.sw, 24 / b.sh), w = b.sw * k, h = b.sh * k;
+    g.save();
+    if (variant === 2) g.filter = 'grayscale(1) brightness(1.45) contrast(0.85)';
+    else if (variant === 4) g.filter = 'sepia(1) saturate(2.8) hue-rotate(-12deg) brightness(1.12)';
+    g.drawImage(image, b.sx, b.sy, b.sw, b.sh, -w / 2, -h / 2, w, h);
+    g.restore(); return true;
+  }
   function fish(g, key, shape, color, variant) {
     const sp = G.data.get('fish', key);
+    if (sp && sp.own && ownFish(g, sp.own, variant)) return true;
     if (FISHB[shape] || SEAB[shape]) return cell(g, shape, variant ? color : sp && sp.tint, variant);
     if (waterLife[shape]) {
       const [i, w, h] = waterLife[shape];
