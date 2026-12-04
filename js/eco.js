@@ -26,6 +26,7 @@
       // 1) 주 지역: 갈 수 있는 계절이 적은 종부터, 덜 찬 지역으로
       const order = all.slice().sort((a, b) => SEASONS.filter((q) => score(a, q)).length - SEASONS.filter((q) => score(b, q)).length || a.ix - b.ix);
       for (const r of order) {
+        if (r.region) { r.regions = [r.region]; cnt[r.region]++; continue; } // 2026-12 새 물고기: 정해진 지역에만
         const ok = SEASONS.filter((q) => score(r, q) > 0).sort((a, b) => (cnt[a] >= cap) - (cnt[b] >= cap) || score(r, b) - score(r, a) || cnt[a] - cnt[b]);
         const q = ok[0] || 'summer'; r.regions = [q]; cnt[q]++;
       }
@@ -33,7 +34,7 @@
       const want = Math.round(cap * 1.3);
       for (const q of SEASONS) {
         const hardy = (r) => tb === 'bugs' && q === 'winter' && ['ground', 'rock', 'tree'].includes(r.loc);
-        const cand = all.filter((r) => r.regions.length < 2 && !r.regions.includes(q) && (score(r, q) > 0 || hardy(r))).sort((a, b) => score(b, q) - score(a, q) || a.ix - b.ix);
+        const cand = all.filter((r) => !r.region && r.regions.length < 2 && !r.regions.includes(q) && (score(r, q) > 0 || hardy(r))).sort((a, b) => score(b, q) - score(a, q) || a.ix - b.ix);
         while (cnt[q] < want && cand.length) { cand.shift().regions.push(q); cnt[q]++; }
       }
     }
