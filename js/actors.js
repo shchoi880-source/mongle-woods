@@ -321,7 +321,7 @@
 
   // ---------- 손에 쥔 도구 (가방 그림) ----------
   // 그림(32칸) 안 손잡이 자리 gx,gy · 손잡이→머리 방향(위=0, 시계 방향) · 크기 · 손잡이에서 머리 끝까지 길이
-  const TOOL_GRIP = { net: [7, 25, 0.66, 1.2, 30], axe: [9, 24.5, 0.2, 1.05, 22], shovel: [16, 4.5, Math.PI, 0.95, 24], rod: [6, 25, 0.74, 1.15, 36] };
+  const TOOL_GRIP = { net: [7, 25, 0.66, 1.2, 30], axe: [9, 24.5, 0.2, 1.05, 22], shovel: [16, 4.5, Math.PI, 0.95, 24], rod: [6, 25, 0.74, 1.15, 40] };
   // 보는 방향별 동작: [진행, 손x, 손y, 각도(위=0·시계 방향), 세로 눌림(1=화면 위쪽, -1=아래로 뒤집힘)]
   // 앞모습은 머리 위로 들었다가 발 앞으로 내리찍고, 뒷모습은 위로 찍고, 옆모습은 앞으로 크게 휘두른다
   const CHOP = {
@@ -343,10 +343,11 @@
       front: [[0, 1, -27, 0.7, 1], [0.28, 4, -34, 0.32, 1], [0.5, 1, -24, 0.05, -0.62], [0.68, 1, -23, 0.05, -0.66], [1, 1, -27, 0.7, 1]],
       back: [[0, -3, -28, -0.6, 1], [0.28, -2, -35, -0.2, 1], [0.5, 7, -31, 0.45, 0.85], [0.68, 7, -30, 0.5, 0.82], [1, -3, -28, -0.6, 1]],
     },
+    // 낚싯대 (오너: 낚싯대는 위로 세워 들어야지, 옆으로 휘어 있다): 머리 뒤로 젖혔다가 앞으로 던지고, 기다릴 땐 위로 세워 든다
     rod: {
-      side: [[0, 4, -28, 0.55, 1], [0.3, 1, -36, -0.95, 1], [0.5, 11, -31, 1.2, 1], [1, 8, -29, 0.95, 1]],
-      front: [[0, 1, -27, 0.7, 1], [0.3, 5, -34, 0.35, 1], [0.5, 7, -26, 2.45, 0.9], [1, 7, -26, 2.3, 0.9]],
-      back: [[0, -3, -28, -0.6, 1], [0.3, -4, -34, -0.5, 1], [0.5, 8, -31, 0.45, 0.9], [1, 8, -30, 0.4, 0.85]],
+      side: [[0, 4, -28, 0.55, 1], [0.3, 1, -34, -0.75, 1], [0.5, 9, -30, 0.75, 1], [1, 8, -29, 0.55, 1]],
+      front: [[0, 1, -27, 0.7, 1], [0.3, 4, -32, -0.45, 1], [0.5, 6, -27, 0.52, 1], [1, 6, -27, 0.42, 1]],
+      back: [[0, -3, -28, -0.6, 1], [0.3, -2, -32, -0.45, 1], [0.5, 8, -31, 0.45, 1], [1, 8, -31, 0.36, 1]],
     },
   };
   function trackAt(track, p) {
@@ -358,12 +359,21 @@
   }
   function handBlob(ctx, x, y) { P.blob(ctx, x, y, 2.9, 3.3, '#efbd96', '#855c41', 0.9); P.blob(ctx, x - 0.8, y - 1.2, 1, 1.2, 'rgba(255,235,198,0.55)'); }
   // 도구 그림을 손잡이가 (0,0), 머리가 위(-y)를 보게 그린다. 그림이 아직 없으면 예전 선 그림
-  function paintToolArt(ctx, tool, k) {
+  function paintToolArt(ctx, tool, k, bend = 0) {
     const g = TOOL_GRIP[tool];
     ctx.save(); ctx.scale(k, k);
+    if (tool === 'rod') {
+      // 곧은 낚싯대: 손잡이·릴만 그림에서 쓰고 대는 곧게 그린다 (입질이 오면 끝이 휜다)
+      const L = g[4], at = (q) => { const m = 1 - q; return [2 * m * q * bend * 0.35 + q * q * bend, m * m * -5 + 2 * m * q * -22 + q * q * -L]; };
+      ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, -5); ctx.quadraticCurveTo(bend * 0.35, -22, bend, -L);
+      ctx.strokeStyle = '#5b3a22'; ctx.lineWidth = 2.8; ctx.stroke(); ctx.strokeStyle = '#b8814a'; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.strokeStyle = '#d9b46a'; ctx.lineWidth = 0.9;
+      for (const q of [0.3, 0.55, 0.78, 0.97]) { const [x, y] = at(q); ctx.beginPath(); ctx.arc(x, y, 0.8, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.rotate(-g[2]); ctx.scale(g[3], g[3]); ctx.translate(-g[0], -g[1]);
+      ctx.beginPath(); ctx.rect(0, 18.5, 13.5, 14); ctx.clip();
+      A.drawIcon(ctx, 'tool:rod'); ctx.restore(); return;
+    }
     ctx.rotate(-g[2]); ctx.scale(g[3], g[3]); ctx.translate(-g[0], -g[1]);
-    // 낚싯대 그림엔 찌와 줄이 붙어 있어 돌리면 줄이 같이 돌아간다 → 찌 부분은 잘라 내고 줄은 낚시 쪽에서 따로 그린다
-    if (tool === 'rod') { ctx.beginPath(); ctx.rect(0, 0, 32, 7.5); ctx.rect(0, 7.5, 19.5, 25); ctx.clip(); }
     A.drawIcon(ctx, 'tool:' + tool);
     ctx.restore();
   }
@@ -394,7 +404,9 @@
     }
     const [x, y, th, sy] = st;
     ctx.save(); ctx.translate(x, y); ctx.scale(1, sy); ctx.rotate(th);
-    paintToolArt(ctx, a.tool, k);
+    let bend = 0;
+    if (fishingHold && !swinging) { const fs = G.fishing.state, tt = a.t || 0; bend = fs === 'bite' || fs === 'reel' ? 7 + Math.sin(tt * 18) * 2.5 : fs === 'nibble' ? 2 + Math.max(0, Math.sin(tt * 9)) * 3 : 1.5; }
+    paintToolArt(ctx, a.tool, k, bend);
     ctx.restore();
     if (view !== 'back') handBlob(ctx, x, y);
   }
