@@ -440,8 +440,7 @@
       let bx = b.x, by = b.y;
       if (F.state === 'flying') { const k = Math.min(1, F.t / 0.35); bx = u.lerp(b.x0, b.x, k); by = u.lerp(b.y0, b.y, k) - Math.sin(k * Math.PI) * 30; }
       // 줄
-      const DIRS = [[0, 1], [-1, 0], [0, -1], [1, 0]]; const [dx] = DIRS[p.dir];
-      const hx = p.x + (dx ? dx * 8 : 9), hy = p.y - 38;
+      const [hx, hy] = G.art.rodTip(p);
       ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo((hx + bx) / 2, Math.max(hy, by) + 6, bx, by); ctx.stroke();
       // 물결
       for (const r of b.ring) { if (r.t < 0) continue; const k = r.t / 0.8; ctx.strokeStyle = `rgba(255,255,255,${(1 - k) * 0.9})`; ctx.lineWidth = r.big ? 2 : 1.2; ctx.beginPath(); ctx.ellipse(b.x, b.y + 2, (r.big ? 8 : 5) + k * (r.big ? 16 : 9), (r.big ? 3 : 2) + k * (r.big ? 6 : 3), 0, 0, Math.PI * 2); ctx.stroke(); }

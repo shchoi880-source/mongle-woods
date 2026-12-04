@@ -270,7 +270,7 @@
         break;
       }
       case 'dig': {
-        pl.busy = 0.55; pl.swing = 0.001; G.audio.sfx('dig');
+        pl.busy = 0.55; pl.swing = 0.001; pl.swingHit = 1; G.audio.sfx('dig');
         const dg = tg.ref;
         setTimeout(() => {
           if (dg && !G.world.isTaken(dg.id)) {
@@ -289,7 +289,7 @@
       case 'pool': { pl.busy = 0.3; pl.squash = 0.12; G.audio.sfx('plop'); if (G.tide.catch(tg.ref)) { kongalReact('jump'); fxSplash(tg.ref.tx * TILE + 16, tg.ref.ty * TILE + 22); } break; }
       case 'chop': case 'rockhit': {
         const o = tg.ref, chop = tg.kind === 'chop';
-        pl.busy = 0.45; pl.swing = 0.001;
+        pl.busy = 0.45; pl.swing = 0.001; pl.swingHit = 1;
         setTimeout(() => {
           o.shakeT = 0.4;
           G.audio.sfx(chop ? 'shake' : 'dig');
@@ -408,6 +408,23 @@
   };
 
   // ---------- 이펙트 ----------
+  // 휘두르기 진행 (15차 회의): 약 0.36초. 내려찍는 순간(0.46) 흙·나뭇조각이 튀고, 무언가를 맞혔으면 아주 잠깐 멈칫(히트스톱)
+  function swingTick(dt) {
+    if (pl.swingStop > 0) { pl.swingStop -= dt; return; }
+    const before = pl.swing, hitAt = pl.tool === 'net' ? 0.5 : 0.46;
+    pl.swing += dt * 2.8;
+    if (before < hitAt && pl.swing >= hitAt) swingImpact();
+    if (pl.swing >= 1) { pl.swing = 0; pl.swingHit = 0; }
+  }
+  function swingImpact() {
+    const d = [[0, 16], [-32, -4], [0, -24], [32, -4]][pl.dir] || [0, 16], x = pl.x + d[0], y = pl.y + d[1], tool = pl.tool;
+    const burst = (n, kind, c, sp, up, g, life) => { for (let k = 0; k < n; k++) GM.fx.push({ x: x + (Math.random() - 0.5) * 10, y: y + (Math.random() - 0.5) * 6, vx: (Math.random() - 0.5) * sp + d[0] * 1.2, vy: -up * (0.5 + Math.random() * 0.7), g, t: 0, life, kind, c: Array.isArray(c) ? c[k % c.length] : c, spin: (Math.random() - 0.5) * 20 }); };
+    if (tool === 'axe') { burst(pl.swingHit ? 7 : 3, 'chip', ['#c8935a', '#e8c48f', '#9b6a3f'], 110, 120, 380, 0.55); burst(3, 'dust', 'rgba(230,215,190,0.6)', 30, 20, 0, 0.4); }
+    else if (tool === 'shovel') { burst(pl.swingHit ? 8 : 4, 'chip', ['#8a6646', '#a88160', '#6e5038'], 90, 140, 420, 0.55); burst(4, 'dust', 'rgba(200,170,130,0.6)', 40, 20, 0, 0.45); }
+    else if (tool === 'net') burst(5, 'grass', ['#8fd06a', '#7cc35a', '#b6e08c'], 120, 60, 220, 0.4);
+    else if (tool === 'can') burst(8, 'drop', '#bfe6ff', 70, 50, 300, 0.5);
+    if (pl.swingHit && (tool === 'axe' || tool === 'shovel')) { pl.swingStop = 0.06; GM.shake = Math.max(GM.shake || 0, 0.14); if (G.settings.get('vibrate') && navigator.vibrate) navigator.vibrate(12); }
+  }
   function leafFx(o) {
     const pal = A.pal();
     for (let k = 0; k < 8; k++) GM.fx.push({ x: o.tx * TILE + 16 + (Math.random() - 0.5) * 40, y: o.ty * TILE - 20 - Math.random() * 30, vx: (Math.random() - 0.5) * 30, vy: 20 + Math.random() * 20, t: 0, life: 1.4, kind: 'leaf', c: A.season === 'winter' ? '#ffffff' : pal.leaf[k % 3] });
@@ -503,7 +520,7 @@
     }
     pl.busy = Math.max(0, pl.busy - dt);
     if (pl.holdT > 0) { pl.holdT -= dt; if (pl.holdT <= 0) pl.hold = null; }
-    if (pl.swing > 0) { pl.swing += dt * 3.2; if (pl.swing >= 1) pl.swing = 0; }
+    if (pl.swing > 0) { swingTick(dt); }
     pl.squash = Math.max(0, pl.squash - dt * 0.8);
     const canMove = pl.busy <= 0 && !pl.hold;
     if (mv.mag > 0 && canMove) {
@@ -637,6 +654,7 @@
       else if (f.kind === 'confetti') { ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.t * (f.spin || 8)); ctx.fillStyle = f.c; ctx.fillRect(-2.2, -1.2, 4.4, 2.4); ctx.restore(); }
       else if (f.kind === 'ring') { ctx.strokeStyle = f.c; ctx.lineWidth = 3 * a; ctx.beginPath(); ctx.arc(f.x, f.y, 6 + (1 - a) * (f.r || 40), 0, 6.28); ctx.stroke(); }
       else if (f.kind === 'dust') { ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(f.x, f.y, 2 + (1 - a) * 4, 0, 6.28); ctx.fill(); }
+      else if (f.kind === 'chip') { ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.t * (f.spin || 8)); ctx.fillStyle = f.c; ctx.fillRect(-2, -1.3, 4, 2.6); ctx.restore(); }
       else if (f.kind === 'grass') { ctx.strokeStyle = f.c; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x + f.vx * 0.04, f.y - 3); ctx.stroke(); }
       else { ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(f.x, f.y, 1.8, 0, 6.28); ctx.fill(); }
     }
