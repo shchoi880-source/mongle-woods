@@ -318,12 +318,23 @@
       R.push({ sy: a.y, draw: (ctx) => RC.drawAnimal(ctx, a, t) });
     }
   };
+  const PONY = new Image(); PONY.src = 'assets/scenery/items/pony-walk.webp';
+  // 보는 방향별 안장 높이(발에서, 1.85배 기준)
+  RC.SEAT = { side: 38, front: 49, back: 37 };
   RC.drawAnimal = (ctx, a, t, riding) => {
     const P = G.art.paint, L = '#5b4636', k = KINDS[a.kind], c = k.col, young = !RC.adult(a), s = young ? 0.65 : 1;
     const bob = a.moving ? Math.abs(Math.sin(t * 9 + a.id)) * -1.5 : Math.sin(t * 2 + a.id) * 0.5;
     const hop = a.hop > 0 ? Math.sin((1 - a.hop / 0.35) * Math.PI) * 5 : 0;
     const big = riding ? a.big || 1 : 1; ctx.save(); ctx.translate(a.x, a.y); P.shadow(ctx, 0, 0, 22 * s * big, 0.2); ctx.translate(0, bob - hop); ctx.scale((a.face || 1) * s * big, s * big);
     const blink = Math.sin(t * 0.7 + a.id * 3) > 0.97 ? 0.2 : 1;
+    // 다 큰 조랑말: 앞·옆·뒤 걷기 그림 (오너: 위아래로 가는 게 없네)
+    if (a.kind === 'pony' && !young && PONY.complete && PONY.naturalWidth) {
+      const view = riding ? a.view || 'side' : 'side', row = view === 'front' ? 0 : view === 'back' ? 2 : 1;
+      const col = a.moving ? [0, 1, 0, 2][Math.floor(t * 7 + a.id) % 4] : 0, S = 144 * 0.29;
+      if (view !== 'side') ctx.scale(a.face || 1, 1);
+      ctx.drawImage(PONY, col * 144, row * 144, 144, 144, -S / 2, -S * 136 / 144, S, S);
+      ctx.restore(); return;
+    }
     const painted = G.itemArt?.ranch(ctx, a.kind, young);
     if (!painted && a.kind === 'chicken') {
       P.blob(ctx, 0, -9, 8, 7, c[0], L, 1.4); P.blob(ctx, 6, -16, 4.5, 4.5, c[0], L, 1.3); P.blob(ctx, 7, -21, 2.4, 2, c[1]); P.blob(ctx, 10.5, -15.5, 2, 1.2, '#ffb04a');
@@ -361,11 +372,9 @@
   RC.drawSaddle = (ctx, a, t, boot) => {
     const P = G.art.paint, f = a.face || 1, y = a.y + RC.bob(a, t);
     ctx.save(); ctx.translate(a.x, y); ctx.scale(f, 1);
-    P.rrect(ctx, -13, -33, 16, 5.5, 2.5, '#8c4f35', '#4e2e20', 1.1);
-    P.blob(ctx, -14, -33, 2.6, 2.6, '#a5643f', '#4e2e20', 1);
-    ctx.strokeStyle = '#4e2e20'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(-5, -27); ctx.lineTo(-4, -17); ctx.stroke();
+    ctx.strokeStyle = '#4e2e20'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(-5, -32); ctx.lineTo(-4, -17); ctx.stroke();
     // 등자에 건 발 (다리는 말 옆구리를 타고 내려온다)
-    ctx.lineCap = 'round'; ctx.strokeStyle = '#4e2e20'; ctx.lineWidth = 5.4; ctx.beginPath(); ctx.moveTo(-6, -30); ctx.quadraticCurveTo(0, -26, -2, -17); ctx.stroke();
+    ctx.lineCap = 'round'; ctx.strokeStyle = '#4e2e20'; ctx.lineWidth = 5.4; ctx.beginPath(); ctx.moveTo(-6, -35); ctx.quadraticCurveTo(1, -29, -2, -17); ctx.stroke();
     ctx.strokeStyle = boot || '#7d8aa3'; ctx.lineWidth = 3.8; ctx.stroke();
     P.rrect(ctx, -5, -19, 7.5, 4.6, [2, 3, 1.5, 1.5], '#8b5a36', '#4e2e20', 1);
     ctx.restore();

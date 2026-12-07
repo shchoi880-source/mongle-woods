@@ -798,19 +798,20 @@
     // 조랑말 타기 (오너: 말 타는 자세 모름?): 말을 사람 키에 맞게 키우고, 사람은 옆모습으로 안장에 앉는다.
     // 말을 먼저 그리고, 사람은 안장 위(허리 위)만 잘라 얹은 뒤 안장·등자에 건 다리를 그린다
     const pony = !G.house.inside && G.ranch.ridingAnimal();
-    if (pony) { pony.face = pl.dir === 1 ? -1 : pl.dir === 3 ? 1 : (pony.face || 1); pony.moving = pl.moving; pony.x = pl.x; pony.y = pl.y + 2; pony.big = 1.85; }
-    const rideDir = pony ? (pony.face === -1 ? 1 : 3) : pl.dir, rideBob = pony ? G.ranch.bob(pony, t) : 0;
+    if (pony) { if (pl.dir === 1) pony.face = -1; else if (pl.dir === 3) pony.face = 1; else pony.face = pony.face || 1; pony.view = pl.dir === 0 ? 'front' : pl.dir === 2 ? 'back' : 'side'; pony.moving = pl.moving; pony.x = pl.x; pony.y = pl.y + 2; pony.big = 1.85; }
+    const view = pony && pony.view, seat = pony ? G.ranch.SEAT[view] : 0;
+    const rideDir = !pony ? pl.dir : view === 'side' ? (pony.face === -1 ? 1 : 3) : pl.dir, rideBob = pony ? G.ranch.bob(pony, t) : 0;
     // The paint pose must never change the elapsed action or equipped tool on the saved player.
     const a = Object.assign(playerPose, pl, {
-      t, hop: pony ? 19 - rideBob : 0, tool: pl.hold && !pl.swing ? 'hand' : pl.tool,
-      x: pony ? pl.x - pony.face * 6 : pl.x, dir: rideDir, moving: pony ? false : pl.moving,
+      t, hop: pony ? seat - 18 - rideBob : 0, tool: pl.hold && !pl.swing ? 'hand' : pl.tool,
+      x: pony && view === 'side' ? pl.x - pony.face * 6 : pl.x, dir: rideDir, moving: pony ? false : pl.moving,
       actionPhase: pl.swing, swing: pl.swing > 0 ? Math.sin(pl.swing * Math.PI) : 0,
     });
     if (pony) {
-      G.ranch.drawAnimal(c, pony, t, true);
-      c.save(); c.beginPath(); c.rect(pl.x - 80, pl.y - 140, 160, 140 - 31 + rideBob); c.clip();
-      A.actor.draw(c, a, t); c.restore();
-      G.ranch.drawSaddle(c, pony, t);
+      // 앞모습: 말 머리가 사람 가슴 앞을 가린다(사람 먼저). 옆·뒤: 말 위에 사람을 얹는다
+      const rider = () => { c.save(); c.beginPath(); c.rect(pl.x - 80, pl.y - 140, 160, 140 - seat + 5 + rideBob); c.clip(); A.actor.draw(c, a, t); c.restore(); };
+      if (view === 'front') { rider(); G.ranch.drawAnimal(c, pony, t, true); }
+      else { G.ranch.drawAnimal(c, pony, t, true); rider(); if (view === 'side') G.ranch.drawSaddle(c, pony, t); }
     } else A.actor.draw(c, a, t);
     // 콩알: 머리 위
     const breath = Math.sin(t * 2.6) * 0.6;
