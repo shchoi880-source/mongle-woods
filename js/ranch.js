@@ -318,7 +318,7 @@
       R.push({ sy: a.y, draw: (ctx) => RC.drawAnimal(ctx, a, t) });
     }
   };
-  const PONY = new Image(); PONY.src = 'assets/scenery/items/pony-walk.webp';
+  const PONY = typeof Image === 'undefined' ? {} : Object.assign(new Image(), { src: 'assets/scenery/items/pony-walk.webp' });
   // 보는 방향별 안장 높이(발에서, 1.85배 기준)
   RC.SEAT = { side: 38, front: 49, back: 37 };
   RC.drawAnimal = (ctx, a, t, riding) => {
