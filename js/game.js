@@ -795,18 +795,26 @@
   }
   const playerPose = {};
   function drawPlayer(c, t) {
-    // 조랑말 타기: 말을 먼저 그리고 사람을 조금 올린다
+    // 조랑말 타기 (오너: 말 타는 자세 모름?): 말을 사람 키에 맞게 키우고, 사람은 옆모습으로 안장에 앉는다.
+    // 말을 먼저 그리고, 사람은 안장 위(허리 위)만 잘라 얹은 뒤 안장·등자에 건 다리를 그린다
     const pony = !G.house.inside && G.ranch.ridingAnimal();
-    if (pony) { pony.face = pl.dir === 1 ? -1 : pl.dir === 3 ? 1 : (pony.face || 1); pony.moving = pl.moving; pony.x = pl.x; pony.y = pl.y + 2; G.ranch.drawAnimal(c, pony, t, true); }
+    if (pony) { pony.face = pl.dir === 1 ? -1 : pl.dir === 3 ? 1 : (pony.face || 1); pony.moving = pl.moving; pony.x = pl.x; pony.y = pl.y + 2; pony.big = 1.85; }
+    const rideDir = pony ? (pony.face === -1 ? 1 : 3) : pl.dir, rideBob = pony ? G.ranch.bob(pony, t) : 0;
     // The paint pose must never change the elapsed action or equipped tool on the saved player.
     const a = Object.assign(playerPose, pl, {
-      t, hop: pony ? 13 : 0, tool: pl.hold && !pl.swing ? 'hand' : pl.tool,
+      t, hop: pony ? 19 - rideBob : 0, tool: pl.hold && !pl.swing ? 'hand' : pl.tool,
+      x: pony ? pl.x - pony.face * 6 : pl.x, dir: rideDir, moving: pony ? false : pl.moving,
       actionPhase: pl.swing, swing: pl.swing > 0 ? Math.sin(pl.swing * Math.PI) : 0,
     });
-    A.actor.draw(c, a, t);
+    if (pony) {
+      G.ranch.drawAnimal(c, pony, t, true);
+      c.save(); c.beginPath(); c.rect(pl.x - 80, pl.y - 140, 160, 140 - 31 + rideBob); c.clip();
+      A.actor.draw(c, a, t); c.restore();
+      G.ranch.drawSaddle(c, pony, t);
+    } else A.actor.draw(c, a, t);
     // 콩알: 머리 위
     const breath = Math.sin(t * 2.6) * 0.6;
-    A.kongal(c, pl.x + (pl.dir === 1 ? 2 : pl.dir === 3 ? -2 : 0), pl.y - 68 + breath - (a.hop || 0), kg, t);
+    A.kongal(c, a.x + (a.dir === 1 ? 2 : a.dir === 3 ? -2 : 0), pl.y - 68 + breath - (a.hop || 0), kg, t);
   }
   function drawHeld(t) {
     const k = 1 - pl.holdT / 1.2;

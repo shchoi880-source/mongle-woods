@@ -322,7 +322,7 @@
     const P = G.art.paint, L = '#5b4636', k = KINDS[a.kind], c = k.col, young = !RC.adult(a), s = young ? 0.65 : 1;
     const bob = a.moving ? Math.abs(Math.sin(t * 9 + a.id)) * -1.5 : Math.sin(t * 2 + a.id) * 0.5;
     const hop = a.hop > 0 ? Math.sin((1 - a.hop / 0.35) * Math.PI) * 5 : 0;
-    ctx.save(); ctx.translate(a.x, a.y); P.shadow(ctx, 0, 0, 22 * s, 0.2); ctx.translate(0, bob - hop); ctx.scale((a.face || 1) * s, s);
+    const big = riding ? a.big || 1 : 1; ctx.save(); ctx.translate(a.x, a.y); P.shadow(ctx, 0, 0, 22 * s * big, 0.2); ctx.translate(0, bob - hop); ctx.scale((a.face || 1) * s * big, s * big);
     const blink = Math.sin(t * 0.7 + a.id * 3) > 0.97 ? 0.2 : 1;
     const painted = G.itemArt?.ranch(ctx, a.kind, young);
     if (!painted && a.kind === 'chicken') {
@@ -355,6 +355,20 @@
     ctx.restore();
     // 생산물 준비 표시
     if (a.ready && !riding) { const k2 = (t * 1.2 + a.id) % 1; ctx.save(); ctx.translate(a.x, a.y - 34 * s - Math.sin(t * 3) * 2); ctx.scale(0.5, 0.5); ctx.translate(-16, -16); G.art.drawIcon(ctx, a.gold ? 'gold_egg' : KINDS[a.kind].prod); ctx.restore(); ctx.strokeStyle = `rgba(255,240,150,${1 - k2})`; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(a.x, a.y - 34 * s, 8 + k2 * 6, 0, 6.3); ctx.stroke(); }
+  };
+  // 탄 조랑말의 안장·등자 (오너: 말 타는 자세 모름?) — 사람 허리가 안장에 앉고 다리는 말 옆구리로
+  RC.bob = (a, t) => (a.moving ? Math.abs(Math.sin(t * 9 + a.id)) * -1.5 : Math.sin(t * 2 + a.id) * 0.5);
+  RC.drawSaddle = (ctx, a, t, boot) => {
+    const P = G.art.paint, f = a.face || 1, y = a.y + RC.bob(a, t);
+    ctx.save(); ctx.translate(a.x, y); ctx.scale(f, 1);
+    P.rrect(ctx, -13, -33, 16, 5.5, 2.5, '#8c4f35', '#4e2e20', 1.1);
+    P.blob(ctx, -14, -33, 2.6, 2.6, '#a5643f', '#4e2e20', 1);
+    ctx.strokeStyle = '#4e2e20'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(-5, -27); ctx.lineTo(-4, -17); ctx.stroke();
+    // 등자에 건 발 (다리는 말 옆구리를 타고 내려온다)
+    ctx.lineCap = 'round'; ctx.strokeStyle = '#4e2e20'; ctx.lineWidth = 5.4; ctx.beginPath(); ctx.moveTo(-6, -30); ctx.quadraticCurveTo(0, -26, -2, -17); ctx.stroke();
+    ctx.strokeStyle = boot || '#7d8aa3'; ctx.lineWidth = 3.8; ctx.stroke();
+    P.rrect(ctx, -5, -19, 7.5, 4.6, [2, 3, 1.5, 1.5], '#8b5a36', '#4e2e20', 1);
+    ctx.restore();
   };
   // 아이콘
   if (G.art) {
