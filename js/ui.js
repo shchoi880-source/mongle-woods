@@ -280,7 +280,7 @@
   });
   UI.modalInput = (ev) => {
     if (!UI.open) return false;
-    if (ev.type === 'back' || ev.type === 'menu' || ev.type === 'map') UI.open.close();
+    if (ev.type === 'back' || ev.type === 'menu' || ev.type === 'map' || (ev.type === 'act' && UI.open.closeOnAct)) UI.open.close();
     return true;
   };
   UI.chooseSeed = (seeds, bed, rowSize) => UI.modal(`${bed} · 한 줄 심기`, (body, close) => {
