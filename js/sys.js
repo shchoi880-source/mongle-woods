@@ -353,6 +353,8 @@
       G.save.mark('admin');
     },
     hats() { const u = { hat13: 1, hat14: 1, hat15: 1, hat16: 1, hat17: 1 }; for (let i = 18; i <= 23; i++) u['hat' + i] = 1; for (let i = 9; i <= 14; i++) u['outfit' + i] = 1; if (G.art && G.art.PK) for (const it of G.art.PK.bodies.concat(G.art.PK.heads, ...G.art.PK.slots.map((x) => x.items))) if (it[2] && it[2].lock === 'shop') u['pk_' + it[0]] = 1; G.player.unlocks = Object.assign({}, G.player.unlocks, u); },
+    // 화석 48종을 도감에 올리고 박물관에 전부 기증 (공룡 뼈대 8마리 완성)
+    fossils() { for (const f of G.data.all('fossils')) { G.collect.quiet('fossil', f.ix); G.museum.st.fossil.set(f.ix); } G.save.mark('museum'); G.save.mark('collect'); },
     all() { G.admin.money(); G.admin.tools(); G.admin.items(); G.admin.hats(); econ.adminGift = true; G.save.now('admin'); },
   };
   G.save.section('econ', {
@@ -366,6 +368,8 @@
   const col = { bug: new G.Bits(128 * NV), fish: new G.Bits(128 * NV), sea: new G.Bits(128 * NV), fossil: new G.Bits(64), best: {}, count: 0 }; // 2026-11 생물 늘리며 64 → 128 (예전 저장은 0 채움으로 그대로 읽힘)
   G.collect = {
     NV,
+    // 관리자용: 알림 없이 도감에만 올림 (화석)
+    quiet(kind, ix) { col[kind].set(ix); col.count = G.collect.total(); },
     record(kind, ix, v, size) {
       const bits = col[kind]; const k = kind === 'fossil' ? ix : ix * NV + (v || 0);
       const newSp = kind === 'fossil' ? !bits.has(ix) : ![0, 1, 2, 3, 4, 5].some((vv) => bits.has(ix * NV + vv));
