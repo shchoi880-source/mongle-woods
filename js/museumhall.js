@@ -248,22 +248,25 @@
         const ph = (t * 0.6 + seed) % 1; ctx.strokeStyle = `rgba(255,255,255,${1 - ph})`; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.arc(x + 24, y + 18 - ph * 18, 1.5, 0, 6.3); ctx.stroke();
       } else { ctx.globalAlpha = 0.35; ctx.drawImage(shadow(s), x + 7, y, 18, 18); ctx.globalAlpha = 1; qmark(ctx, x + 16, y + 9); }
       P.blob(ctx, x + 7, y + 2, 1.6, 5, 'rgba(255,255,255,0.45)', null);
-    } else if (s.r.dino && G.museum.dinoDone(s.r.dino)) {
-      // 뼈대 완성: 세 칸짜리 큰 받침 위에 머리·몸통·꼬리를 이어 세운다 (몸통 칸에서 한 번에 그림)
+    } else if (s.r.dino) {
+      // 공룡 뼈대: 세 칸짜리 큰 받침 위에 꼬리·몸통·머리를 이어 세운다 (몸통 칸에서 한 번에 그림).
+      // 오너: 조립 전에 하나씩 올리면? — 기증한 조각은 제자리에, 아직 없는 조각은 흐릿하게 ?로 자리만 보여 준다
       if (s.r.part !== 1) return;
       const parts = G.data.all('fossils').filter((f) => f.dino === s.r.dino).sort((a, b) => a.part - b.part);
       const x0 = x - TILE + 2, w = TILE * 3 - 4;
       P.rrect(ctx, x0, y + 10, w, 22, 4, '#d8d0c4', '#7a6a5a', 1.3); P.rrect(ctx, x0 - 3, y + 6, w + 6, 7, 3, '#efe6d6', '#7a6a5a', 1.3);
       // 오너: 조각을 조립하면 어떤 모습? — 그림은 모두 머리가 오른쪽. 꼬리(뒤)·몸통·머리(앞)를 이어 붙여 한 마리로 세운다
       const L = DINO_FIT[s.r.dino] || DINO_FIT.trex, bx = x + 16 + L.bx, yb = y + 7, bob = Math.sin(t * 1.2 + seed) * 0.5;
-      const put = (f, cx, cy, w, h, rot = 0) => { ctx.save(); ctx.translate(cx, cy); if (rot) ctx.rotate(rot); if (!G.itemArt.own(ctx, f.own, 0, w, h)) { const id = 'fossil:' + f.id; ctx.drawImage(A.sprite('mhi:' + id, 32, 32, (g) => A.drawIcon(g, id, 0)), -w / 2, -h / 2, w, w); } ctx.restore(); };
+      const own = parts.map((f) => G.museum.st.fossil.has(f.ix)), n = own.filter(Boolean).length, done = n === parts.length;
+      const put = (f, cx, cy, w, h, rot = 0) => { const k = parts.indexOf(f); ctx.save(); if (!own[k]) ctx.globalAlpha *= 0.2; ctx.translate(cx, cy); if (rot) ctx.rotate(rot); if (!G.itemArt.own(ctx, f.own, 0, w, h)) { const id = 'fossil:' + f.id; ctx.drawImage(A.sprite('mhi:' + id, 32, 32, (g) => A.drawIcon(g, id, 0)), -w / 2, -h / 2, w, w); } ctx.restore(); if (!own[k]) qmark(ctx, cx, cy); };
       ctx.save(); ctx.globalAlpha = 0.18; P.blob(ctx, x + 16, yb + 1, 46, 4, '#3a2a1a', null); ctx.restore();
       put(parts[2], bx + L.t[0], yb + L.t[1], L.t[2], L.t[3], L.t[4]);
       put(parts[1], bx, yb - L.b[1] / 2 + bob, L.b[0], L.b[1]);
       put(parts[0], bx + L.h[0], yb + L.h[1] + bob, L.h[2], L.h[3], L.h[4]);
-      ctx.font = G.fontPx(8); const pw = Math.min(w - 6, ctx.measureText('🦴 ' + s.r.dinoName).width + 14);
-      P.rrect(ctx, x + 16 - pw / 2, y + 17, pw, 12, 5, '#fff3c8', '#b08a3a', 1);
-      ctx.fillStyle = '#6a4a20'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🦴 ' + s.r.dinoName, x + 16, y + 23.5);
+      const label = done ? '🦴 ' + s.r.dinoName : n ? `${s.r.dinoName} ${n}/${parts.length}` : `공룡 뼈대 0/${parts.length}`;
+      ctx.font = G.fontPx(8); const pw = Math.min(w - 6, ctx.measureText(label).width + 14);
+      P.rrect(ctx, x + 16 - pw / 2, y + 17, pw, 12, 5, done ? '#fff3c8' : '#f1ebe0', done ? '#b08a3a' : '#9a8a78', 1);
+      ctx.fillStyle = '#6a4a20'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, x + 16, y + 23.5);
     } else {
       P.rrect(ctx, x + 4, y + 8, 24, 24, 3, '#d8d0c4', '#7a6a5a', 1.3); P.rrect(ctx, x + 1, y + 4, 30, 7, 3, '#e8e0d4', '#7a6a5a', 1.3);
       if (has) { ctx.drawImage(icon(s), x + 3, y - 22, 26, 26); }
