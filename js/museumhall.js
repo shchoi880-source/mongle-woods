@@ -124,12 +124,12 @@
     const caught = fossil ? has : G.collect.has(s.kind, r.ix);
     const best = !fossil && G.collect.best(s.kind, r.ix), unit = s.kind === 'bug' ? 'mm' : 'cm';
     G.audio.sfx(has ? 'chime' : 'tap');
-    const dinoTitle = fossil && r.dino && G.museum.dinoDone(r.dino) ? `🦖 ${r.dinoName} 뼈대` : null;
-    G.ui.modal(dinoTitle || (has ? r.name : caught ? `${r.name} (기증 전)` : '빈 자리'), (body) => {
+    const dinoTitle = fossil && r.dino && G.museum.dinoBuilt(r.dino) ? `🦖 ${r.dinoName} 골격` : null;
+    return G.ui.modal(dinoTitle || (has ? r.name : caught ? `${r.name} (기증 전)` : '빈 자리'), (body) => {
       const card = document.createElement('div'); card.className = 'dexcard' + (has ? '' : ' empty');
       const big = document.createElement('div'); big.className = 'dexart';
       // 공룡 조각 (오너: 다 모았는데 보기를 누르면 부위가 1개만 나온다): 조립된 뼈대 전체를 크게, 이 조각은 금빛 테두리
-      const dino = fossil && r.dino && dinoCanvas(r);
+      const dino = fossil && r.dino && G.museum.dinoBuilt(r.dino) && dinoCanvas(r);
       if (dino) { big.classList.add('dexdino'); big.append(dino); }
       else { const im = new Image(); im.src = A.iconURL(id, 160); im.alt = ''; big.append(im); }
       if (!has && !dino) big.append(Object.assign(document.createElement('span'), { className: 'dexq', textContent: '?' }));
@@ -141,7 +141,7 @@
         row('만나는 곳', r.cloud ? '☁️ 구름섬' : r.high ? `북쪽 고지대 ${where}` : where);
         if (has || caught) row('크기 기록', best ? `${best}${unit}` : '아직 재 보지 않았어요');
       } else {
-        if (r.dino) { const ps = dinoParts(r.dino), n = ps.filter((f) => G.museum.st.fossil.has(f.ix)).length; row('공룡', `${r.dinoName} (${n === ps.length ? '뼈대 완성!' : `${n}/${ps.length} 조각`})`); row('조각', ps.map((f) => `${G.museum.st.fossil.has(f.ix) ? '✅' : '❔'} ${f.name.replace(r.dinoName, '').trim() || f.name}`).join(' · ')); }
+        if (r.dino) { const ps = dinoParts(r.dino), n = ps.filter((f) => G.museum.st.fossil.has(f.ix)).length; row('공룡', `${r.dinoName} (${n === ps.length ? (G.museum.dinoBuilt(r.dino) ? '골격 복원 완료!' : '화석 다 모음 · 복원 전') : `${n}/${ps.length} 조각`})`); row('조각', ps.map((f) => `${G.museum.st.fossil.has(f.ix) ? '✅' : '❔'} ${f.name.replace(r.dinoName, '').trim() || f.name}`).join(' · ')); }
         row('찾는 곳', '삽으로 땅의 금 간 자국을 파요');
       }
       if (has || caught) row('팔면', G.fmt.money(r.val));
@@ -162,7 +162,9 @@
     const s = tg.s, r = s.r, say = (text) => ({ who: 'slowpoke', text });
     const months = (m) => !m || m.length >= 12 ? '1년 내내' : m.length ? `${m[0]}~${m[m.length - 1]}월` : '';
     const where = LOC[r.loc] || (s.kind === 'sea' ? '썰물 때 바닷가 웅덩이' : s.kind === 'fossil' ? '땅의 금 간 자국' : '');
-    showCard(s, where, months(r.months));
+    // 조립 전엔 조각 하나씩 카드로 보고(오너), 다 모았는데 아직 안 맞췄으면 카드를 닫은 뒤 박사님이 맞출지 물어본다
+    await showCard(s, where, months(r.months));
+    if (s.kind === 'fossil' && r.dino && G.museum.dinoDone(r.dino) && !G.museum.dinoBuilt(r.dino)) await G.museum.askBuild(r.dino);
   }
 
   // ---------- 장면 ----------
@@ -278,9 +280,9 @@
         const ph = (t * 0.6 + seed) % 1; ctx.strokeStyle = `rgba(255,255,255,${1 - ph})`; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.arc(x + 24, y + 18 - ph * 18, 1.5, 0, 6.3); ctx.stroke();
       } else { ctx.globalAlpha = 0.35; ctx.drawImage(shadow(s), x + 7, y, 18, 18); ctx.globalAlpha = 1; qmark(ctx, x + 16, y + 9); }
       P.blob(ctx, x + 7, y + 2, 1.6, 5, 'rgba(255,255,255,0.45)', null);
-    } else if (s.r.dino) {
+    } else if (s.r.dino && G.museum.dinoBuilt(s.r.dino)) {
       // 공룡 뼈대: 세 칸짜리 큰 받침 위에 꼬리·몸통·머리를 이어 세운다 (몸통 칸에서 한 번에 그림).
-      // 오너: 조립 전에 하나씩 올리면? — 기증한 조각은 제자리에, 아직 없는 조각은 흐릿하게 ?로 자리만 보여 준다
+      // 오너: 다 모으기 전엔 기존처럼 따로 놓고, 다 모아서 박사님께 맞춰 달라고 하면 합쳐서 세운다
       if (s.r.part !== 1) return;
       const parts = G.data.all('fossils').filter((f) => f.dino === s.r.dino).sort((a, b) => a.part - b.part);
       const x0 = x - TILE + 2, w = TILE * 3 - 4;
