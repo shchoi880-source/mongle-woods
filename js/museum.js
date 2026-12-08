@@ -3,7 +3,7 @@
   'use strict';
   const u = G.u;
   const KINDS = [['bug', '곤충', 'bugs'], ['fish', '물고기', 'fish'], ['sea', '바다', 'sea'], ['fossil', '화석', 'fossils']];
-  const st = { bug: new G.Bits(128), fish: new G.Bits(128), sea: new G.Bits(128), fossil: new G.Bits(64), greeted: false, appraised: 0 };
+  const st = { bug: new G.Bits(128), fish: new G.Bits(128), sea: new G.Bits(128), fossil: new G.Bits(64), built: new Set(), greeted: false, appraised: 0 };
 
   G.data.add('items', [{ id: 'fossil_raw', name: '수상한 화석', cat: 'fossil', val: 100, stack: 1 }]);
 
@@ -36,10 +36,21 @@
         G.emit('museum:donate', { kind: e.cat, ix: e.r.ix });
       }
       G.save.mark('museum');
-      for (const f of G.data.all('fossils')) if (f.dino && f.part === 1 && !before.has(f.dino) && M.dinoDone(f.dino)) {
-        G.ui.toast(`🦖 ${f.dinoName} 뼈대가 완성됐어요! 화석관에 세워 뒀어요.`, { icon: '🦴', ms: 4200 }); G.emit('museum:dino', { dino: f.dino });
-      }
+      // 세 조각이 다 모인 공룡 → 기증 인사 뒤에 박사님이 맞출지 물어본다
+      M._newDinos = G.data.all('fossils').filter((f) => f.dino && f.part === 1 && !before.has(f.dino) && M.dinoDone(f.dino)).map((f) => f.dino);
       return names;
+    },
+    // 오너: 다 모으기 전엔 그대로, 다 모으면 「골격 복원」할지 물어보고 OK하면 합쳐 줘 (미리 조립된 모습은 안 보여 줌)
+    dinoBuilt(d) { return st.built.has(d); },
+    dinoReady() { return [...new Set(G.data.all('fossils').filter((f) => f.dino && M.dinoDone(f.dino) && !st.built.has(f.dino)).map((f) => f.dino))]; },
+    async askBuild(d) {
+      const f = G.data.all('fossils').find((x) => x.dino === d), name = f.dinoName, say = (text) => ({ who: 'slowpoke', text });
+      const yes = await G.ui.choose(say(`오오…! ${name}의… 화석이… 모두… 모였구먼…. 이제… 골격을… 복원해… 볼까…?`), ['🦖 골격 복원하기', '나중에 할게요']) === 0;
+      if (!yes) { await G.ui.say([say('알겠네…. 복원하고… 싶어지면… 화석관에서… 화석을… 보거나… 나에게… 말해 주게나….')]); return false; }
+      st.built.add(d); G.save.mark('museum'); G.audio.sfx('rare');
+      await G.ui.say([say('영차…. 영…차…. 이 뼈는… 여기…. 저 뼈는… 저기….'), say(`…복원… 완료라네…! ${name}…, 아주… 멋지구먼…. 화석관에… 가서… 보게나….`)]);
+      G.ui.toast(`🦖 ${name} 골격 복원 완료! 화석관에 전시됐어요.`, { icon: '🦴', ms: 3600 }); G.emit('museum:dino', { dino: d });
+      return true;
     },
     async talk() {
       const say = (text) => ({ who: 'slowpoke', text });
@@ -51,9 +62,12 @@
       const raw = G.inv.count('fossil_raw');
       const opts = [];
       if (raw) opts.push(`화석 감정 (${raw}개)`);
+      const ready = M.dinoReady();
+      if (ready.length) opts.push('🦖 공룡 골격 복원');
       opts.push('기증하기', '전시실 보기', '그만두기');
       const pick = opts[await G.ui.choose(say(raw ? '음…? 그 가방에서… 흙냄새가… 나는군….' : '무엇을… 도와줄까…?'), opts)];
       if (pick.startsWith('화석 감정')) await M.appraise();
+      else if (pick === '🦖 공룡 골격 복원') { for (const d of ready) await M.askBuild(d); }
       else if (pick === '기증하기') await M.donateUI();
       else if (pick === '전시실 보기') await M.gallery();
     },
@@ -105,6 +119,8 @@
         G.audio.sfx('stamp');
         const first = result.slice(0, 3).join(', ') + (result.length > 3 ? ` 외 ${result.length - 3}개` : '');
         await G.ui.say([{ who: 'slowpoke', text: `오오…. ${first}…. 고맙네…. 정말… 고맙네….` }, { who: 'slowpoke', text: `전시실이… 조금… 더… 반짝이게… 되었구먼…. (전시 ${M.total()}점)` }]);
+        for (const d of M._newDinos || []) await M.askBuild(d);
+        M._newDinos = [];
       });
     },
     gallery() {
@@ -137,9 +153,9 @@
   };
 
   G.save.section('museum', {
-    v: 1, def: () => ({ bug: '', fish: '', fossil: '', greeted: false, appraised: 0 }),
-    get: () => ({ bug: st.bug.toStr(), fish: st.fish.toStr(), sea: st.sea.toStr(), fossil: st.fossil.toStr(), greeted: st.greeted, appraised: st.appraised }),
-    set: (d) => { st.bug = G.Bits.from(d.bug, 128); st.fish = G.Bits.from(d.fish, 128); st.fossil = G.Bits.from(d.fossil, 64); st.sea = G.Bits.from(d.sea, 128); st.greeted = !!d.greeted; st.appraised = d.appraised || 0; },
+    v: 1, def: () => ({ bug: '', fish: '', fossil: '', built: [], greeted: false, appraised: 0 }),
+    get: () => ({ bug: st.bug.toStr(), fish: st.fish.toStr(), sea: st.sea.toStr(), fossil: st.fossil.toStr(), built: [...st.built], greeted: st.greeted, appraised: st.appraised }),
+    set: (d) => { st.bug = G.Bits.from(d.bug, 128); st.fish = G.Bits.from(d.fish, 128); st.fossil = G.Bits.from(d.fossil, 64); st.sea = G.Bits.from(d.sea, 128); st.built = new Set(Array.isArray(d.built) ? d.built : []); st.greeted = !!d.greeted; st.appraised = d.appraised || 0; },
   });
 
   G.modules.add('museum');
