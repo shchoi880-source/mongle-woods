@@ -423,6 +423,8 @@
           const k = (t * 0.8 + p.tx * 0.3) % 1; ctx.strokeStyle = `rgba(255,240,150,${1 - k})`; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, -6, 7 + k * 6, 0, 6.3); ctx.stroke();
         }
         ctx.restore();
+        // 오너: 어떤 건 물 안 줘도 크고 어떤 건 안 큰다 → 물기가 마른 채 덜 자란 칸엔 물방울 표시 (오래 크는 작물은 중간에 한 번 더)
+        if (s < 3 && !F.watered(p)) { const by = y - 24 + Math.sin(t * 3 + p.tx) * 1.5; ctx.globalAlpha = 0.9; P.blob(ctx, x, by, 4.6, 5.2, '#8fd3ff', '#3f7fae', 1.1); ctx.beginPath(); ctx.moveTo(x - 3, by - 3); ctx.lineTo(x, by - 9); ctx.lineTo(x + 3, by - 3); ctx.fillStyle = '#8fd3ff'; ctx.fill(); ctx.globalAlpha = 1; P.blob(ctx, x - 1.5, by - 0.5, 1.2, 1.6, 'rgba(255,255,255,0.8)'); }
       } });
     }
   };

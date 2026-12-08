@@ -252,7 +252,7 @@
           const t = at(xx, yy), i = yy * W + xx;
           if (t !== T.GRASS && t !== T.PATH) ok = false; else if (noBuild[i]) ok = false; else if (occ[i] && !natAt.has(i)) ok = false;
         }
-        if (!ok) continue;
+        if (!ok || (kind === 'lamp' && at(x, y) !== T.GRASS)) continue;
         for (let yy = y - 1; yy < y + h + 2; yy++) for (let xx = x - 1; xx < x + w + 1; xx++) { const i = yy * W + xx, ob = natAt.get(i); if (ob) { objs.splice(objs.indexOf(ob), 1); natAt.delete(i); occ[i] = 0; } }
         occupy(x, y, w, h); const o = Object.assign({ kind, tx: x, ty: y, w, h, solid: true }, extra || {}); objs.push(o); return o;
       }
@@ -276,6 +276,12 @@
     for (const [key, shop, cx, cy] of [['stall_summer', 'summer', rxAt(sY) + 40, coastAvg - 34], ['stall_autumn', 'autumn', rxAt(nY) + 38, nY + 16], ['stall_winter', 'winter', rxAt(nY) - 38, nY + 16]]) {
       const o = placeClear('stall', 4, 3, cx, cy, { shop });
       if (o) { sites[key] = o; o.door = doorOf(o); road(o); }
+    }
+    // 가로등 (오너: 벌레 나오는 가로등도 있어?) — 밤 나방은 가로등 근처에만 나오는데, 겨울 산에는 하나도 없어서
+    // 겨울 지역 나방(밤나무산누에나방)을 만날 수 없었다. 지역마다 마을 쪽에 둘씩 (맨 끝에 덧붙여 다른 물체 자리는 그대로)
+    for (const [cx, cy] of [[rxAt(nY) - 40, nY + 6], [rxAt(nY) - 70, nY + 2], [rxAt(nY) + 40, nY + 6], [rxAt(nY) + 72, nY + 2],
+      [rxAt(sY) + 44, coastAvg - 28], [rxAt(sY) + 76, coastAvg - 20], [plx - 34, ply - 4], [plx - 50, ply + 10]]) {
+      placeClear('lamp', 1, 1, cx, cy, { streetlamp: true });
     }
     const plots = Object.fromEntries(Object.entries(sites).filter(([, o]) => o).map(([k, o]) => [k, { x: o.tx, y: o.ty, w: o.w, h: o.h, door: o.door }]));
     return { seed, gen: 2, w: W, h: H, terr, objs, plaza: { x: plx, y: ply }, pond, ponds, fall, bridges, plots, cliffY, coast, riverX, midY };

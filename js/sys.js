@@ -236,7 +236,7 @@
       list.push(...G.shop.wardrobeStock());
       if (G.ranch) {
         if (G.ranch.canExpand()) list.push({ kind: 'pen', id: 'pen', name: `목장 넓히기 (지금 ${G.ranch.capacity()}마리)`, price: G.ranch.expandPrice(), key: 'pen_' + (G.ranch.st.ext || 0), detail: '울타리가 커지고 3마리 더' });
-        for (const [k, v] of Object.entries(G.ranch.KINDS)) list.push({ kind: 'animal', id: k, name: v.baby, price: v.price, key: 'an_' + k });
+        for (const [k, v] of Object.entries(G.ranch.KINDS)) if (!v.free) list.push({ kind: 'animal', id: k, name: v.baby, price: v.price, key: 'an_' + k });
       }
       return G.shop._honor(list, shop);
     },

@@ -798,7 +798,7 @@
   GM.drawRiding = (c, a, pony, t) => {
     const x = a.x, y = a.y;
     if (a.dir === 1) pony.face = -1; else if (a.dir === 3) pony.face = 1; else pony.face = pony.face || 1;
-    pony.view = a.dir === 0 ? 'front' : a.dir === 2 ? 'back' : 'side'; pony.moving = a.moving; pony.x = x; pony.y = y + 2; pony.big = 1.85;
+    pony.view = a.dir === 0 ? 'front' : a.dir === 2 ? 'back' : 'side'; pony.moving = a.moving; pony.x = x; pony.y = y + 2; pony.big = G.ranch.BIG;
     const view = pony.view, seat = G.ranch.SEAT[view], bob = G.ranch.bob(pony, t);
     Object.assign(a, { hop: seat - 18 - bob, moving: false, dir: view === 'side' ? (pony.face === -1 ? 1 : 3) : a.dir, x: view === 'side' ? x - pony.face * 6 : x });
     // 앞모습: 말 머리가 사람 가슴 앞을 가린다(사람 먼저). 옆·뒤: 말 위에 사람을 얹는다
@@ -1149,7 +1149,7 @@
     if (G.nest.tick(G.time.day())) setTimeout(() => G.ui.toast(`${G.nest.cur().name} 공사가 끝났어요! 집이 넓어졌어요.`, { icon: '🏡', ms: 4000 }), 1500);
     G.requests.daily(G.time.day());
     G.tide.refresh(G.time.day());
-    G.farm.ensurePlots(); if (G.ranch.st.pen) G.ranch.ensurePen(); G.workshop.ensure(); G.farm.tick(G.time.day()); G.ranch.tick(G.time.day());
+    G.farm.ensurePlots(); if (G.ranch.st.pen) G.ranch.ensurePen(); if (!(G.net && G.net.guest)) G.ranch.ensurePony(); G.workshop.ensure(); G.farm.tick(G.time.day()); G.ranch.tick(G.time.day());
     if (!fresh) awayGrow();
     setTimeout(() => GM.checkHigh(), 2500);
     A.loadPostkeeper(A.postkeeperId(pl.look));

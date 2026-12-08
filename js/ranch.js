@@ -9,15 +9,18 @@
     cow: { name: '소', baby: '송아지', price: 3000, prod: 'milk', hrs: 3, col: ['#ffffff', '#4a3f3a'] },
     sheep: { name: '양', baby: '아기 양', price: 2000, prod: 'wool', hrs: 5, col: ['#fbf8f2', '#5a4a4a'] },
     pig: { name: '돼지', baby: '아기 돼지', price: 2500, prod: 'truffle', hrs: 4, col: ['#ffb8c6', '#e8889c'] },
-    pony: { name: '조랑말', baby: '아기 조랑말', price: 5000, prod: null, hrs: 1, col: ['#c98e5a', '#7a4f2e'] },
+    rabbit: { name: '토끼', baby: '아기 토끼', price: 1500, prod: 'fur', hrs: 3, col: ['#fbf4ea', '#f4a9b8'] },
+    // 조랑말은 상점에서 팔지 않는다 — 누구나 한 마리, 집 옆에 풀어 둠 (오너: 목장이면 뭘 생산하는 놈을 넣어야지)
+    pony: { name: '조랑말', baby: '아기 조랑말', price: 5000, prod: null, hrs: 1, col: ['#c98e5a', '#7a4f2e'], free: true },
   };
-  const NAMES = { chicken: ['꼬꼬', '삐약', '노른', '깃털'], cow: ['얼룩', '우유', '음매', '구름'], sheep: ['보들', '복슬', '털뭉', '솜솜'], pig: ['꿀꿀', '분홍', '토실토실', '코코'], pony: ['바람', '달리', '갈기', '방울말'] };
+  const NAMES = { chicken: ['꼬꼬', '삐약', '노른', '깃털'], cow: ['얼룩', '우유', '음매', '구름'], sheep: ['보들', '복슬', '털뭉', '솜솜'], pig: ['꿀꿀', '분홍', '토실토실', '코코'], pony: ['바람', '달리', '갈기', '방울말'], rabbit: ['보송', '깡총', '솜이', '당근'] };
   D.add('items', [
     { id: 'egg', name: '달걀', cat: 'ranch', val: 120, stack: 10 },
     { id: 'gold_egg', name: '황금 달걀', cat: 'ranch', val: 1500, stack: 10 },
     { id: 'milk', name: '우유', cat: 'ranch', val: 220, stack: 10 },
     { id: 'wool', name: '양털', cat: 'ranch', val: 480, stack: 10 },
     { id: 'truffle', name: '송로버섯', cat: 'ranch', val: 900, stack: 10 },
+    { id: 'fur', name: '보들 토끼털', cat: 'ranch', val: 320, stack: 10 },
     { id: 'dish:pancake', name: '팬케이크', cat: 'dish', val: 1600, stack: 10 },
     { id: 'dish:omelet', name: '시금치 오믈렛', cat: 'dish', val: 1100, stack: 10 },
     { id: 'dish:truffle_soup', name: '송로버섯 수프', cat: 'dish', val: 2400, stack: 10 },
@@ -36,6 +39,7 @@
   const PEN_W = 6, PEN_H = 4;
   // 오너: 목장도 돈 주고 키우자 — 울타리 넓히기 4단계, 단계마다 +3마리
   RC.EXT_MAX = 4;
+  RC.penAnimals = () => st.animals.filter((a) => !KINDS[a.kind].free);
   RC.capacity = () => 4 + (G.nest ? G.nest.st.stage : 0) * 2 + (st.ext || 0) * 3;
   RC.expandPrice = () => [8000, 20000, 45000, 90000][st.ext || 0] || 0;
   RC.canExpand = () => !!st.pen && (st.ext || 0) < RC.EXT_MAX;
@@ -129,7 +133,8 @@
   }
   RC.buy = (kind) => {
     const k = KINDS[kind];
-    if (st.animals.length >= RC.capacity()) return { ok: false, why: `목장이 꽉 찼어요. (${RC.capacity()}마리 · 땅굴상점에서 목장을 넓히거나 집을 넓히면 늘어나요)` };
+    if (k.free) return { ok: false, why: '조랑말은 집 옆에 한 마리 있어요.' };
+    if (RC.penAnimals().length >= RC.capacity()) return { ok: false, why: `목장이 꽉 찼어요. (${RC.capacity()}마리 · 땅굴상점에서 목장을 넓히거나 집을 넓히면 늘어나요)` };
     if (!RC.ensurePen()) return { ok: false, why: '집 근처에 울타리를 세울 자리가 없어요.' };
     if (!G.wallet.spend(k.price, 'animal')) return { ok: false, why: '몽이 조금 모자라요.' };
     const first = !st.animals.length;
@@ -160,12 +165,12 @@
   RC.near = (x, y, r) => { let best = null, bd = r; for (const a of st.animals) { if (a.id === st.riding) continue; const d = u.dist(a.x, a.y, x, y); if (d < bd) { bd = d; best = a; } } return best; };
   RC.troughPos = () => st.pen ? { x: (st.pen.x + st.pen.w - 0.5) * TILE, y: (st.pen.y + 0.6) * TILE } : null;
   RC.target = (fx, fy, px, py) => {
-    if (!st.pen) return null;
     const tp = RC.troughPos();
-    if (u.dist(tp.x, tp.y, fx, fy) < 26) return { kind: 'ranch', act: 'trough', icon: '🌾', label: '먹이 주기', name: '여물통' };
+    if (tp && u.dist(tp.x, tp.y, fx, fy) < 26) return { kind: 'ranch', act: 'trough', icon: '🌾', label: '먹이 주기', name: '여물통' };
     const a = RC.near(fx, fy, 26) || RC.near(px, py, 22);
     if (!a) return null;
     const k = KINDS[a.kind], nm = `${a.name} (${RC.adult(a) ? k.name : k.baby})`;
+    if (k.free) return { kind: 'ranch', act: 'ride', ref: a, icon: '🐴', label: '타기', name: a.name };
     if (a.ready) return { kind: 'ranch', act: 'collect', ref: a, icon: '🧺', label: '거두기', name: nm };
     if (RC.canPet(a)) return { kind: 'ranch', act: 'pet', ref: a, icon: '🤲', label: '쓰다듬기', name: nm };
     if (a.kind === 'pony' && RC.adult(a)) return { kind: 'ranch', act: 'ride', ref: a, icon: '🐴', label: '타기', name: nm };
@@ -202,6 +207,7 @@
     }
     if (tg.act === 'ride') { RC.mount(a); return; }
     const k = KINDS[a.kind], wait = a.petAt > 0 ? (k.prod && RC.adult(a) ? ` 약 ${RC.minsLeft(a)}분 뒤면 ${G.items.get(k.prod).name}${G.josa(G.items.get(k.prod).name, '이/가').slice(-1)} 나와요.` : ` 약 ${RC.minsLeft(a)}분 뒤에 또 쓰다듬을 수 있어요.`) : '';
+    if (k.free) { G.ui.toast(`${a.name}가 기분 좋아 보여요. (애정 ${'♥'.repeat(Math.ceil(a.love / 2)) || '–'})`, { icon: '🐴' }); return; }
     const r = await G.ui.choose({ who: 'sys', text: `${a.name}가 기분 좋아 보여요.${wait} (애정 ${'♥'.repeat(Math.ceil(a.love / 2)) || '–'})` }, ['좋아요', '👋 다른 목장으로 보내기']);
     if (r === 1) await RC.askRelease(a);
   };
@@ -212,7 +218,7 @@
   RC.ridingAnimal = () => st.riding && st.animals.find((x) => x.id === st.riding);
 
   // 오너: 목장을 종류별로 나눠서 예쁘게 — 있는 동물 종류마다 칸(마릿수만큼 넓게)
-  const ORDER = ['chicken', 'sheep', 'cow', 'pig', 'pony'];
+  const ORDER = ['chicken', 'rabbit', 'sheep', 'cow', 'pig'];
   let secKey = '', secs = [];
   RC.sections = () => {
     const p = st.pen; if (!p) return [];
@@ -232,6 +238,7 @@
   RC.releaseRefund = (a) => Math.floor(KINDS[a.kind].price / 2);
   RC.release = (id) => {
     const i = st.animals.findIndex((a) => a.id === id); if (i < 0) return { ok: false, why: '그 동물이 없어요.' };
+    if (KINDS[st.animals[i].kind].free) return { ok: false, why: '조랑말은 우리 집 말이에요.' };
     const a = st.animals[i]; if (st.riding === id) return { ok: false, why: '타고 있는 동안엔 보낼 수 없어요. 먼저 내려요.' };
     st.animals.splice(i, 1); const got = RC.releaseRefund(a); G.wallet.add(got, 'animal'); G.save.mark('animal'); G.emit('ranch:release', { kind: a.kind });
     return { ok: true, got, name: a.name };
@@ -247,11 +254,13 @@
 
   // 배회 (울타리 안, 내린 조랑말은 천천히 집으로)
   RC.update = (dt, t) => {
-    const p = st.pen; if (!p) return;
+    const p = st.pen;
     for (const a of st.animals) {
       if (a.id === st.riding) { a.x = G.player.x; a.y = G.player.y; continue; }
       if (a.hop > 0) a.hop -= dt;
       if (a.wait > 0) { a.wait -= dt; a.moving = false; continue; }
+      if (KINDS[a.kind].free) { roamFree(a, dt); continue; }
+      if (!p) continue;
       const sec = RC.sectionOf(a.kind);
       if (a.outside) { a.tx = (sec.x0 + sec.x1) / 2 * TILE; a.ty = (p.y + p.h / 2) * TILE; }
       else if (!a.tx || u.dist(a.x, a.y, a.tx, a.ty) < 4) { const m = Math.min(0.55, (sec.x1 - sec.x0) / 2 - 0.05); a.tx = (sec.x0 + m + Math.random() * (sec.x1 - sec.x0 - m * 2)) * TILE; a.ty = (p.y + 0.9 + Math.random() * (p.h - 1.5)) * TILE; a.wait = 1 + Math.random() * 3; continue; }
@@ -259,6 +268,45 @@
       a.x += dx / len * Math.min(sp, len); a.y += dy / len * Math.min(sp, len); a.face = dx < 0 ? -1 : 1; a.moving = true;
       if (a.outside && len < 20) a.outside = false;
     }
+  };
+
+  // 풀어 둔 조랑말: 집(목장) 옆 자리 둘레를 천천히 거닒. 멀리 있으면(내린 자리) 걸어서 돌아옴
+  let homeKey = '', home = null;
+  RC.ponyHome = () => {
+    const W = G.world, m = W.map; if (!m) return null;
+    const p = st.pen, door = m.plots.tent.door, key = p ? p.x + ',' + p.y + ',' + p.w + ',' + p.h : 'd' + door.x + ',' + door.y;
+    if (key === homeKey && home) return home;
+    const inPen = (x, y) => p && x >= p.x - 2 && x <= p.x + p.w + 1 && y >= p.y - 2 && y <= p.y + p.h + 1;
+    const open = (cx, cy) => { for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 2; x <= cx + 2; x++) if (!W.walkableTile(x, y) || inPen(x, y) || (G.farm && G.farm.inField(x, y))) return false; return true; };
+    const s = -(G.farm && G.farm.homeSide ? G.farm.homeSide() : 1);
+    const an = p ? [p.x + (s > 0 ? p.w + 4 : -5), p.y + p.h / 2] : [door.x + s * 4, door.y + 3];
+    let best = null, bd = 1e9;
+    for (let y = Math.round(an[1]) - 8; y <= an[1] + 8; y++) for (let x = Math.round(an[0]) - 10; x <= an[0] + 10; x++) {
+      const d = (x - an[0]) ** 2 + (y - an[1]) ** 2; if (d < bd && open(x, y)) { bd = d; best = [x, y]; }
+    }
+    homeKey = key; home = best ? { x: (best[0] + 0.5) * TILE, y: (best[1] + 0.5) * TILE } : { x: (door.x + 0.5) * TILE, y: (door.y + 2.5) * TILE };
+    return home;
+  };
+  function roamFree(a, dt) {
+    const h = RC.ponyHome(); if (!h) return;
+    const far = u.dist(a.x, a.y, h.x, h.y) > TILE * 3;
+    if (far) { a.tx = h.x; a.ty = h.y; }
+    else if (!a.tx || u.dist(a.x, a.y, a.tx, a.ty) < 4) {
+      const tx = h.x + (Math.random() * 2 - 1) * TILE * 1.6, ty = h.y + (Math.random() * 2 - 1) * TILE * 0.9;
+      if (G.world.walkableTile(Math.floor(tx / TILE), Math.floor(ty / TILE))) { a.tx = tx; a.ty = ty; }
+      a.wait = 2 + Math.random() * 4; return;
+    }
+    const dx = a.tx - a.x, dy = a.ty - a.y, len = Math.hypot(dx, dy) || 1, sp = (far ? 55 : 18) * dt;
+    a.x += dx / len * Math.min(sp, len); a.y += dy / len * Math.min(sp, len); a.face = dx < 0 ? -1 : 1; a.moving = true;
+  }
+  // 누구나 조랑말 한 마리 (예전에 산 조랑말은 그대로 — 모두 다 큰 말로, 밖에 풀어 둠)
+  RC.ensurePony = () => {
+    const d = G.time.day();
+    for (const a of st.animals) if (KINDS[a.kind].free) { if (d - a.born < 1) a.born = d - 1; a.outside = false; }
+    if (st.animals.some((a) => a.kind === 'pony')) return;
+    const h = RC.ponyHome(); if (!h) return;
+    st.animals.push({ id: ++st.seq, kind: 'pony', name: '바람', x: h.x, y: h.y, born: d - 1, love: 0, pet: -1, petAt: 0, fed: -1, ready: false, gold: false, tx: 0, ty: 0, wait: 1 });
+    G.save.mark('animal');
   };
 
   // ---------- 그리기 ----------
@@ -320,12 +368,14 @@
   };
   const PONY = typeof Image === 'undefined' ? {} : Object.assign(new Image(), { src: 'assets/scenery/items/pony-walk.webp' });
   // 보는 방향별 안장 높이(발에서, 1.85배 기준)
-  RC.SEAT = { side: 38, front: 49, back: 37 };
+  // 오너: 조랑말 너무 큰 거 아냐 → 1.85 → 1.5배. 안장 높이·등자는 같은 비율로
+  RC.BIG = 1.5; const SK = RC.BIG / 1.85;
+  RC.SEAT = { side: 38 * SK, front: 49 * SK, back: 37 * SK };
   RC.drawAnimal = (ctx, a, t, riding) => {
     const P = G.art.paint, L = '#5b4636', k = KINDS[a.kind], c = k.col, young = !RC.adult(a), s = young ? 0.65 : 1;
     const bob = a.moving ? Math.abs(Math.sin(t * 9 + a.id)) * -1.5 : Math.sin(t * 2 + a.id) * 0.5;
     const hop = a.hop > 0 ? Math.sin((1 - a.hop / 0.35) * Math.PI) * 5 : 0;
-    const big = riding ? a.big || 1 : 1; ctx.save(); ctx.translate(a.x, a.y); P.shadow(ctx, 0, 0, 22 * s * big, 0.2); ctx.translate(0, bob - hop); ctx.scale((a.face || 1) * s * big, s * big);
+    const big = riding ? a.big || 1 : a.kind === 'pony' && !young ? RC.BIG : 1; ctx.save(); ctx.translate(a.x, a.y); P.shadow(ctx, 0, 0, 22 * s * big, 0.2); ctx.translate(0, bob - hop); ctx.scale((a.face || 1) * s * big, s * big);
     const blink = Math.sin(t * 0.7 + a.id * 3) > 0.97 ? 0.2 : 1;
     // 다 큰 조랑말: 앞·옆·뒤 걷기 그림 (오너: 위아래로 가는 게 없네)
     if (a.kind === 'pony' && !young && PONY.complete && PONY.naturalWidth) {
@@ -340,6 +390,16 @@
       P.blob(ctx, 0, -9, 8, 7, c[0], L, 1.4); P.blob(ctx, 6, -16, 4.5, 4.5, c[0], L, 1.3); P.blob(ctx, 7, -21, 2.4, 2, c[1]); P.blob(ctx, 10.5, -15.5, 2, 1.2, '#ffb04a');
       P.blob(ctx, -7, -11, 3, 4, c[0], L, 1); P.blob(ctx, 7.5, -16.5, 0.9, 0.9 * blink, '#2d2430');
       ctx.strokeStyle = '#ffb04a'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-2, -2); ctx.lineTo(-2, 1); ctx.moveTo(2, -2); ctx.lineTo(2, 1); ctx.stroke();
+    } else if (!painted && a.kind === 'rabbit') {
+      // 토끼 (GPT 그림 오기 전 임시): 앉은 몸·긴 귀·솜꼬리
+      P.blob(ctx, -7, -7, 3.2, 3, '#ffffff', L, 1);
+      P.blob(ctx, -1, -7, 7.5, 6.5, c[0], L, 1.4);
+      P.blob(ctx, 4, -2, 3, 1.6, c[0], L, 1);
+      const ear = a.moving ? Math.sin(t * 9 + a.id) * 0.15 : 0;
+      for (const [ex, r] of [[2.5, -0.25 + ear], [6, 0.12 - ear]]) { ctx.save(); ctx.translate(ex, -16); ctx.rotate(r); P.blob(ctx, 0, -6, 2.3, 6, c[0], L, 1.1); P.blob(ctx, 0, -6, 1.1, 4.2, c[1]); ctx.restore(); }
+      P.blob(ctx, 5, -13, 5.6, 5, c[0], L, 1.3);
+      P.blob(ctx, 6.5, -13.5, 0.95, 1.2 * blink, '#2d2430'); P.blob(ctx, 10, -12, 1, 0.8, c[1]);
+      ctx.globalAlpha = 0.5; P.blob(ctx, 5, -11, 1.5, 0.9, '#ff9fb4'); ctx.globalAlpha = 1;
     } else if (!painted) {
       // 네발 동물 공통: 몸통·다리·머리
       const big = a.kind === 'cow' || a.kind === 'pony';
@@ -371,7 +431,7 @@
   RC.bob = (a, t) => (a.moving ? Math.abs(Math.sin(t * 9 + a.id)) * -1.5 : Math.sin(t * 2 + a.id) * 0.5);
   RC.drawSaddle = (ctx, a, t, boot) => {
     const P = G.art.paint, f = a.face || 1, y = a.y + RC.bob(a, t);
-    ctx.save(); ctx.translate(a.x, y); ctx.scale(f, 1);
+    ctx.save(); ctx.translate(a.x, y); ctx.scale(f * SK, SK);
     ctx.strokeStyle = '#4e2e20'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(-5, -32); ctx.lineTo(-4, -17); ctx.stroke();
     // 등자에 건 발 (다리는 말 옆구리를 타고 내려온다)
     ctx.lineCap = 'round'; ctx.strokeStyle = '#4e2e20'; ctx.lineWidth = 5.4; ctx.beginPath(); ctx.moveTo(-6, -35); ctx.quadraticCurveTo(1, -29, -2, -17); ctx.stroke();
@@ -385,11 +445,12 @@
     G.art.drawIcon = (g, id, t) => {
       const P = G.art.paint, L = '#5b4636';
       if (G.itemArt?.icon(g, id)) return;
-      if (id.startsWith('animal:') && G.itemArt?.ranchIcon(g, id.slice(7))) return;
-      if (id.startsWith('animal:')) { const kind = id.slice(7); g.save(); g.translate(16, 27); g.scale(1.05, 1.05); RC.drawAnimal(g, { id: 1, kind, x: 0, y: 0, born: -99, face: 1 }, 0, true); g.restore(); return; }
+      if (id.startsWith('animal:') && G.itemArt?.ranchIcon(g, id.slice(7).replace('~baby', ''), id.endsWith('~baby'))) return;
+      if (id.startsWith('animal:')) { const kind = id.slice(7).replace('~baby', ''); g.save(); g.translate(16, 27); g.scale(1.05, 1.05); RC.drawAnimal(g, { id: 1, kind, x: 0, y: 0, born: -99, face: 1 }, 0, true); g.restore(); return; }
       if (id === 'egg' || id === 'gold_egg') { P.blob(g, 16, 18, 8, 10, id === 'egg' ? '#fff8ec' : '#ffd24d', L, 1.4); P.blob(g, 13, 13, 2.5, 3.5, 'rgba(255,255,255,0.7)'); return; }
       if (id === 'milk') { P.rrect(g, 10, 8, 12, 20, 3, '#ffffff', L, 1.4); P.rrect(g, 10, 14, 12, 8, 1, '#8fd3ff'); P.rrect(g, 12, 4, 8, 5, 2, '#8fd3ff', L, 1); return; }
       if (id === 'wool') { for (const [x, y] of [[11, 18], [21, 18], [16, 12], [16, 22]]) P.blob(g, x, y, 7, 6, '#fbf8f2', L, 1.2); return; }
+      if (id === 'fur') { for (const [x, y, r] of [[12, 19, 6.5], [20, 18, 6.5], [16, 13, 6]]) P.blob(g, x, y, r, r * 0.8, '#fbf4ea', L, 1.2); P.blob(g, 16, 22, 3, 2, '#f4a9b8', L, 0.9); P.blob(g, 12.5, 23.5, 2.4, 1.4, '#f4a9b8'); P.blob(g, 19.5, 23.5, 2.4, 1.4, '#f4a9b8'); return; }
       if (id === 'truffle') { P.blob(g, 16, 19, 10, 8, '#6b4a3a', L, 1.4); for (const [x, y] of [[12, 17], [19, 20], [16, 15]]) P.blob(g, x, y, 1.4, 1, '#8a6a5a'); return; }
       if (id.startsWith('dish:pancake') || id.startsWith('dish:omelet') || id.startsWith('dish:truffle')) {
         P.blob(g, 16, 22, 13, 5, '#ffffff', L, 1.4);
