@@ -101,6 +101,9 @@ const ok = (name, cond, detail) => { console.log(`${cond ? '✔' : '✘'} ${name
   }
 }
 
+// 예전 캐시 지우기(v0.23.13): 켤 때 서버 version.json과 비교하므로 G.VERSION과 같아야 한다
+{ const vj = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'version.json'), 'utf8')); ok('version.json = G.VERSION', vj.v === G.VERSION, vj.v + ' / ' + G.VERSION); }
+ok('버전 비교', G.u.verCmp('0.23.12', '0.23.9') === 1 && G.u.verCmp('0.23.9', '0.23.12') === -1 && G.u.verCmp('1.0', '1.0.0') === 0);
 // V1 데이터 무결성: 필수 필드·ix 중복은 G.data.add가 이미 검사. 여기선 수량과 참조.
 ok('V1 곤충 40종 이상', G.data.all('bugs').length >= 40, String(G.data.all('bugs').length));
 ok('V1 물고기 30종 이상', G.data.all('fish').length >= 30, String(G.data.all('fish').length));
