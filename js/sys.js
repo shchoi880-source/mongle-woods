@@ -355,6 +355,10 @@
     hats() { const u = { hat13: 1, hat14: 1, hat15: 1, hat16: 1, hat17: 1 }; for (let i = 18; i <= 23; i++) u['hat' + i] = 1; for (let i = 9; i <= 14; i++) u['outfit' + i] = 1; if (G.art && G.art.PK) for (const it of G.art.PK.bodies.concat(G.art.PK.heads, ...G.art.PK.slots.map((x) => x.items))) if (it[2] && it[2].lock === 'shop') u['pk_' + it[0]] = 1; G.player.unlocks = Object.assign({}, G.player.unlocks, u); },
     // 화석 48종을 도감에 올리고 박물관에 전부 기증 (공룡 뼈대 8마리 완성)
     fossils() { for (const f of G.data.all('fossils')) { G.collect.quiet('fossil', f.ix); G.museum.st.fossil.set(f.ix); } G.save.mark('museum'); G.save.mark('collect'); },
+    // 테스트용 (오너: 다시 테스트하게 화석 제거 / 다시 추가해서 해 보게): 박물관·도감의 화석과 골격 복원을 비운다
+    fossilsReset() { for (const f of G.data.all('fossils')) { G.collect.unquiet('fossil', f.ix); G.museum.st.fossil.set(f.ix, false); } G.museum.st.built.clear(); G.save.mark('museum'); G.save.mark('collect'); },
+    // 공룡 조각 24개를 가방에 (모자라면 넣은 만큼만). 돌려주는 값 = 못 넣은 개수
+    dinoParts() { let left = 0; for (const f of G.data.all('fossils')) if (f.dino) left += G.inv.add('fossil:' + f.id, 1) || 0; return left; },
     all() { G.admin.money(); G.admin.tools(); G.admin.items(); G.admin.hats(); econ.adminGift = true; G.save.now('admin'); },
   };
   G.save.section('econ', {
@@ -370,6 +374,7 @@
     NV,
     // 관리자용: 알림 없이 도감에만 올림 (화석)
     quiet(kind, ix) { col[kind].set(ix); col.count = G.collect.total(); },
+    unquiet(kind, ix) { col[kind].set(ix, false); col.count = G.collect.total(); },
     record(kind, ix, v, size) {
       const bits = col[kind]; const k = kind === 'fossil' ? ix : ix * NV + (v || 0);
       const newSp = kind === 'fossil' ? !bits.has(ix) : ![0, 1, 2, 3, 4, 5].some((vv) => bits.has(ix * NV + vv));

@@ -43,13 +43,17 @@
     // 오너: 다 모으기 전엔 그대로, 다 모으면 「골격 복원」할지 물어보고 OK하면 합쳐 줘 (미리 조립된 모습은 안 보여 줌)
     dinoBuilt(d) { return st.built.has(d); },
     dinoReady() { return [...new Set(G.data.all('fossils').filter((f) => f.dino && M.dinoDone(f.dino) && !st.built.has(f.dino)).map((f) => f.dino))]; },
+    // 여러 마리가 한꺼번에 모이면 한 번만 물어본다 (일곱 번 묻지 않게)
     async askBuild(d) {
-      const f = G.data.all('fossils').find((x) => x.dino === d), name = f.dinoName, say = (text) => ({ who: 'slowpoke', text });
-      const yes = await G.ui.choose(say(`오오…! ${name}의… 화석이… 모두… 모였구먼…. 이제… 골격을… 복원해… 볼까…?`), ['🦖 골격 복원하기', '나중에 할게요']) === 0;
+      const ds = Array.isArray(d) ? d : [d]; if (!ds.length) return false;
+      const nm = (x) => G.data.all('fossils').find((f) => f.dino === x).dinoName, say = (text) => ({ who: 'slowpoke', text });
+      const name = ds.length === 1 ? nm(ds[0]) : `${nm(ds[0])} 외 ${ds.length - 1}마리`;
+      const ask = ds.length === 1 ? `오오…! ${name}의… 화석이… 모두… 모였구먼…. 이제… 골격을… 복원해… 볼까…?` : `오오…! 공룡 ${ds.length}마리의… 화석이… 모두… 모였구먼…. (${ds.map(nm).join(', ')}) 골격을… 복원해… 볼까…?`;
+      const yes = await G.ui.choose(say(ask), ['🦖 골격 복원하기', '나중에 할게요']) === 0;
       if (!yes) { await G.ui.say([say('알겠네…. 복원하고… 싶어지면… 화석관에서… 화석을… 보거나… 나에게… 말해 주게나….')]); return false; }
-      st.built.add(d); G.save.mark('museum'); G.audio.sfx('rare');
+      for (const x of ds) st.built.add(x); G.save.mark('museum'); G.audio.sfx('rare');
       await G.ui.say([say('영차…. 영…차…. 이 뼈는… 여기…. 저 뼈는… 저기….'), say(`…복원… 완료라네…! ${name}…, 아주… 멋지구먼…. 화석관에… 가서… 보게나….`)]);
-      G.ui.toast(`🦖 ${name} 골격 복원 완료! 화석관에 전시됐어요.`, { icon: '🦴', ms: 3600 }); G.emit('museum:dino', { dino: d });
+      G.ui.toast(`🦖 ${name} 골격 복원 완료! 화석관에 전시됐어요.`, { icon: '🦴', ms: 3600 }); for (const x of ds) G.emit('museum:dino', { dino: x });
       return true;
     },
     async talk() {
@@ -67,7 +71,7 @@
       opts.push('기증하기', '전시실 보기', '그만두기');
       const pick = opts[await G.ui.choose(say(raw ? '음…? 그 가방에서… 흙냄새가… 나는군….' : '무엇을… 도와줄까…?'), opts)];
       if (pick.startsWith('화석 감정')) await M.appraise();
-      else if (pick === '🦖 공룡 골격 복원') { for (const d of ready) await M.askBuild(d); }
+      else if (pick === '🦖 공룡 골격 복원') await M.askBuild(ready);
       else if (pick === '기증하기') await M.donateUI();
       else if (pick === '전시실 보기') await M.gallery();
     },
@@ -119,7 +123,7 @@
         G.audio.sfx('stamp');
         const first = result.slice(0, 3).join(', ') + (result.length > 3 ? ` 외 ${result.length - 3}개` : '');
         await G.ui.say([{ who: 'slowpoke', text: `오오…. ${first}…. 고맙네…. 정말… 고맙네….` }, { who: 'slowpoke', text: `전시실이… 조금… 더… 반짝이게… 되었구먼…. (전시 ${M.total()}점)` }]);
-        for (const d of M._newDinos || []) await M.askBuild(d);
+        await M.askBuild(M._newDinos || []);
         M._newDinos = [];
       });
     },
