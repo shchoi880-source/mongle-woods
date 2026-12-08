@@ -1177,7 +1177,9 @@
       const b2 = $('button', 'btn small', '🧰 도구·업그레이드 전부'); b2.onclick = () => { G.admin.tools(); G.save.now('admin'); UI.toast('도구를 전부 챙겼어요!', { icon: '👑' }); };
       const b3 = $('button', 'btn small', '📦 보관함에 물건 가득'); b3.onclick = () => { G.admin.items(); G.save.now('admin'); UI.toast('집 보관함에 가구·재료·씨앗을 넣었어요!', { icon: '👑' }); };
       const b4 = $('button', 'btn small', '🦴 화석 전부 기증'); b4.onclick = () => { G.admin.fossils(); G.save.now('admin'); UI.toast('화석 48종을 박물관에 전부 기증했어요! 박사님께 골격 복원을 부탁해 보세요.', { icon: '👑' }); };
-      r.append(b1, b2, b3, b4); ab.append(r); pane.append(ab);
+      const b5 = $('button', 'btn small', '🧹 화석 전부 비우기'); b5.onclick = async () => { if (await UI.choose({ who: 'sys', text: '박물관·도감의 화석 48종과 공룡 골격 복원을 모두 비울까요? (테스트용)' }, ['그만둘래요', '🧹 비우기']) !== 1) return; G.admin.fossilsReset(); G.save.now('admin'); UI.toast('화석을 전부 비웠어요. 처음부터 다시 모아 보세요!', { icon: '👑' }); };
+      const b6 = $('button', 'btn small', '🎒 공룡 화석 가방에'); b6.onclick = () => { const left = G.admin.dinoParts(); G.save.now('admin'); UI.toast(left ? `공룡 화석을 가방에 넣었어요. 가방이 차서 ${left}개는 못 넣었어요.` : '공룡 화석 24조각을 가방에 넣었어요! 박사님께 기증해 보세요.', { icon: '👑' }); };
+      r.append(b1, b2, b3, b4, b5, b6); ab.append(r); pane.append(ab);
     }
     pane.append($('div', 'muted small', `몽글숲 이야기 ${G.VERSION} · 키보드: 방향키/WASD 이동, Shift 달리기, C 살금, Space 행동, Q 도구, Tab 잎첩, M 지도`));
   }
