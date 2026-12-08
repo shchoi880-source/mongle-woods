@@ -1406,7 +1406,7 @@
       for (const e of tab === 'buy' ? stock.filter((item) => groupOf(item) === buyGroup) : []) {
         const own = e.kind === 'own' ? true : e.kind === 'recipe' ? G.craft.knows(e.id) : e.kind === 'tool' ? G.player.hasTool(e.id) : e.kind === 'look' || e.kind === 'pk' ? !!(G.player.unlocks || {})[e.key] : G.shop.soldOut(e);
         const ico = e.kind === 'recipe' ? `<img src="${G.art.iconURL('dish:' + e.id, 64)}" alt=""><i class="upmark">📖</i>` : e.kind === 'valuable' ? `<img src="${G.art.iconURL(e.id, 64)}" alt="">` :
-          e.kind === 'pk' ? `<span class="lookico">${e.part === 'hat' ? '🎩' : e.part === 'head' ? '💇' : '👕'}</span>` : e.kind === 'look' ? `<span class="lookico">${e.part === 'hat' ? '👒' : '👕'}</span>` : e.kind === 'pen' ? `<span class="lookico">🐑</span><i class="upmark">＋</i>` : e.kind === 'plot' ? `<img src="${G.art.iconURL('seed:carrot', 64)}" alt=""><i class="upmark">＋</i>` : e.kind === 'bag' ? '<span class="lookico">🎒</span><i class="upmark">＋</i>' : e.kind === 'tool' || e.kind === 'up' || e.kind === 'own' ? `<img src="${G.art.iconURL('tool:' + e.id, 64)}" alt="">${e.kind === 'up' ? '<i class="upmark">⬆</i>' : ''}` : e.kind === 'seed' ? `<img src="${G.art.iconURL('seed:' + e.id, 64)}" alt="">` : e.kind === 'animal' ? `<img src="${G.art.iconURL('animal:' + e.id, 64)}" alt="">` : `<img src="${G.art.iconURL('furn:' + e.id + '#' + e.c, 64)}" alt="">`;
+          e.kind === 'pk' ? `<span class="lookico">${e.part === 'hat' ? '🎩' : e.part === 'head' ? '💇' : '👕'}</span>` : e.kind === 'look' ? `<span class="lookico">${e.part === 'hat' ? '👒' : '👕'}</span>` : e.kind === 'pen' ? `<span class="lookico">🐑</span><i class="upmark">＋</i>` : e.kind === 'plot' ? `<img src="${G.art.iconURL('seed:carrot', 64)}" alt=""><i class="upmark">＋</i>` : e.kind === 'bag' ? '<span class="lookico">🎒</span><i class="upmark">＋</i>' : e.kind === 'tool' || e.kind === 'up' || e.kind === 'own' ? `<img src="${G.art.iconURL('tool:' + e.id, 64)}" alt="">${e.kind === 'up' ? '<i class="upmark">⬆</i>' : ''}` : e.kind === 'seed' ? `<img src="${G.art.iconURL('seed:' + e.id, 64)}" alt="">` : e.kind === 'animal' ? `<img src="${G.art.iconURL('animal:' + e.id + '~baby', 64)}" alt="">` : `<img src="${G.art.iconURL('furn:' + e.id + '#' + e.c, 64)}" alt="">`;
         const status = !own ? G.fmt.money(e.price) : e.kind === 'furn' ? '다 팔림' : e.kind === 'recipe' ? '배웠어요' : '가지고 있음';
         const detail = e.detail ? `<small>${esc(e.detail)}</small>` : '';
         const b = $('button', 'buycard' + (own ? ' off' : ''), `${ico}<b>${esc(e.name)}</b><small>${status}</small>${detail}`);
@@ -1442,10 +1442,10 @@
         const heading = '';
         body.append(categories, $('div', 'pane-head', `<span>${heading}내 돈 ${G.fmt.money(G.wallet.get())}</span>`), buy);
         // 오너: 동물 치우려면? → 목장 칸 아래에 내 동물 목록 + 보내기
-        if (buyGroup === 'animal' && G.ranch.st.animals.length) {
+        if (buyGroup === 'animal' && G.ranch.penAnimals().length) {
           const R = G.ranch, box = $('div', 'myanimals');
-          box.append($('div', 'pane-head', `<span>🐾 내 동물 ${R.st.animals.length} / ${R.capacity()}마리 · 보내면 산 값의 절반을 받아요</span>`));
-          for (const a of R.st.animals) {
+          box.append($('div', 'pane-head', `<span>🐾 내 동물 ${R.penAnimals().length} / ${R.capacity()}마리 · 보내면 산 값의 절반을 받아요</span>`));
+          for (const a of R.penAnimals()) {
             const k = R.KINDS[a.kind], row = $('div', 'qtyrow');
             row.innerHTML = `<img src="${G.art.iconURL('animal:' + a.kind, 64)}" alt=""><span class="qn"></span>`;
             row.querySelector('.qn').textContent = `${a.name} · ${R.adult(a) ? k.name : k.baby} ${'♥'.repeat(Math.ceil((a.love || 0) / 2))}`;

@@ -349,9 +349,9 @@
     const [i, w, h] = farmAnimals[kind];
     return draw(g, 'ranch', i, -w / 2, -h, w, h);
   }
-  function ranchIcon(g, kind) {
+  function ranchIcon(g, kind, young) {
     if (!farmAnimals[kind]) return false;
-    const [i, w, h] = farmAnimals[kind];
+    const [i, w, h] = kind === 'chicken' && young ? [5, 20, 23] : farmAnimals[kind];
     const s = 27 / Math.max(w, h);
     return draw(g, 'ranch', i, (32 - w * s) / 2, (32 - h * s) / 2, w * s, h * s);
   }
