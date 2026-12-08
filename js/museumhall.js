@@ -100,15 +100,39 @@
   // 도감 카드 (오너: 눌러도 볼 게 없다 — 큰 그림·희귀도·계절·장소·크기 기록·값)
   const TIER = ['', '흔해요', '조금 드물어요', '드물어요', '아주 드물어요', '전설이에요'];
   const hours = (h) => !h || (h.length === 1 && h[0][0] === 0 && h[0][1] === 24) ? '하루 종일' : h.map(([a, b]) => `${a}~${b}시`).join(', ');
+  const dinoParts = (d) => G.data.all('fossils').filter((f) => f.dino === d).sort((a, b) => a.part - b.part);
+  // 카드용 조립 뼈대 그림 (전시실과 같은 자리 맞춤). 기증 안 한 조각은 흐릿하게
+  function dinoCanvas(r) {
+    const L = DINO_FIT[r.dino]; if (!L) return null;
+    const K = 2.4, W = 140, H = 84, cv = document.createElement('canvas'); cv.width = W * K * 2; cv.height = H * K * 2; cv.style.width = W * K + 'px'; cv.style.maxWidth = '100%';
+    const g = cv.getContext('2d'); g.scale(K * 2, K * 2);
+    const ps = dinoParts(r.dino), bx = W / 2 + L.bx, yb = H - 8;
+    const put = (f, cx, cy, w, h, rot = 0) => {
+      const own = G.museum.st.fossil.has(f.ix); g.save(); if (!own) g.globalAlpha = 0.18; g.translate(cx, cy); if (rot) g.rotate(rot);
+      if (f.ix === r.ix) { g.shadowColor = 'rgba(255,200,60,0.95)'; g.shadowBlur = 6; }
+      G.itemArt.own(g, f.own, 0, w, h); g.restore();
+      if (!own) { g.fillStyle = 'rgba(90,70,50,0.7)'; g.font = G.fontPx(10); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', cx, cy); }
+    };
+    g.save(); g.globalAlpha = 0.15; A.paint.blob(g, W / 2, yb + 1, 52, 4, '#3a2a1a', null); g.restore();
+    put(ps[2], bx + L.t[0], yb + L.t[1], L.t[2], L.t[3], L.t[4]);
+    put(ps[1], bx, yb - L.b[1] / 2, L.b[0], L.b[1]);
+    put(ps[0], bx + L.h[0], yb + L.h[1], L.h[2], L.h[3], L.h[4]);
+    return cv;
+  }
   function showCard(s, where, when) {
     const r = s.r, has = donated(s), id = iconId(s), fossil = s.kind === 'fossil';
     const caught = fossil ? has : G.collect.has(s.kind, r.ix);
     const best = !fossil && G.collect.best(s.kind, r.ix), unit = s.kind === 'bug' ? 'mm' : 'cm';
     G.audio.sfx(has ? 'chime' : 'tap');
-    G.ui.modal(has ? r.name : caught ? `${r.name} (기증 전)` : '빈 자리', (body) => {
+    const dinoTitle = fossil && r.dino && G.museum.dinoDone(r.dino) ? `🦖 ${r.dinoName} 뼈대` : null;
+    G.ui.modal(dinoTitle || (has ? r.name : caught ? `${r.name} (기증 전)` : '빈 자리'), (body) => {
       const card = document.createElement('div'); card.className = 'dexcard' + (has ? '' : ' empty');
-      const big = document.createElement('div'); big.className = 'dexart'; const im = new Image(); im.src = A.iconURL(id, 160); im.alt = ''; big.append(im);
-      if (!has) big.append(Object.assign(document.createElement('span'), { className: 'dexq', textContent: '?' }));
+      const big = document.createElement('div'); big.className = 'dexart';
+      // 공룡 조각 (오너: 다 모았는데 보기를 누르면 부위가 1개만 나온다): 조립된 뼈대 전체를 크게, 이 조각은 금빛 테두리
+      const dino = fossil && r.dino && dinoCanvas(r);
+      if (dino) { big.classList.add('dexdino'); big.append(dino); }
+      else { const im = new Image(); im.src = A.iconURL(id, 160); im.alt = ''; big.append(im); }
+      if (!has && !dino) big.append(Object.assign(document.createElement('span'), { className: 'dexq', textContent: '?' }));
       const info = document.createElement('div'); info.className = 'dexinfo';
       const row = (k, v) => { const d = document.createElement('div'); d.className = 'dexrow'; d.innerHTML = `<b></b><span></span>`; d.querySelector('b').textContent = k; d.querySelector('span').textContent = v; info.append(d); };
       if (!fossil) {
@@ -116,12 +140,18 @@
         row('만나는 때', r.cloud ? '언제나 (구름섬에서만)' : `${when}${r.hours ? ' · ' + hours(r.hours) : ''}`);
         row('만나는 곳', r.cloud ? '☁️ 구름섬' : r.high ? `북쪽 고지대 ${where}` : where);
         if (has || caught) row('크기 기록', best ? `${best}${unit}` : '아직 재 보지 않았어요');
-      } else row('찾는 곳', '삽으로 땅의 금 간 자국을 파요');
+      } else {
+        if (r.dino) { const ps = dinoParts(r.dino), n = ps.filter((f) => G.museum.st.fossil.has(f.ix)).length; row('공룡', `${r.dinoName} (${n === ps.length ? '뼈대 완성!' : `${n}/${ps.length} 조각`})`); row('조각', ps.map((f) => `${G.museum.st.fossil.has(f.ix) ? '✅' : '❔'} ${f.name.replace(r.dinoName, '').trim() || f.name}`).join(' · ')); }
+        row('찾는 곳', '삽으로 땅의 금 간 자국을 파요');
+      }
       if (has || caught) row('팔면', G.fmt.money(r.val));
       const say = document.createElement('div'); say.className = 'dexsay';
       say.textContent = has ? (fossil ? '🐢 「아주… 오래전… 몽글숲에… 살던… 친구라네….」' : `🐢 「${r.name}…. ${TIER[r.tier] === '전설이에요' ? '이걸… 보게 될 줄이야…!' : '고맙네…. 손님들이… 아주… 좋아한다네….'}」`)
         : caught ? '🐢 「오오…, 잡았구먼…! 로비에서… 나에게… 기증해 주게나….」' : `🐢 「아직… 비어 있는… 자리라네…. ${fossil ? '삽으로… 파 보게나….' : '그림자를… 잘 보게나….'}」`;
       card.append(big, info); body.append(card, say);
+      // 오너: 다시 누르면 닫히고 — 행동 버튼(Space)을 한 번 더 누르거나 그림을 누르면 닫힌다
+      if (G.ui.open) G.ui.open.closeOnAct = true;
+      big.style.cursor = 'pointer'; big.onclick = () => G.ui.open && G.ui.open.close();
     });
   }
   async function act() {
