@@ -6,7 +6,7 @@
   const coloredFrames = new Map();
   const animalColors = new Map();
   for (const name of ['home', 'room', 'objects', 'decor', 'harvest', 'crops-a', 'crops-b', 'food-a', 'food-b', 'food-c',
-    'bugs-a', 'bugs-b', 'fish', 'water-life', 'ranch', 'bugs-c', 'fish-b', 'water-life-b', 'furn-spring', 'furn-summer', 'furn-autumn', 'furn-winter', 'fish-c', 'fish-d', 'fish-e', 'fish-f', 'fish-g', 'fish-h', 'fish-i', 'fish-j', 'fish-k', 'fish-l', 'fish-m', 'fish-n', 'bugs-d', 'bugs-e', 'bugs-f', 'bugs-g', 'bugs-h', 'bugs-i', 'bugs-j', 'bugs-k', 'bugs-l', 'bugs-m', 'bugs-n', 'bugs-o', 'water-life-c', 'water-life-d', 'water-life-e', 'water-life-f', 'water-life-g', 'water-life-h', 'fossil-a', 'fossil-b', 'fossil-c', 'fossil-d']) {
+    'bugs-a', 'bugs-b', 'fish', 'water-life', 'ranch', 'rabbit', 'bugs-c', 'fish-b', 'water-life-b', 'furn-spring', 'furn-summer', 'furn-autumn', 'furn-winter', 'fish-c', 'fish-d', 'fish-e', 'fish-f', 'fish-g', 'fish-h', 'fish-i', 'fish-j', 'fish-k', 'fish-l', 'fish-m', 'fish-n', 'bugs-d', 'bugs-e', 'bugs-f', 'bugs-g', 'bugs-h', 'bugs-i', 'bugs-j', 'bugs-k', 'bugs-l', 'bugs-m', 'bugs-n', 'bugs-o', 'water-life-c', 'water-life-d', 'water-life-e', 'water-life-f', 'water-life-g', 'water-life-h', 'fossil-a', 'fossil-b', 'fossil-c', 'fossil-d']) {
     const image = new Image();
     image.onload = () => { A.clearCache(); A.iconReset?.(); };
     image.src = 'assets/scenery/items/' + name + '.webp';
@@ -182,6 +182,7 @@
     ['rod', 27, 29], ['shovel', 24, 28], ['axe', 26, 28]], 'tool:');
   stack('water-life', [null, null, null, null, null, null,
     ['pancake', 28, 25], ['omelet', 28, 23], ['truffle_soup', 28, 24]], 'dish:');
+  stack('rabbit', [null, null, ['fur', 28, 28]]);
   stack('ranch', [null, null, null, null, null, null, ['egg', 25, 28], ['milk', 22, 28], ['wool', 28, 24]]);
 
   function icon(g, id) {
@@ -342,18 +343,21 @@
   }
 
   const farmAnimals = { chicken: [0, 22, 24], cow: [1, 39, 29], sheep: [2, 33, 27],
-    pig: [3, 30, 23], pony: [4, 38, 30] };
+    pig: [3, 30, 23], pony: [4, 38, 30], rabbit: [0, 27, 27, 'rabbit'] };
+  // 아기 그림이 따로 있는 동물 (토끼 칸은 비율을 지킨 정사각형)
+  const babyAnimals = { chicken: [5, 20, 23], rabbit: [1, 30, 30, 'rabbit'] };
   function ranch(g, kind, young) {
-    if (kind === 'chicken' && young) return draw(g, 'ranch', 5, -10, -23, 20, 23);
-    if (!farmAnimals[kind]) return false;
-    const [i, w, h] = farmAnimals[kind];
-    return draw(g, 'ranch', i, -w / 2, -h, w, h);
+    const f = young && babyAnimals[kind] || farmAnimals[kind];
+    if (!f) return false;
+    const [i, w, h, sheet = 'ranch'] = f;
+    return draw(g, sheet, i, -w / 2, -h, w, h);
   }
   function ranchIcon(g, kind, young) {
-    if (!farmAnimals[kind]) return false;
-    const [i, w, h] = kind === 'chicken' && young ? [5, 20, 23] : farmAnimals[kind];
+    const f = young && babyAnimals[kind] || farmAnimals[kind];
+    if (!f) return false;
+    const [i, w, h, sheet = 'ranch'] = f;
     const s = 27 / Math.max(w, h);
-    return draw(g, 'ranch', i, (32 - w * s) / 2, (32 - h * s) / 2, w * s, h * s);
+    return draw(g, sheet, i, (32 - w * s) / 2, (32 - h * s) / 2, w * s, h * s);
   }
   G.itemArt = { furniture: drawFurniture, icon, acornTree, bug, fish, ranch, ranchIcon, cell, own };
 })(globalThis.G);
