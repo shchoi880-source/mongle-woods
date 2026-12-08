@@ -69,9 +69,17 @@
     return adjusted;
   }
 
+  // 근처 가로등 (오너: 밤나무산누에나방 가로등 없어서 거의 불가능) — 한 칸짜리 가로등을 아무 데나 찔러 보던 것을 가로등 목록에서 바로 고른다
+  let lampList = null, lampMap = null;
+  function lampsNear(ptx, pty, r) {
+    const m = G.world.map; if (!m) return [];
+    if (lampMap !== m) { lampMap = m; lampList = m.objs.filter((o) => o.kind === 'lamp'); }
+    return lampList.filter((o) => Math.abs(o.tx - ptx) <= r && Math.abs(o.ty - pty) <= r);
+  }
   // 위치 후보 찾기
   function findSpot(loc, px, py, R) {
     const W = G.world, ptx = Math.floor(px / TILE), pty = Math.floor(py / TILE);
+    if (loc === 'lamp') { const ls = lampsNear(ptx, pty, 16); if (!ls.length) return null; const o = ls[Math.floor(R() * ls.length)]; return [o.tx, o.ty + 1, 26]; }
     for (let k = 0; k < 24; k++) {
       const ang = R() * Math.PI * 2, d = 5 + R() * 9;
       const tx = Math.round(ptx + Math.cos(ang) * d), ty = Math.round(pty + Math.sin(ang) * d);
@@ -99,6 +107,8 @@
     const inHigh = G.world.highOpen() && p.y < (G.world.HIGH_ROWS + 1) * TILE;
     let cands = G.data.all('bugs').filter((sp) => available(sp, month, hour) && (!sp.high || inHigh) && !sp.cloud);
     if (wx.type === 'rain' || wx.type === 'snow') cands = cands.filter((sp) => sp.loc !== 'air' && sp.loc !== 'flower');
+    // 가로등이 없는 곳에선 가로등 곤충을 뽑지 않는다(뽑고 자리가 없어 허탕치던 것)
+    if (!lampsNear(Math.floor(p.x / TILE), Math.floor(p.y / TILE), 16).length) cands = cands.filter((sp) => sp.loc !== 'lamp');
     if (!cands.length) return;
     const dream = G.mail ? G.mail.dreamSpecies() : '';
     const weighted = cands.map((s) => ({ s, w: TIER_W[s.tier] * (s.rare || 1) * (dream === 'bug:' + s.id ? 6 : 1) * (s.high ? 4 : 1) * (G.skills ? G.skills.rareMul('bug', s.tier) : 1) }));
