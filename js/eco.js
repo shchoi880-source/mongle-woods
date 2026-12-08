@@ -76,27 +76,31 @@
     if (lampMap !== m) { lampMap = m; lampList = m.objs.filter((o) => o.kind === 'lamp'); }
     return lampList.filter((o) => Math.abs(o.tx - ptx) <= r && Math.abs(o.ty - pty) <= r);
   }
-  // 위치 후보 찾기
-  function findSpot(loc, px, py, R) {
-    const W = G.world, ptx = Math.floor(px / TILE), pty = Math.floor(py / TILE);
-    if (loc === 'lamp') { const ls = lampsNear(ptx, pty, 16); if (!ls.length) return null; const o = ls[Math.floor(R() * ls.length)]; return [o.tx, o.ty + 1, 26]; }
-    for (let k = 0; k < 24; k++) {
-      const ang = R() * Math.PI * 2, d = 5 + R() * 9;
-      const tx = Math.round(ptx + Math.cos(ang) * d), ty = Math.round(pty + Math.sin(ang) * d);
+  // 위치 후보 (전수 조사, 오너: 이런 버그가 더 있을 수도 있어) — 바위·나무·물가·가로등처럼 드문 자리는 무작위로 24번 찔러선 잘 안 맞아서
+  // 그 종이 거의 안 나왔다(가로등 4%, 바위 곁 20%, 겨울 산 나무 25%). 플레이어 둘레 3~14칸을 한 번 훑어 자리 종류별 목록을 만들고 거기서 고른다
+  const NEAR4 = [[0, 1], [1, 0], [-1, 0], [0, -1]];
+  function spotMap(px, py) {
+    const W = G.world, ptx = Math.floor(px / TILE), pty = Math.floor(py / TILE), out = {};
+    const add = (k, s) => (out[k] || (out[k] = [])).push(s);
+    for (let dy = -14; dy <= 14; dy++) for (let dx = -14; dx <= 14; dx++) {
+      const dd = dx * dx + dy * dy; if (dd < 9 || dd > 196) continue;
+      const tx = ptx + dx, ty = pty + dy;
       if (W.fenced(tx, ty)) continue; // 내 목장·텃밭 안에는 곤충이 생기지 않는다
       const t = W.tile(tx, ty), o = W.objAtTile(tx, ty);
       const grassy = t === G.TERR.GRASS || t === G.TERR.PATH || (t === G.TERR.HIGH && W.highOpen());
-      if (loc === 'flower' && o && o.kind === 'flower') return [tx, ty, 0];
-      if (loc === 'air' && grassy && !o) return [tx, ty, 14];
-      if (loc === 'ground' && grassy && !o) return [tx, ty, 0];
-      if (loc === 'rock') { for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0]]) { const r = W.objAtTile(tx + dx, ty + dy); if (r && r.kind === 'rock' && W.walkableTile(tx, ty)) return [tx, ty, 0]; } }
-      if (loc === 'tree' && o && (o.kind === 'tree' || o.kind === 'fruit') && (!o.deco || (W.highOpen() && o.ty < W.HIGH_ROWS))) return [tx, ty, 22, o];
-      if (loc === 'water' && grassy && !o && [[0, 1], [1, 0], [-1, 0], [0, -1]].some(([dx, dy]) => W.isWater(W.tile(tx + dx, ty + dy)))) return [tx, ty, 10];
-      if (loc === 'lamp' && o && o.kind === 'lamp') return [tx, ty + 1, 26];
+      if (o && o.kind === 'flower') add('flower', [tx, ty, 0]);
+      // 나무 곤충: 겨울 산은 거의 소나무라 소나무에도 (예전엔 활엽수만 쳐서 겨울 나무 곤충이 드물었다)
+      if (o && (o.kind === 'tree' || o.kind === 'fruit' || o.kind === 'pine') && (!o.deco || (W.highOpen() && o.ty < W.HIGH_ROWS))) add('tree', [tx, ty, 22, o]);
+      if (grassy && !o) {
+        add('air', [tx, ty, 14]); add('ground', [tx, ty, 0]);
+        if (NEAR4.some(([ax, ay]) => W.isWater(W.tile(tx + ax, ty + ay)))) add('water', [tx, ty, 10]);
+      }
+      if (W.walkableTile(tx, ty) && [[0, 1], [1, 0], [-1, 0]].some(([ax, ay]) => { const r = W.objAtTile(tx + ax, ty + ay); return r && r.kind === 'rock'; })) add('rock', [tx, ty, 0]);
       // 물 위(물가에서 한 칸 안쪽): 잠자리채가 닿는 거리
-      if (loc === 'surface' && W.tile(tx, ty) === G.TERR.WATER && [[0, 1], [1, 0], [-1, 0], [0, -1]].some(([dx, dy]) => W.walkableTile(tx + dx, ty + dy))) return [tx, ty, 0];
+      if (t === G.TERR.WATER && NEAR4.some(([ax, ay]) => W.walkableTile(tx + ax, ty + ay))) add('surface', [tx, ty, 0]);
     }
-    return null;
+    const ls = lampsNear(ptx, pty, 16); if (ls.length) out.lamp = ls.map((o) => [o.tx, o.ty + 1, 26]);
+    return out;
   }
 
   function spawnBug(p) {
@@ -107,13 +111,14 @@
     const inHigh = G.world.highOpen() && p.y < (G.world.HIGH_ROWS + 1) * TILE;
     let cands = G.data.all('bugs').filter((sp) => available(sp, month, hour) && (!sp.high || inHigh) && !sp.cloud);
     if (wx.type === 'rain' || wx.type === 'snow') cands = cands.filter((sp) => sp.loc !== 'air' && sp.loc !== 'flower');
-    // 가로등이 없는 곳에선 가로등 곤충을 뽑지 않는다(뽑고 자리가 없어 허탕치던 것)
-    if (!lampsNear(Math.floor(p.x / TILE), Math.floor(p.y / TILE), 16).length) cands = cands.filter((sp) => sp.loc !== 'lamp');
+    // 근처에 그 종이 있을 자리가 없으면 뽑지 않는다(뽑고 자리가 없어 허탕치던 것)
+    const spots = spotMap(p.x, p.y);
+    cands = cands.filter((sp) => spots[sp.loc]);
     if (!cands.length) return;
     const dream = G.mail ? G.mail.dreamSpecies() : '';
     const weighted = cands.map((s) => ({ s, w: TIER_W[s.tier] * (s.rare || 1) * (dream === 'bug:' + s.id ? 6 : 1) * (s.high ? 4 : 1) * (G.skills ? G.skills.rareMul('bug', s.tier) : 1) }));
     const sp = u.pickW(E.netWeights(weighted, p), R()).s;
-    const spot = findSpot(sp.loc, p.x, p.y, R); if (!spot) return;
+    const list = spots[sp.loc], spot = list[Math.floor(R() * list.length)];
     const [tx, ty, alt, obj] = spot;
     const v = G.rollVariant(R(), { night: G.time.isNight(), wet: wx.type !== 'clear' && wx.type !== 'cloudy', golden: G.lantern && G.lantern.golden() });
     const giant = v === 1;
