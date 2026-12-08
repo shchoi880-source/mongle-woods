@@ -43,8 +43,13 @@
     // 다른 기기에서 로그인되어 로그아웃된 동안은 이 기기 저장을 멈춘다(기록 엇갈림 방지)
     pause(on) { paused = !!on; },
     get paused() { return paused; },
+    // 오너: 예전 캐시 버전이 켜져서 새 버전 저장을 덮어쓴다 — 이 기기에 더 새 버전이 저장한 기록이 있으면 예전 코드는 저장하지 않는다
+    stale() {
+      try { const m = JSON.parse(G.store.getItem(KEY.META) || 'null'); return !!(m && m.app && G.u.verCmp(m.app, G.VERSION) > 0); } catch (e) { return false; }
+    },
     now(why) {
       if (readOnly) return { ok: false, err: 'readonly' };
+      if (save.stale()) { G.emit('save:stale', {}); if (G.purgeOld) G.purgeOld('save'); return { ok: false, err: 'stale' }; }
       if (paused) return { ok: false, err: 'paused' };
       if (timer) { clearTimeout(timer); timer = 0; }
       try {
@@ -56,7 +61,7 @@
         const back = G.store.getItem(KEY[slot]);
         if (back !== str || !verify(JSON.parse(back))) throw new Error('verify failed');
         seq = env.seq; last = slot; dirty = false; lastSaveAt = Date.now();
-        G.store.setItem(KEY.META, JSON.stringify({ last, seq }));
+        G.store.setItem(KEY.META, JSON.stringify({ last, seq, app: G.VERSION }));
         G.store.removeItem(KEY.PREMIG);
         if (str.length > save.WARN) G.emit('save:warn', { size: str.length });
         G.emit('save:done', { why, size: str.length });

@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const G = root.G = root.G || {};
-  G.VERSION = '0.23.12';
+  G.VERSION = '0.23.13';
   G.C = { TILE: 32, HSTEP: 16, CHUNK: 8, CELL: 4, DAY_H: 5, MAP_W: 272, MAP_H: 232 };
   G.C.FISH_BITE_SECONDS = 2;
   G.modules = new Set();
@@ -45,6 +45,8 @@
     },
     hashf(...ns) { return u.hash32(...ns) / 4294967296; },
     strHash(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; },
+    // 버전 비교 '0.23.12' vs '0.23.9' → 1·0·-1
+    verCmp(a, b) { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0 ? 1 : -1; } return 0; },
     fnv1a(s) { return u.strHash(s).toString(16).padStart(8, '0'); },
     // UTF-8 안전 base64
     b64enc(str) {

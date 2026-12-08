@@ -144,6 +144,7 @@
   async function upload(force) {
     clearTimeout(uploadTimer); uploadTimer = 0;
     if (deleting || !st.user || !userRef || WAIT.has(st.phase) || st.phase === 'conflict') return false;
+    if (G.save.stale && G.save.stale()) return false; // 예전 버전 코드는 서버에도 올리지 않는다
     const local = localCopy();
     if (!local.established) { state('waiting-local', { conflict: null }); return false; }
     const m = meta();
