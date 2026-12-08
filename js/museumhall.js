@@ -254,17 +254,33 @@
       const parts = G.data.all('fossils').filter((f) => f.dino === s.r.dino).sort((a, b) => a.part - b.part);
       const x0 = x - TILE + 2, w = TILE * 3 - 4;
       P.rrect(ctx, x0, y + 10, w, 22, 4, '#d8d0c4', '#7a6a5a', 1.3); P.rrect(ctx, x0 - 3, y + 6, w + 6, 7, 3, '#efe6d6', '#7a6a5a', 1.3);
-      const bob = Math.sin(t * 1.2 + seed) * 0.6;
-      const at = (f, cx, size, dy) => { const id = 'fossil:' + f.id; ctx.drawImage(A.sprite('mhi:' + id, 32, 32, (g) => A.drawIcon(g, id, 0)), cx - size / 2, y - size + 8 + dy, size, size); };
-      at(parts[2], x0 + w - 14, 30, 2); at(parts[1], x + 16, 40, bob); at(parts[0], x0 + 14, 32, -6 + bob);
-      P.rrect(ctx, x + 16 - 34, y + 17, 68, 12, 5, '#fff3c8', '#b08a3a', 1);
-      ctx.fillStyle = '#6a4a20'; ctx.font = G.fontPx(8); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🦴 ' + s.r.dinoName, x + 16, y + 23.5);
+      // 오너: 조각을 조립하면 어떤 모습? — 그림은 모두 머리가 오른쪽. 꼬리(뒤)·몸통·머리(앞)를 이어 붙여 한 마리로 세운다
+      const L = DINO_FIT[s.r.dino] || DINO_FIT.trex, bx = x + 16 + L.bx, yb = y + 7, bob = Math.sin(t * 1.2 + seed) * 0.5;
+      const put = (f, cx, cy, w, h, rot = 0) => { ctx.save(); ctx.translate(cx, cy); if (rot) ctx.rotate(rot); if (!G.itemArt.own(ctx, f.own, 0, w, h)) { const id = 'fossil:' + f.id; ctx.drawImage(A.sprite('mhi:' + id, 32, 32, (g) => A.drawIcon(g, id, 0)), -w / 2, -h / 2, w, w); } ctx.restore(); };
+      ctx.save(); ctx.globalAlpha = 0.18; P.blob(ctx, x + 16, yb + 1, 46, 4, '#3a2a1a', null); ctx.restore();
+      put(parts[2], bx + L.t[0], yb + L.t[1], L.t[2], L.t[3], L.t[4]);
+      put(parts[1], bx, yb - L.b[1] / 2 + bob, L.b[0], L.b[1]);
+      put(parts[0], bx + L.h[0], yb + L.h[1] + bob, L.h[2], L.h[3], L.h[4]);
+      ctx.font = G.fontPx(8); const pw = Math.min(w - 6, ctx.measureText('🦴 ' + s.r.dinoName).width + 14);
+      P.rrect(ctx, x + 16 - pw / 2, y + 17, pw, 12, 5, '#fff3c8', '#b08a3a', 1);
+      ctx.fillStyle = '#6a4a20'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🦴 ' + s.r.dinoName, x + 16, y + 23.5);
     } else {
       P.rrect(ctx, x + 4, y + 8, 24, 24, 3, '#d8d0c4', '#7a6a5a', 1.3); P.rrect(ctx, x + 1, y + 4, 30, 7, 3, '#e8e0d4', '#7a6a5a', 1.3);
       if (has) { ctx.drawImage(icon(s), x + 3, y - 22, 26, 26); }
       else { ctx.globalAlpha = 0.3; ctx.drawImage(shadow(s), x + 4, y - 20, 24, 24); ctx.globalAlpha = 1; qmark(ctx, x + 16, y - 8); }
     }
   }
+  // 공룡 뼈대 조립 자리 (몸통 가운데 기준): b=[몸통 너비, 높이], h/t=[x, 바닥에서 y, 너비, 높이, 기울기]
+  const DINO_FIT = {
+    trex: { bx: 2, b: [54, 46], h: [30, -44, 30, 24], t: [-40, -32, 40, 16, 0.12] },
+    triceratops: { bx: 2, b: [56, 38], h: [31, -24, 30, 28], t: [-40, -26, 36, 14, 0.15] },
+    stegosaurus: { bx: 2, b: [56, 44], h: [30, -19, 26, 14], t: [-40, -22, 40, 16, 0.1] },
+    brachiosaurus: { bx: -2, b: [52, 42], h: [30, -50, 30, 44], t: [-40, -30, 40, 12, 0.1] },
+    ankylosaurus: { bx: 2, b: [54, 36], h: [32, -18, 26, 18], t: [-40, -20, 38, 16, 0] },
+    pachycephalosaurus: { bx: 2, b: [48, 44], h: [30, -42, 26, 26], t: [-38, -34, 40, 12, 0.1] },
+    pteranodon: { bx: -2, b: [56, 44], h: [22, -36, 32, 20, 0.15], t: [-32, -26, 22, 8, 0] },
+    plesiosaurus: { bx: -2, b: [50, 34], h: [32, -34, 34, 28], t: [-38, -18, 30, 12, 0] },
+  };
   function qmark(ctx, x, y) { ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.font = G.fontPx(11); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', x, y); }
 
   G.modules.add('museumhall');
