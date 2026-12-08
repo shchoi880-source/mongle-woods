@@ -188,6 +188,8 @@
     }
     // 로그인 아이디·Google 이름·이메일·사진은 게임 상태에 보관하지 않는다.
     st.user = { uid: user.uid, hasGoogle: (user.providerData || []).some((p) => p.providerId === 'google.com') };
+    // 관리자 표시 (오너: 관리자 메뉴가 없다): 로그인 화면을 거치지 않고 자동 로그인된 기기에서도 아이디 지문으로 알아본다
+    { const em = String(user.email || ''); if (em.endsWith('@accounts.mongle.invalid') && G.u.fnv1a('mongle-admin:' + em.split('@')[0]) === ADMIN_FP) writeJSON(ADMIN_KEY, { uid: user.uid }); }
     state('checking', { user: st.user, conflict: null });
     await claimSession(user.uid); if (run !== authRun) return;
     try {
