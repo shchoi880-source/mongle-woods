@@ -651,7 +651,7 @@
     for (const it of R) it.draw(ctx);
     // 낚싯줄·찌
     G.fishing.draw(ctx, pl, t);
-    if (G.net && G.net.active) { G.net.tag(ctx, pl.x, pl.y - 62, pl.name || '나', '#ffe08a'); if (pl.bubbleT > 0 && pl.bubble) G.net.bubble(ctx, pl.x, pl.y - 76, pl.bubble, Math.min(1, pl.bubbleT)); }
+    if (G.net && G.net.active) { G.net.tag(ctx, pl.x, pl.y - GM.TAG_Y - (pl.lift || 0), pl.name || '나', '#ffe08a'); if (pl.bubbleT > 0 && pl.bubble) G.net.bubble(ctx, pl.x, pl.y - GM.SAY_Y - (pl.lift || 0), pl.bubble, Math.min(1, pl.bubbleT)); }
     // 이펙트
     for (const f of GM.fx) {
       const a = 1 - f.t / f.life; ctx.globalAlpha = a;
@@ -692,7 +692,7 @@
     // 이웃 말풍선 (이웃끼리 수다 — 11차 회의)
     for (const n of G.npc.list) if (n.vis && n.sayT > 0 && n.sayText) bubble(n.x, n.y - 70 - (n.species === 'rabbit' ? 10 : 0), n.sayText, Math.min(1, n.sayT * 3));
     if (pl.hold && !pl.swing) drawHeld(t);
-    if (kg.sayT > 0 && !G.ui.dialogOpen()) bubble(pl.x, pl.y - 74 - kg.jump - (pl.bubbleT > 0 && pl.bubble && G.net && G.net.active ? 26 : 0), kg.say, Math.min(1, kg.sayT * 3));
+    if (kg.sayT > 0 && !G.ui.dialogOpen()) bubble(pl.x, pl.y - 74 - (pl.lift || 0) - kg.jump - (G.net && G.net.active ? 26 + (pl.bubbleT > 0 && pl.bubble ? 26 : 0) : 0), kg.say, Math.min(1, kg.sayT * 3));
     G.fishing.drawPost(ctx, pl);
     G.events.drawMeteors(ctx);
     drawAim(t);
@@ -794,25 +794,33 @@
     c.save(); c.translate(d.x - 9, d.y - 18 - d.h + Math.sin(d.t * 3) * (d.h ? 0 : 0.8)); c.scale(0.56, 0.56); A.drawIcon(c, d.id); c.restore();
   }
   const playerPose = {};
+  // 말 탄 사람 그리기 (나·이웃 공통). a = 사람 그림 정보(x·y·dir·moving), 돌려주는 값 = 사람이 올라간 높이
+  GM.drawRiding = (c, a, pony, t) => {
+    const x = a.x, y = a.y;
+    if (a.dir === 1) pony.face = -1; else if (a.dir === 3) pony.face = 1; else pony.face = pony.face || 1;
+    pony.view = a.dir === 0 ? 'front' : a.dir === 2 ? 'back' : 'side'; pony.moving = a.moving; pony.x = x; pony.y = y + 2; pony.big = 1.85;
+    const view = pony.view, seat = G.ranch.SEAT[view], bob = G.ranch.bob(pony, t);
+    Object.assign(a, { hop: seat - 18 - bob, moving: false, dir: view === 'side' ? (pony.face === -1 ? 1 : 3) : a.dir, x: view === 'side' ? x - pony.face * 6 : x });
+    // 앞모습: 말 머리가 사람 가슴 앞을 가린다(사람 먼저). 옆·뒤: 말 위에 사람을 얹는다
+    const rider = () => { c.save(); c.beginPath(); c.rect(x - 80, y - 140, 160, 140 - seat + 5 + bob); c.clip(); A.actor.draw(c, a, t); c.restore(); };
+    if (view === 'front') { rider(); G.ranch.drawAnimal(c, pony, t, true); }
+    else { G.ranch.drawAnimal(c, pony, t, true); rider(); if (view === 'side') G.ranch.drawSaddle(c, pony, t); }
+    a.x = x;
+    return a.hop;
+  };
+  // 머리 위 이름표·말풍선 높이 (오너: 이름표가 얼굴을 가린다) — 콩알 위로, 말 타면 그만큼 더 위로
+  GM.TAG_Y = 92; GM.SAY_Y = 104;
   function drawPlayer(c, t) {
     // 조랑말 타기 (오너: 말 타는 자세 모름?): 말을 사람 키에 맞게 키우고, 사람은 옆모습으로 안장에 앉는다.
     // 말을 먼저 그리고, 사람은 안장 위(허리 위)만 잘라 얹은 뒤 안장·등자에 건 다리를 그린다
     const pony = !G.house.inside && G.ranch.ridingAnimal();
-    if (pony) { if (pl.dir === 1) pony.face = -1; else if (pl.dir === 3) pony.face = 1; else pony.face = pony.face || 1; pony.view = pl.dir === 0 ? 'front' : pl.dir === 2 ? 'back' : 'side'; pony.moving = pl.moving; pony.x = pl.x; pony.y = pl.y + 2; pony.big = 1.85; }
-    const view = pony && pony.view, seat = pony ? G.ranch.SEAT[view] : 0;
-    const rideDir = !pony ? pl.dir : view === 'side' ? (pony.face === -1 ? 1 : 3) : pl.dir, rideBob = pony ? G.ranch.bob(pony, t) : 0;
     // The paint pose must never change the elapsed action or equipped tool on the saved player.
     const a = Object.assign(playerPose, pl, {
-      t, hop: pony ? seat - 18 - rideBob : 0, tool: pl.hold && !pl.swing ? 'hand' : pl.tool,
-      x: pony && view === 'side' ? pl.x - pony.face * 6 : pl.x, dir: rideDir, moving: pony ? false : pl.moving,
+      t, hop: 0, tool: pl.hold && !pl.swing ? 'hand' : pl.tool,
       actionPhase: pl.swing, swing: pl.swing > 0 ? Math.sin(pl.swing * Math.PI) : 0,
     });
-    if (pony) {
-      // 앞모습: 말 머리가 사람 가슴 앞을 가린다(사람 먼저). 옆·뒤: 말 위에 사람을 얹는다
-      const rider = () => { c.save(); c.beginPath(); c.rect(pl.x - 80, pl.y - 140, 160, 140 - seat + 5 + rideBob); c.clip(); A.actor.draw(c, a, t); c.restore(); };
-      if (view === 'front') { rider(); G.ranch.drawAnimal(c, pony, t, true); }
-      else { G.ranch.drawAnimal(c, pony, t, true); rider(); if (view === 'side') G.ranch.drawSaddle(c, pony, t); }
-    } else A.actor.draw(c, a, t);
+    pl.lift = pony ? GM.drawRiding(c, a, pony, t) : 0;
+    if (!pony) A.actor.draw(c, a, t);
     // 콩알: 머리 위
     const breath = Math.sin(t * 2.6) * 0.6;
     A.kongal(c, a.x + (a.dir === 1 ? 2 : a.dir === 3 ? -2 : 0), pl.y - 68 + breath - (a.hop || 0), kg, t);
@@ -820,7 +828,7 @@
   function drawHeld(t) {
     const k = 1 - pl.holdT / 1.2;
     const rise = G.ease.outBack(Math.min(1, k * 4));
-    const y = pl.y - 60 - rise * 18;
+    const y = pl.y - 60 - (pl.lift || 0) - rise * 18;
     // 반짝 링
     const rk = (k * 2) % 1;
     ctx.strokeStyle = `rgba(255,240,160,${1 - rk})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(pl.x, y, 10 + rk * 16, 0, 6.28); ctx.stroke();

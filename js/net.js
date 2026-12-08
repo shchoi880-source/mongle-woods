@@ -345,7 +345,7 @@
     const look = JSON.stringify(p.look || {});
     // 기존 접속 정보에 선물 지원 여부를 함께 전달한다.
     const giftLook = JSON.stringify({ ...p.look, valuableGift: true });
-    return { name: (p.name || '?').slice(0, 8), look: (giftLook.length <= 400 ? giftLook : look).slice(0, 400), x: Math.round(p.x), y: Math.round(p.y), dir: p.dir | 0, mv: p.moving ? 1 : 0, tool: p.tool || 'hand', at: F.db.serverTimestamp() };
+    return { name: (p.name || '?').slice(0, 8), look: (giftLook.length <= 400 ? giftLook : look).slice(0, 400), x: Math.round(p.x), y: Math.round(p.y), dir: p.dir | 0, mv: p.moving ? 1 : 0, tool: (G.ranch && G.ranch.st.riding && !(G.house && G.house.inside) ? 'ride:' : '') + (p.tool || 'hand'), at: F.db.serverTimestamp() };
   }
   function syncPlayers(all) {
     const seen = new Set();
@@ -355,7 +355,7 @@
       let o = N.others[uid];
       let look = {}; try { look = JSON.parse(v.look || '{}'); } catch (e) { /* 기본 모습 */ }
       if (!o) { o = N.others[uid] = { uid, x: v.x, y: v.y, seed: Math.random() * 10, walk: 0 }; if (G.game.started) sys(`${ga(v.name)} 왔어요!`); }
-      Object.assign(o, { name: String(v.name || '?').slice(0, 8), look, valuableGift: look?.valuableGift === true, tx: +v.x || 0, ty: +v.y || 0, dir: v.dir | 0, moving: !!v.mv, tool: v.tool || 'hand' });
+      Object.assign(o, { name: String(v.name || '?').slice(0, 8), look, valuableGift: look?.valuableGift === true, tx: +v.x || 0, ty: +v.y || 0, dir: v.dir | 0, moving: !!v.mv, tool: String(v.tool || 'hand').replace(/^ride:/, '') || 'hand', ride: /^ride:/.test(v.tool || '') });
     }
     for (const uid of Object.keys(N.others)) if (!seen.has(uid)) { sys(`${ga(N.others[uid].name)} 집으로 돌아갔어요.`); delete N.others[uid]; }
     G.emit('net:players', {});
@@ -443,9 +443,13 @@
     for (const o of Object.values(N.others)) {
       if (o.x < rect.x - 60 || o.x > rect.x + rect.w + 60 || o.y < rect.y - 60 || o.y > rect.y + rect.h + 80) continue;
       Rq.push({ sy: o.y, draw: (c) => {
-        G.art.actor.draw(c, { species: 'human', look: o.look, x: o.x, y: o.y, dir: o.dir, moving: o.moving, walk: o.walk, tool: o.tool, seed: o.seed }, t);
-        N.tag(c, o.x, o.y - 62, o.name, '#fff6e6');
-        if (o.bubbleT > 0 && o.bubble) N.bubble(c, o.x, o.y - 76, o.bubble, Math.min(1, o.bubbleT));
+        const pose = { species: 'human', look: o.look, x: o.x, y: o.y, dir: o.dir, moving: o.moving, walk: o.walk, tool: o.tool, seed: o.seed };
+        // 이웃도 조랑말을 타고 있으면 말과 함께 그린다 (서버 규칙을 안 바꾸려고 tool 앞에 'ride:'를 붙여 보낸다)
+        let lift = 0;
+        if (o.ride) { o.pony = o.pony || { kind: 'pony', id: (o.seed || 1) * 7, born: -999 }; lift = G.game.drawRiding(c, pose, o.pony, t); }
+        else G.art.actor.draw(c, pose, t);
+        N.tag(c, o.x, o.y - G.game.TAG_Y - lift, o.name, '#fff6e6');
+        if (o.bubbleT > 0 && o.bubble) N.bubble(c, o.x, o.y - G.game.SAY_Y - lift, o.bubble, Math.min(1, o.bubbleT));
       } });
     }
   };
