@@ -105,7 +105,8 @@
       const f = form(o.f); if (!f) continue; const b = fp(o);
       const out = o.x < 0 || o.y < ROOM.wall || o.x + b.w > ROOM.w || o.y + b.h > ROOM.h;
       const door = f.layer !== 'rug' && o.x <= ROOM.door && ROOM.door < o.x + b.w && o.y + b.h === ROOM.h;
-      if (out || door) { const sp = H.findSpot(o); if (sp) { o.x = sp[0]; o.y = sp[1]; } }
+      // 겹침(v0.23.23 좌우 뒤집기로 저장된 r=1 가구가 이제 옆으로 돌아 자리가 바뀐 경우 등)도 빈 자리로, 없으면 앞모습으로
+      if (out || door || !H.canPlace(o, o.x, o.y, o)) { const sp = H.findSpot(o); if (sp) { o.x = sp[0]; o.y = sp[1]; } else if (o.r) { o.r = 0; const s2 = H.canPlace(o, o.x, o.y, o) ? null : H.findSpot(o); if (s2) { o.x = s2[0]; o.y = s2[1]; } } }
     }
   }
   H.syncRoom = syncRoom;
@@ -118,7 +119,9 @@
     for (const id of own.concat(st.items.map((o) => o.f), ((G.yard && G.yard.st.items) || []).map((o) => o.f))) H.see(id);
     return st.seen.map(form).filter((f) => f && !f.hidden);
   };
-  function fp(it) { const f = form(it.f); const sw = it.r % 2 && f.rot ? 1 : 0; return { w: sw ? f.h : f.w, h: sw ? f.w : f.h }; }
+  // 돌릴 수 있나: 침대(rot)·의자(rot4) + 옆·뒷모습 그림이 있는 가구
+  const turns = (f) => !!(f.rot || f.rot4 || G.itemArt?.rotates?.(f.id));
+  function fp(it) { const f = form(it.f); const sw = it.r % 2 && turns(f) && f.w !== f.h ? 1 : 0; return { w: sw ? f.h : f.w, h: sw ? f.w : f.h }; }
   H.fp = fp;
   // 놓을 수 있나 (ignore = 옮기는 중인 자기 자신)
   H.canPlace = (it, x, y, ignore) => {
@@ -641,9 +644,9 @@
       ctx.translate(0, -4 - Math.abs(Math.sin(t * 5)) * 2);
     }
     const fm = form(o.f);
-    if (!fm.rot && !fm.rot4 && (o.r & 1)) { ctx.translate(b.w * TILE, 0); ctx.scale(-1, 1); } // 좌우 뒤집기
+    if (!turns(fm) && (o.r & 1)) { ctx.translate(b.w * TILE, 0); ctx.scale(-1, 1); } // 좌우 뒤집기
     drawFurn(ctx, o, b.w, b.h);
-    if (!fm.rot && !fm.rot4 && (o.r & 1)) { ctx.translate(b.w * TILE, 0); ctx.scale(-1, 1); }
+    if (!turns(fm) && (o.r & 1)) { ctx.translate(b.w * TILE, 0); ctx.scale(-1, 1); }
     if (sel) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.lineDashOffset = -t * 12; ctx.strokeRect(1, 1, b.w * TILE - 2, b.h * TILE - 2); ctx.setLineDash([]); }
     ctx.restore();
   }
@@ -696,7 +699,7 @@
   function buildToolbar() {
     const $ = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; };
     toolbar = $('div', 'edit-bar');
-    const tip = $('div', 'edit-tip', G.input.isTouch() ? '가구를 눌러 고르고, 끌거나 빈 칸을 눌러 옮겨요' : '가구를 클릭해 고르고 끌어서 옮겨요 · 방향키 이동 · R 돌리기·뒤집기 · Del 넣기 · Z 되돌리기');
+    const tip = $('div', 'edit-tip', G.input.isTouch() ? '가구를 눌러 고르고, 끌거나 빈 칸을 눌러 옮겨요' : '가구를 클릭해 고르고 끌어서 옮겨요 · 방향키 이동 · R 돌리기 · Del 넣기 · Z 되돌리기');
     const row = $('div', 'edit-row');
     const b = (ico, label, fn, cls) => { const x = $('button', 'edit-btn' + (cls ? ' ' + cls : ''), `<span>${ico}</span><small>${label}</small>`); x.onclick = (e) => { e.stopPropagation(); G.audio.sfx('tap'); fn(); }; row.append(x); return x; };
     b('📦', '꺼내기', openPicker);
@@ -766,9 +769,9 @@
     const o = ed.sel; if (!o) { G.ui.toast('먼저 가구를 골라요.', { icon: '👆', ms: 1400 }); return; }
     const f = form(o.f);
     // 앞모습 그림뿐인 가구는 좌우 뒤집기(친구 제보: 돌리기가 안 된다 — 침대·의자 말고는 흔들리기만 했다)
-    if (!f.rot && !f.rot4) { pushUndo(); o.r = o.r & 1 ? 0 : 1; o.wob = 0.35; G.audio.sfx('pop'); changed(); return; }
+    if (!turns(f)) { pushUndo(); o.r = o.r & 1 ? 0 : 1; o.wob = 0.35; G.audio.sfx('pop'); changed(); return; }
     pushUndo();
-    const old = o.r; o.r = (o.r + (f.rot && !f.rot4 ? 1 : 1)) % 4;
+    const old = o.r; o.r = ((o.r || 0) + 1) % 4;
     if (!H.canPlace(o, o.x, o.y, o)) {
       const sp = H.findSpot(o); if (sp) { o.x = sp[0]; o.y = sp[1]; } else { o.r = old; ed.undo.pop(); G.audio.sfx('error'); return; }
     }

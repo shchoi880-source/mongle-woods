@@ -6,7 +6,7 @@
   const coloredFrames = new Map();
   const animalColors = new Map();
   for (const name of ['home', 'room', 'objects', 'decor', 'harvest', 'crops-a', 'crops-b', 'food-a', 'food-b', 'food-c',
-    'bugs-a', 'bugs-b', 'fish', 'water-life', 'ranch', 'rabbit', 'bugs-c', 'fish-b', 'water-life-b', 'furn-spring', 'furn-summer', 'furn-autumn', 'furn-winter', 'fish-c', 'fish-d', 'fish-e', 'fish-f', 'fish-g', 'fish-h', 'fish-i', 'fish-j', 'fish-k', 'fish-l', 'fish-m', 'fish-n', 'bugs-d', 'bugs-e', 'bugs-f', 'bugs-g', 'bugs-h', 'bugs-i', 'bugs-j', 'bugs-k', 'bugs-l', 'bugs-m', 'bugs-n', 'bugs-o', 'water-life-c', 'water-life-d', 'water-life-e', 'water-life-f', 'water-life-g', 'water-life-h', 'fossil-a', 'fossil-b', 'fossil-c', 'fossil-d']) {
+    'bugs-a', 'bugs-b', 'fish', 'water-life', 'ranch', 'rabbit', 'bugs-c', 'fish-b', 'water-life-b', 'furn-spring', 'furn-summer', 'furn-autumn', 'furn-winter', 'fish-c', 'fish-d', 'fish-e', 'fish-f', 'fish-g', 'fish-h', 'fish-i', 'fish-j', 'fish-k', 'fish-l', 'fish-m', 'fish-n', 'bugs-d', 'bugs-e', 'bugs-f', 'bugs-g', 'bugs-h', 'bugs-i', 'bugs-j', 'bugs-k', 'bugs-l', 'bugs-m', 'bugs-n', 'bugs-o', 'water-life-c', 'water-life-d', 'water-life-e', 'water-life-f', 'water-life-g', 'water-life-h', 'fossil-a', 'fossil-b', 'fossil-c', 'fossil-d', ...'abcdefghijklmnopq'.split('').map((k) => 'furn-rot-' + k)]) {
     const image = new Image();
     image.onload = () => { A.clearCache(); A.iconReset?.(); };
     image.src = 'assets/scenery/items/' + name + '.webp';
@@ -47,6 +47,35 @@
     try { const d = g.getImageData(0, 0, size, size).data; for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (d[(y * size + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } } catch (e) { x0 = 0; y0 = 0; x1 = size - 1; y1 = size - 1; }
     const b = x1 < 0 ? null : { sx: cx + x0, sy: cy + y0, sw: x1 - x0 + 1, sh: y1 - y0 + 1 };
     bboxes.set(key, b); return b;
+  }
+  // 가구 돌리기(오너: 가구 다 돌릴 수 있어야지) — furn-rot-?.webp 한 줄 = 가구 하나: 왼쪽 옆모습, 가운데 뒷모습.
+  // r: 0 앞 · 1 옆 · 2 뒤 · 3 옆(좌우 뒤집기)
+  const ROT = { sofa: ['a', 0], desk: ['a', 1], shelf: ['a', 2], wardrobe: ['b', 0], bench: ['b', 1], piano: ['b', 2],
+    bathtub: ['c', 0], fireplace: ['c', 1], aquarium: ['c', 2], flower_arch: ['d', 0], garden_swing: ['d', 1], tea_set: ['d', 2],
+    hammock: ['e', 0], woodpile: ['e', 1], sled: ['e', 2], tv: ['f', 0], radio: ['f', 1], fridge: ['f', 2],
+    stove: ['g', 0], teddy: ['g', 1], clock: ['g', 2], rocking_chair: ['h', 0], acorn_chair: ['h', 1], pumpkin_lamp: ['h', 2],
+    desk_fan: ['i', 0], surfboard: ['i', 1], melon_cushion: ['i', 2], parasol: ['j', 0], shell_lamp: ['j', 1], sakura_pot: ['j', 2],
+    birdcage: ['k', 0], flower_can: ['k', 1], maple_pot: ['k', 2], book_stack: ['l', 0], apple_basket: ['l', 1], snowman_doll: ['l', 2],
+    yarn_basket: ['m', 0], cocoa_table: ['m', 1], star_tree: ['m', 2], lamp: ['n', 0], rug: ['n', 1], cushion: ['n', 2],
+    crate: ['o', 0], table: ['o', 1], plant: ['o', 2], tree_pot: ['p', 0], floorlamp: ['p', 1], starlamp: ['p', 2],
+    cake: ['q', 0], globe: ['q', 1] };
+  function drawRot(g, it, W, H, r) {
+    const [k, row] = ROT[it.f], sheet = 'furn-rot-' + k, index = row * 3 + (r === 2 ? 1 : 0);
+    const image = imageReady(sheet), b = bbox(sheet, index); if (!image || !b) return false;
+    const front = frameFor({ f: it.f, r: 0, c: it.c }, W, H); if (!front) return false;
+    const fw = front[2], fh = front[3], f = G.data.get('furn', it.f) || {};
+    const turned = r !== 2 && f.w !== f.h; // 2칸 가구를 옆으로 → 바닥 자리가 세로 2칸
+    const boxW = turned ? W - 2 : fw, boxH = it.f === 'rug' ? fh : fh * (turned ? 1.3 : r === 2 ? 1.05 : 1.12);
+    const s = Math.min(boxW / b.sw, boxH / b.sh), w = b.sw * s, h = b.sh * s;
+    const x = (W - w) / 2, y = it.f === 'rug' ? (H - h) / 2 : H - h - 3;
+    const cell = image.naturalWidth / 3, ox = b.sx - ((index % 3) * cell + 4), oy = b.sy - (Math.floor(index / 3) * cell + 4);
+    const color = f.col ? it.c : 0;
+    g.save();
+    if (r === 3) { g.translate(x * 2 + w, 0); g.scale(-1, 1); }
+    if (palettes[color]) g.drawImage(recolor(image, sheet, index, color), ox, oy, b.sw, b.sh, x, y, w, h);
+    else g.drawImage(image, b.sx, b.sy, b.sw, b.sh, x, y, w, h);
+    g.restore();
+    return true;
   }
   const chair = [['home', 5, 26, 41], ['home', 7, 27, 42], ['home', 6, 26, 41], ['home', 7, 27, 42]];
   const bed = [['home', 0, 31, 66], ['home', 1, 59, 42]];
@@ -140,6 +169,8 @@
   }
 
   function drawFurniture(g, it, W, H, icon = false) {
+    const rr = (it.r || 0) & 3;
+    if (rr && !icon && ROT[it.f] && drawRot(g, it, W, H, rr)) return true;
     const frame = frameFor(it, W, H);
     if (!frame) return false;
     const [sheet, index, width, height, crop] = frame;
@@ -359,5 +390,5 @@
     const s = 27 / Math.max(w, h);
     return draw(g, sheet, i, (32 - w * s) / 2, (32 - h * s) / 2, w * s, h * s);
   }
-  G.itemArt = { furniture: drawFurniture, icon, acornTree, bug, fish, ranch, ranchIcon, cell, own };
+  G.itemArt = { rotates: (id) => !!ROT[id], furniture: drawFurniture, icon, acornTree, bug, fish, ranch, ranchIcon, cell, own };
 })(globalThis.G);
