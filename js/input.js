@@ -40,7 +40,7 @@
         else if (TOOL_KEYS.has(e.code)) I.emit('tool');
         else if (e.code === 'Tab' || e.code === 'KeyI' || e.code === 'KeyB') { I.menuTo = e.code === 'Tab' ? null : 'bag'; I.emit('menu'); e.preventDefault(); }
         else if (e.code === 'KeyM') I.emit('map');
-        else if (e.code === 'KeyR') I.toggleMode('run');
+        else if (e.code === 'KeyR') { if (G.house && G.house.editing) I.emit('tool'); else I.toggleMode('run'); } // 꾸미기 중 R = 돌리기
         else if (e.code === 'KeyC') I.toggleMode('sneak');
         else if (e.code === 'KeyT' || e.code === 'Slash') { I.emit('chat'); e.preventDefault(); }
         else if (e.code === 'Escape' || e.code === 'Backspace') I.emit('back');
