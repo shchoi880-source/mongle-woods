@@ -30,7 +30,9 @@
     for (let y = 0; y < IH; y++) for (let x = 0; x < IW; x++) if (land[y][x] && ((x + 0.5 - px) / prx) ** 2 + ((y + 0.5 - py) / pry) ** 2 < 1) land[y][x] = 2;
     // 선착장: 아래쪽 가운데 땅
     let dock = null; for (let y = IH - 1; y > 0 && !dock; y--) if (land[y][Math.floor(cx)] === 1) dock = { tx: Math.floor(cx), ty: y };
-    const isle = { seed, kind, K, land, dock, objs: [], bugs: [], fish: [], pick: [], pond: { x: px * TILE, y: py * TILE, rx: prx * TILE, ry: pry * TILE } };
+    // 섬마다 계절 하나 (달력 달 대신 — 오너: 봄여름가을겨울로 나눴잖아). 그 계절 지역의 곤충·물고기가 산다
+    const season = ['spring', 'summer', 'autumn', 'winter'][(seed >>> 5) % 4]; // 난수열을 건드리지 않게 시드에서 (섬 모양은 그대로)
+    const isle = { seed, kind, K, season, land, dock, objs: [], bugs: [], fish: [], pick: [], pond: { x: px * TILE, y: py * TILE, rx: prx * TILE, ry: pry * TILE } };
     const free = (x, y, pad = 1) => { for (let yy = y - pad; yy <= y + pad; yy++) for (let xx = x - pad; xx <= x + pad; xx++) if (!land[yy] || land[yy][xx] !== 1) return false; if (Math.abs(x - dock.tx) < 3 && y > dock.ty - 4) return false; return !isle.objs.some((o) => Math.abs(o.tx - x) < 2 && Math.abs(o.ty - y) < 2); };
     const spot = (pad) => { for (let k = 0; k < 200; k++) { const x = 1 + Math.floor(R() * (IW - 2)), y = 1 + Math.floor(R() * (IH - 2)); if (free(x, y, pad)) return { x, y }; } return null; };
     for (let i = 0; i < K.trees; i++) { const p = spot(1); if (p) isle.objs.push({ k: kind === 'fruit' || R() < 0.35 ? 'fruit' : R() < 0.3 ? 'pine' : 'tree', tx: p.x, ty: p.y, shook: false, chop: 0, shakeT: 0 }); }
@@ -60,7 +62,7 @@
     });
   }
   function spawnBug() {
-    const m = G.time.month(), list = G.data.all('bugs').filter((s) => (s.cloud || s.months.includes(m)) && !s.high && s.loc !== 'water' && s.loc !== 'surface' && s.beh !== 'G');
+    const list = G.data.all('bugs').filter((s) => (s.cloud || G.eco.regionsOf(s).includes(I.season)) && !s.high && s.loc !== 'water' && s.loc !== 'surface' && s.beh !== 'G');
     if (!list.length) return;
     const fl = I.objs.filter((o) => o.k === 'flower' || o.k === 'tree' || o.k === 'fruit');
     const o = fl[Math.floor(Math.random() * fl.length)] || I.dock;
@@ -70,8 +72,8 @@
     I.bugs.push({ sp, x, y, hx: x, hy: y, seed: Math.random() * 10, alt: 6, baseAlt: 6, face: 1, t: 0, fade: 0, state: 'idle', v: 0, size: Math.round((sz[0] + Math.random() * (sz[1] - sz[0])) * 10) / 10 });
   }
   function islandFishWeights() {
-    const m = G.time.month(), h = G.time.hour();
-    const list = G.data.all('fish').filter((s) => s.loc !== 'sea' && s.months.includes(m) && s.hours.some(([a, b]) => h >= a && h < b));
+    const h = G.time.hour();
+    const list = G.data.all('fish').filter((s) => s.loc !== 'sea' && (s.cloud || G.eco.regionsOf(s).includes(I.season)) && s.hours.some(([a, b]) => h >= a && h < b));
     return islandWeights(list, 'fish');
   }
   function spawnFish() {
@@ -100,7 +102,7 @@
     for (let i = 0; i < I.K.fish; i++) spawnFish();
     pl.x = I.dock.tx * TILE + 16; pl.y = (I.dock.ty - 1) * TILE + 16; pl.dir = 2;
     G.game.mover = move; G.scene.push('cloudisle'); G.audio.sfx('chime');
-    setTimeout(() => G.ui.toast(`${I.K.icon} ${I.K.name}에 도착! 다 놀았으면 아래 구름배로 돌아가요.`, { icon: '☁️', ms: 3200 }), 400);
+    setTimeout(() => G.ui.toast(`${I.K.icon} ${({ spring: '봄', summer: '여름', autumn: '가을', winter: '겨울' })[I.season]} ${I.K.name}에 도착! 다 놀았으면 아래 구름배로 돌아가요.`, { icon: '☁️', ms: 3200 }), 400);
     G.emit('cloudisle:enter', { kind: I.kind });
   };
   CI.exit = () => {
@@ -389,7 +391,7 @@
     }
     // 이름표
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    const label = `${I.K.icon} ${I.K.name}`, s = Math.min(2, G.cam.PX);
+    const label = `${I.K.icon} ${({ spring: '봄', summer: '여름', autumn: '가을', winter: '겨울' })[I.season]} ${I.K.name}`, s = Math.min(2, G.cam.PX);
     const age = G.game.t - (I.t0 ?? (I.t0 = G.game.t)); if (age > 6) return; ctx.globalAlpha = Math.min(1, 6 - age);
     ctx.font = G.fontPx(14 * s); const tw = ctx.measureText(label).width + 26 * s, by = cv.height * 0.26;
     ctx.fillStyle = 'rgba(255,250,241,0.94)'; ctx.beginPath(); ctx.roundRect(cv.width / 2 - tw / 2, by, tw, 26 * s, 12); ctx.fill();

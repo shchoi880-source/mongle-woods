@@ -35,7 +35,7 @@
     if (w.fx === 'rainbow') add('rainbow', '', 3);
     if (w.type === 'rain') add('rain', '', 2); else if (w.type === 'snow') add('snow', '', 2); else if (w.type === 'clear') add('clear');
     if (h >= 21 || h < 4) add('night', '', 2); else if (h >= 5 && h < 9) add('morning', '', 2);
-    add(G.time.season());
+    add(G.world && G.world.map ? G.world.seasonHere() : G.time.season()); // 지금 있는 지역의 계절 이야기
     if (recent(mem.catchAt)) add('catch', mem.catch, 3);
     if (recent(mem.look, 20)) add('look', '', 3);
     if (recent(mem.cookAt, 15)) add('cook', mem.cook, 2);

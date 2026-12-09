@@ -29,7 +29,7 @@
     const id = pick(ids.length ? ids : Object.keys(N.VILLAGERS)); return { who: id, wname: N.VILLAGERS[id].name };
   }
   function make() {
-    const m = G.time.month(), season = G.farm.SEASON_OF(m), kinds = [];
+    const season = ['spring', 'summer', 'autumn', 'winter'][rint(0, 3)], kinds = []; // 달력 대신 아무 계절 작물 (씨앗은 지역 가판대에서 다 판다)
     kinds.push(() => { const n = rint(2, 4); return { cat: 'bug', n, sk: 'bug', stars: 1, coin: n * 250, why: '곤충 표본 상자를 채우고 싶어서' }; });
     kinds.push(() => { const n = rint(2, 3); return { cat: 'fish', n, sk: 'fish', stars: 1, coin: n * 280, why: '저녁 반찬 고민이라' }; });
     kinds.push(() => { const sp = pick(G.data.all('bugs').filter((s) => s.tier <= 2 && !s.high && !s.cloud)); return sp && { id: 'bug:' + sp.id, n: 1, sk: 'bug', stars: 2, coin: Math.round(sp.val * 2), why: `${G.josa(sp.name, '을/를')} 꼭 한번 보고 싶어서` }; });
