@@ -77,7 +77,18 @@
   G.TRENDS.push({ id: 'sea', name: '바다생물', test: (it) => it.cat === 'sea' });
 
   const LOW = 0.42;
+  // 예전 바다생물 20종도 달력 달 대신 지역 계절로 (오너: 봄여름가을겨울로 나눴잖아 / 왜 나오는 월이 있는 거지?)
+  // 1년 내내 → 어느 바닷가나, 아니면 달이 두 달 이상 겹치는 계절의 바닷가(없으면 가장 많이 겹치는 곳)에서 1년 내내
+  const SEA_SM = { spring: [3, 4, 5], summer: [6, 7, 8], autumn: [9, 10, 11], winter: [12, 1, 2] };
+  const seaRegions = (s) => {
+    if (s.region) return [s.region];
+    if (!s.months || s.months.length >= 12) return Object.keys(SEA_SM);
+    const sc = (q) => SEA_SM[q].filter((m) => s.months.includes(m)).length;
+    const qs = Object.keys(SEA_SM).filter((q) => sc(q) >= 2);
+    return qs.length ? qs : [Object.keys(SEA_SM).sort((a, b) => sc(b) - sc(a))[0]];
+  };
   const T = G.tide = {
+    regionsOf: seaRegions,
     pools: [], poolsDay: -1,
     low: () => G.time.tide() < LOW,
     // 다음 썰물까지 남은 시간(분) — 신문·안내용
@@ -93,12 +104,11 @@
         if (W.tile(x, y + 1) !== T2.SEA && W.tile(x + 1, y) !== T2.SEA && W.tile(x - 1, y) !== T2.SEA) continue;
         const q = W.seasonAt(x, y); (byQ[q] || (byQ[q] = [])).push([x, y]);
       }
-      const month = G.time.dayDate(day).m;
       let k = 0;
       for (const q of ['spring', 'summer', 'autumn', 'winter']) {
         const cand = byQ[q] || [];
-        // 새 바다 생물은 제 마을 바닷가에서만, 예전 것은 달력대로
-        const pool = D.all('sea').filter((s) => (s.region ? s.region === q : s.months.includes(month)));
+        // 바다 생물은 사는 지역 바닷가에서 1년 내내
+        const pool = D.all('sea').filter((s) => seaRegions(s).includes(q));
         for (let n = 0, tries = 0; n < 3 && cand.length && tries < 20; tries++) {
           const [x, y] = cand.splice(Math.floor(R() * cand.length), 1)[0];
           if (T.pools.some((p) => Math.abs(p.tx - x) < 4 && Math.abs(p.ty - y) < 4)) continue;
