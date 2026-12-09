@@ -13,7 +13,7 @@
     // 조랑말은 상점에서 팔지 않는다 — 누구나 한 마리, 집 옆에 풀어 둠 (오너: 목장이면 뭘 생산하는 놈을 넣어야지)
     pony: { name: '조랑말', baby: '아기 조랑말', price: 5000, prod: null, hrs: 1, col: ['#c98e5a', '#7a4f2e'], free: true },
   };
-  const NAMES = { chicken: ['꼬꼬', '삐약', '노른', '깃털'], cow: ['얼룩', '우유', '음매', '구름'], sheep: ['보들', '복슬', '털뭉', '솜솜'], pig: ['꿀꿀', '분홍', '토실토실', '코코'], pony: ['바람', '달리', '갈기', '방울말'], rabbit: ['보송', '깡총', '솜이', '당근'] };
+  const NAMES = { chicken: ['꼬꼬', '삐약', '노른', '깃털'], cow: ['얼룩', '우유', '음매', '구름'], sheep: ['보들', '복슬', '털뭉', '솜솜'], pig: ['꿀꿀', '분홍', '토실토실', '코코'], pony: ['바람', '달리', '갈기', '방울말', '초롱', '밤톨', '구름', '별똥'], rabbit: ['보송', '깡총', '솜이', '당근'] };
   D.add('items', [
     { id: 'egg', name: '달걀', cat: 'ranch', val: 120, stack: 10 },
     { id: 'gold_egg', name: '황금 달걀', cat: 'ranch', val: 1500, stack: 10 },
@@ -133,7 +133,7 @@
   }
   RC.buy = (kind) => {
     const k = KINDS[kind];
-    if (k.free) return { ok: false, why: '조랑말은 집 옆에 한 마리 있어요.' };
+    if (k.free) return { ok: false, why: '조랑말은 집 둘레에 풀어 놓고 키워요.' };
     if (RC.penAnimals().length >= RC.capacity()) return { ok: false, why: `목장이 꽉 찼어요. (${RC.capacity()}마리 · 땅굴상점에서 목장을 넓히거나 집을 넓히면 늘어나요)` };
     if (!RC.ensurePen()) return { ok: false, why: '집 근처에 울타리를 세울 자리가 없어요.' };
     if (!G.wallet.spend(k.price, 'animal')) return { ok: false, why: '몽이 조금 모자라요.' };
@@ -271,42 +271,62 @@
   };
 
   // 풀어 둔 조랑말: 집(목장) 옆 자리 둘레를 천천히 거닒. 멀리 있으면(내린 자리) 걸어서 돌아옴
-  let homeKey = '', home = null;
-  RC.ponyHome = () => {
-    const W = G.world, m = W.map; if (!m) return null;
+  // 오너: 말을 왜 한곳에 모아 놔 / 여러 마리는 좋은데 8마리쯤, 적당히 — 집(목장) 둘레 풀밭에 서로 4칸 넘게 떨어진 자리 8곳
+  RC.PONIES = 8;
+  let homeKey = '', homes = [];
+  RC.ponySpots = () => {
+    const W = G.world, m = W.map; if (!m) return [];
     const p = st.pen, door = m.plots.tent.door, key = p ? p.x + ',' + p.y + ',' + p.w + ',' + p.h : 'd' + door.x + ',' + door.y;
-    if (key === homeKey && home) return home;
+    if (key === homeKey && homes.length) return homes;
     const inPen = (x, y) => p && x >= p.x - 2 && x <= p.x + p.w + 1 && y >= p.y - 2 && y <= p.y + p.h + 1;
-    const open = (cx, cy) => { for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 2; x <= cx + 2; x++) if (!W.walkableTile(x, y) || inPen(x, y) || (G.farm && G.farm.inField(x, y))) return false; return true; };
+    const nearDoor = (x, y) => Math.abs(x - door.x) <= 3 && y >= door.y - 4 && y <= door.y + 3;
+    const open = (cx, cy) => { for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 2; x <= cx + 2; x++) if (!W.walkableTile(x, y) || W.tile(x, y) !== G.TERR.GRASS || inPen(x, y) || nearDoor(x, y) || (G.farm && G.farm.inField(x, y))) return false; return true; };
     const s = -(G.farm && G.farm.homeSide ? G.farm.homeSide() : 1);
-    const an = p ? [p.x + (s > 0 ? p.w + 4 : -5), p.y + p.h / 2] : [door.x + s * 4, door.y + 3];
-    let best = null, bd = 1e9;
-    for (let y = Math.round(an[1]) - 8; y <= an[1] + 8; y++) for (let x = Math.round(an[0]) - 10; x <= an[0] + 10; x++) {
-      const d = (x - an[0]) ** 2 + (y - an[1]) ** 2; if (d < bd && open(x, y)) { bd = d; best = [x, y]; }
-    }
-    homeKey = key; home = best ? { x: (best[0] + 0.5) * TILE, y: (best[1] + 0.5) * TILE } : { x: (door.x + 0.5) * TILE, y: (door.y + 2.5) * TILE };
-    return home;
+    const an = p ? [p.x + (s > 0 ? p.w + 5 : -6), p.y + p.h / 2] : [door.x + s * 5, door.y + 3];
+    const cand = [];
+    for (let y = Math.round(an[1]) - 12; y <= an[1] + 12; y++) for (let x = Math.round(an[0]) - 16; x <= an[0] + 16; x++) if (open(x, y)) cand.push([x, y, (x - an[0]) ** 2 + (y - an[1]) ** 2 * 1.4]);
+    cand.sort((a, b) => a[2] - b[2]);
+    const pick = [];
+    for (const c of cand) { if (pick.length >= RC.PONIES) break; if (pick.every((q) => Math.abs(q[0] - c[0]) + Math.abs(q[1] - c[1]) >= 5)) pick.push(c); }
+    if (!pick.length) pick.push([door.x, door.y + 3]);
+    homeKey = key; homes = pick.map(([x, y]) => ({ x: (x + 0.5) * TILE, y: (y + 0.5) * TILE }));
+    return homes;
+  };
+  // 오너: 돌아다니게 하자 — 저마다 자리 둘레를 거닐다가, 가끔 길이 트인 다른 자리로 천천히 걸어감 (건물·물·나무는 넘지 않게)
+  const clearLine = (x0, y0, x1, y1) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 12); for (let k = 1; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n; if (!G.world.walkableTile(Math.floor(x / TILE), Math.floor(y / TILE)) || G.world.fenced(Math.floor(x / TILE), Math.floor(y / TILE))) return false; } return true; };
+  RC.ponyHome = (a) => {
+    const hs = RC.ponySpots(); if (!hs.length) return null;
+    if (!a) return hs[0];
+    if (a.hi === undefined || a.hi >= hs.length) a.hi = Math.max(0, st.animals.filter((x) => x.kind === 'pony').indexOf(a)) % hs.length;
+    return hs[a.hi];
   };
   function roamFree(a, dt) {
-    const h = RC.ponyHome(); if (!h) return;
-    const far = u.dist(a.x, a.y, h.x, h.y) > TILE * 3;
-    if (far) { a.tx = h.x; a.ty = h.y; }
+    const h = RC.ponyHome(a); if (!h) return;
+    const far = u.dist(a.x, a.y, h.x, h.y) > TILE * 3.5;
+    if (far && !a.trip) { a.tx = h.x; a.ty = h.y; }
     else if (!a.tx || u.dist(a.x, a.y, a.tx, a.ty) < 4) {
-      const tx = h.x + (Math.random() * 2 - 1) * TILE * 1.6, ty = h.y + (Math.random() * 2 - 1) * TILE * 0.9;
-      if (G.world.walkableTile(Math.floor(tx / TILE), Math.floor(ty / TILE))) { a.tx = tx; a.ty = ty; }
-      a.wait = 2 + Math.random() * 4; return;
+      a.trip = false;
+      const hs = RC.ponySpots(), taken = new Set(st.animals.filter((x) => x.kind === 'pony' && x !== a).map((x) => x.hi)), free = hs.filter((q, i) => !taken.has(i)), o = free[Math.floor(Math.random() * free.length)] || h;
+      if (Math.random() < 0.3 && o !== h && u.dist(o.x, o.y, h.x, h.y) < TILE * 12 && clearLine(a.x, a.y, o.x, o.y)) { a.hi = hs.indexOf(o); a.tx = o.x; a.ty = o.y; a.trip = true; a.wait = 1 + Math.random() * 2; return; }
+      const tx = h.x + (Math.random() * 2 - 1) * TILE * 2, ty = h.y + (Math.random() * 2 - 1) * TILE * 1.2;
+      if (clearLine(a.x, a.y, tx, ty)) { a.tx = tx; a.ty = ty; }
+      a.wait = 1.5 + Math.random() * 4; return;
     }
-    const dx = a.tx - a.x, dy = a.ty - a.y, len = Math.hypot(dx, dy) || 1, sp = (far ? 55 : 18) * dt;
+    const dx = a.tx - a.x, dy = a.ty - a.y, len = Math.hypot(dx, dy) || 1, sp = (far && !a.trip ? 55 : 20) * dt;
     a.x += dx / len * Math.min(sp, len); a.y += dy / len * Math.min(sp, len); a.face = dx < 0 ? -1 : 1; a.moving = true;
   }
-  // 누구나 조랑말 한 마리 (예전에 산 조랑말은 그대로 — 모두 다 큰 말로, 밖에 풀어 둠)
+  // 누구나 조랑말 8마리 (예전에 산 조랑말도 그대로 — 모두 다 큰 말로, 밖에 풀어 둠)
   RC.ensurePony = () => {
     const d = G.time.day();
     for (const a of st.animals) if (KINDS[a.kind].free) { if (d - a.born < 1) a.born = d - 1; a.outside = false; }
-    if (st.animals.some((a) => a.kind === 'pony')) return;
-    const h = RC.ponyHome(); if (!h) return;
-    st.animals.push({ id: ++st.seq, kind: 'pony', name: '바람', x: h.x, y: h.y, born: d - 1, love: 0, pet: -1, petAt: 0, fed: -1, ready: false, gold: false, tx: 0, ty: 0, wait: 1 });
-    G.save.mark('animal');
+    const hs = RC.ponySpots(); if (!hs.length) return;
+    let n = st.animals.filter((a) => a.kind === 'pony').length;
+    const used = st.animals.map((a) => a.name), pool = NAMES.pony.filter((x) => !used.includes(x));
+    for (; n < RC.PONIES; n++) {
+      const h = hs[n % hs.length];
+      st.animals.push({ id: ++st.seq, kind: 'pony', name: pool.shift() || '조랑말' + (n + 1), x: h.x, y: h.y, born: d - 1, love: 0, pet: -1, petAt: 0, fed: -1, ready: false, gold: false, tx: 0, ty: 0, wait: 1 + Math.random() * 3 });
+      G.save.mark('animal');
+    }
   };
 
   // ---------- 그리기 ----------
