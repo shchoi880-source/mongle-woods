@@ -742,6 +742,7 @@
       } else if (k === 'post' || k === 'tent' || k === 'house') {
         const sp = A.building(k === 'tent' ? ['tent', 'cabin', 'smallhouse', 'bighouse', 'dreamhouse'][G.nest.st.stage] || 'tent' : k, os, night);
         R.push({ sy: foot - (k === 'stall' ? 30 : 2), draw: (c) => c.drawImage(sp, bx - 16, by - 44, 160, 140) });
+        if (k === 'tent' && G.house.drawYard) { const ys = G.nest.st.stage || 0; R.push({ sy: foot - 1, draw: (c) => G.house.drawYard(c, ys, bx, foot, GM.t) }); }
       } else if (k === 'lantern') {
         const sp = A.prop(o.n <= G.lantern.count() ? 'lantern_lit' : 'lantern', os, night);
         R.push({ sy: foot - 4, draw: (c) => drawShaky(c, sp, bx + 16, foot - 4, -32, -76, o, 96, 80, 0.04) });
