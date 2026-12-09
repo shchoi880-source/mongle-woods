@@ -296,7 +296,7 @@
   }
   function afterSwap() {
     G.game.autoStop('visit'); G.fishing.cancel(true);
-    G.art.season = G.time.season(); G.art.clearCache(); G.art.dropChunks && G.art.dropChunks();
+    G.art.season = G.world.map ? G.world.seasonHere() : G.time.season(); G.art.clearCache(); G.art.dropChunks && G.art.dropChunks();
     G.npc.init(); G.eco.clear(); G.game.resize(); G.ui.refreshHud();
   }
 
