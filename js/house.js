@@ -640,7 +640,10 @@
       ctx.fillStyle = ok ? 'rgba(127,211,184,0.35)' : 'rgba(255,107,107,0.35)'; ctx.fillRect(0, 0, b.w * TILE, b.h * TILE);
       ctx.translate(0, -4 - Math.abs(Math.sin(t * 5)) * 2);
     }
+    const fm = form(o.f);
+    if (!fm.rot && !fm.rot4 && (o.r & 1)) { ctx.translate(b.w * TILE, 0); ctx.scale(-1, 1); } // 좌우 뒤집기
     drawFurn(ctx, o, b.w, b.h);
+    if (!fm.rot && !fm.rot4 && (o.r & 1)) { ctx.translate(b.w * TILE, 0); ctx.scale(-1, 1); }
     if (sel) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.lineDashOffset = -t * 12; ctx.strokeRect(1, 1, b.w * TILE - 2, b.h * TILE - 2); ctx.setLineDash([]); }
     ctx.restore();
   }
@@ -693,11 +696,11 @@
   function buildToolbar() {
     const $ = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; };
     toolbar = $('div', 'edit-bar');
-    const tip = $('div', 'edit-tip', G.input.isTouch() ? '가구를 눌러 고르고, 끌거나 빈 칸을 눌러 옮겨요' : '가구를 클릭해 고르고 끌어서 옮겨요 · 방향키 이동 · R 회전 · Del 넣기 · Z 되돌리기');
+    const tip = $('div', 'edit-tip', G.input.isTouch() ? '가구를 눌러 고르고, 끌거나 빈 칸을 눌러 옮겨요' : '가구를 클릭해 고르고 끌어서 옮겨요 · 방향키 이동 · R 돌리기·뒤집기 · Del 넣기 · Z 되돌리기');
     const row = $('div', 'edit-row');
     const b = (ico, label, fn, cls) => { const x = $('button', 'edit-btn' + (cls ? ' ' + cls : ''), `<span>${ico}</span><small>${label}</small>`); x.onclick = (e) => { e.stopPropagation(); G.audio.sfx('tap'); fn(); }; row.append(x); return x; };
     b('📦', '꺼내기', openPicker);
-    b('↻', '돌리기', rotateSel);
+    b('↻', '돌리기', rotateSel); // 침대·의자는 방향, 나머지는 좌우 뒤집기
     b('🎒', '넣기', storeSel);
     b('🎨', '벽지·바닥', openWallpaper);
     b('↶', '되돌리기', undo);
@@ -762,7 +765,8 @@
   function rotateSel() {
     const o = ed.sel; if (!o) { G.ui.toast('먼저 가구를 골라요.', { icon: '👆', ms: 1400 }); return; }
     const f = form(o.f);
-    if (!f.rot && !f.rot4) { o.wob = 0.3; G.audio.sfx('bump'); return; }
+    // 앞모습 그림뿐인 가구는 좌우 뒤집기(친구 제보: 돌리기가 안 된다 — 침대·의자 말고는 흔들리기만 했다)
+    if (!f.rot && !f.rot4) { pushUndo(); o.r = o.r & 1 ? 0 : 1; o.wob = 0.35; G.audio.sfx('pop'); changed(); return; }
     pushUndo();
     const old = o.r; o.r = (o.r + (f.rot && !f.rot4 ? 1 : 1)) % 4;
     if (!H.canPlace(o, o.x, o.y, o)) {
