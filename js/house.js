@@ -784,6 +784,17 @@
     ctx.stroke();
     ctx.restore();
   }
+  // 지우개는 '보이는 벽'을 맞춘다 (친구 제보: 지우기가 안 됨 — 벽은 제 칸보다 위로 솟아 그려져서,
+  // 눈에 보이는 벽을 누르면 실제로는 그 위 빈 칸을 누른 셈이었다). 앞(아래)에 있는 벽부터
+  function wallAtVisual(px, py) {
+    const cx = Math.floor(px / TILE), cy = Math.floor(py / TILE);
+    for (let y = cy + 2; y >= cy - 1; y--) for (const x of [cx, cx - 1, cx + 1]) {
+      const m = st.walls[x + ',' + y]; if (!m) continue;
+      const R = (WMAT[m] || WMAT.wood).R, q = wallParts(x, y), bx = x * TILE, by = y * TILE;
+      if (px >= bx + Math.min(q.hx0, 10) - 2 && px <= bx + Math.max(q.hx1, 22) + 2 && py >= by + q.vy0 - R - 2 && py <= by + Math.max(q.vy1, 22) + 6) return x + ',' + y;
+    }
+    return null;
+  }
   // 벽을 칠할 수 있는 칸: 방 안, 문 앞 아님, 가구(러그 제외) 없음
   function wallOk(x, y) {
     if (x < 0 || y < ROOM.wall || x >= ROOM.w || y >= ROOM.h) return false;
@@ -880,6 +891,7 @@
       const render = () => {
         body.innerHTML = '';
         const row = document.createElement('div'); row.className = 'chips';
+        const er = document.createElement('button'); er.className = 'chip'; er.innerHTML = '🧽 지우개'; er.onclick = () => { close(); setWall('erase'); }; row.append(er);
         for (const [id, M] of Object.entries(WMAT)) {
           const own = st.wmat.includes(id);
           const c = document.createElement('button'); c.className = 'chip';
@@ -893,9 +905,13 @@
           };
           row.append(c);
         }
-        const er = document.createElement('button'); er.className = 'chip'; er.innerHTML = '🧽 지우개'; er.onclick = () => { close(); setWall('erase'); }; row.append(er);
         body.append(row);
-        const n = document.createElement('div'); n.className = 'muted small'; n.textContent = '재료를 고르고 바닥을 누른 채 끌면 지나간 칸에 벽이 서요. 모서리는 저절로 이어져요. 나무 판벽은 무료, 다른 재료는 한 번 사면 무제한이에요. 문 앞 한 칸과 가구 자리는 비워 둬요.'; body.append(n);
+        if (Object.keys(st.walls).length) {
+          const all = document.createElement('button'); all.className = 'btn small'; all.textContent = '🗑️ 벽 전부 지우기';
+          all.onclick = async () => { if (!(await G.ui.confirm('방에 그린 벽을 전부 지울까요? (되돌리기로 다시 살릴 수 있어요)'))) return; pushUndo(); st.walls = {}; changed(); G.audio.sfx('close'); close(); G.ui.toast('벽을 전부 지웠어요.', { icon: '🧽' }); };
+          body.append(all);
+        }
+        const n = document.createElement('div'); n.className = 'muted small'; n.textContent = '재료를 고르고 바닥을 누른 채 끌면 지나간 칸에 벽이 서요. 모서리는 저절로 이어져요. 지우개로는 보이는 벽을 누르거나 문질러요. 나무 판벽은 무료, 다른 재료는 한 번 사면 무제한이에요. 문 앞 한 칸과 가구 자리는 비워 둬요.'; body.append(n);
       };
       render();
     });
@@ -945,7 +961,7 @@
       if (kind === 'move' && !ed.stroke) return;
       const x = Math.floor(p.x / TILE), y = Math.floor(p.y / TILE), k = x + ',' + y;
       if (kind === 'down') { pushUndo(); ed.stroke = true; }
-      if (ed.wall === 'erase') { if (st.walls[k]) { delete st.walls[k]; G.audio.sfx('step', { surf: 'wood', vol: 1.5 }); } }
+      if (ed.wall === 'erase') { const hk = wallAtVisual(p.x, p.y); if (hk) { delete st.walls[hk]; G.audio.sfx('step', { surf: 'wood', vol: 1.5 }); } }
       else if (st.walls[k] !== ed.wall && wallOk(x, y)) { st.walls[k] = ed.wall; G.audio.sfx('step', { surf: 'wood', vol: 1.5 }); }
       return;
     }
