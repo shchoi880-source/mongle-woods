@@ -150,7 +150,8 @@
       if (![[0, 1], [1, 0], [-1, 0], [0, -1]].every(([dx, dy]) => W.isWater(W.tile(tx + dx, ty + dy)))) continue;
       if (Math.abs(tx - ptx) < 2 && Math.abs(ty - pty) < 2) continue;
       // 오너: 잡히는 게 무작위면 재미없다 — 그림자가 생길 때 어떤 물고기인지 정하고, 그 물고기가 잡힌다 (크기·모양·상어 지느러미로 미리 알 수 있게)
-      const look = u.pickW(townFishWeights(wk, month, hour), R())?.s;
+      // 낚싯대 업그레이드(희귀 배율)는 그림자가 생길 때 반영 — 예전엔 그림자 때 종이 정해져서 마을에선 낚싯대 효과가 없었다(구름섬만 있었음)
+      const look = u.pickW(F.rodWeights(townFishWeights(wk, month, hour)), R())?.s;
       if (!look) continue;
       fish.push({ kind: 'fish', loc: wk, sp: look, shadow: look.shadow || 2, slim: look.shape === 'eel' || look.shape === 'long', fin: /shark|shark$/.test(look.id) || look.fin, len: fishLen(look), x: tx * TILE + 16, y: ty * TILE + 16, ang: R() * 6.28, spd: 0, t: 0, seed: R() * 10, state: 'swim', fade: 0 });
       return;
