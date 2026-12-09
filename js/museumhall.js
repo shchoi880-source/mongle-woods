@@ -119,6 +119,14 @@
     put(ps[0], bx + L.h[0], yb + L.h[1], L.h[2], L.h[3], L.h[4]);
     return cv;
   }
+  // 사는 지역 (달력 달 대신 — 마을이 계절 지역으로 나뉜 뒤로 달은 쓰지 않는다)
+  const SN = { spring: '🌸 봄 마을', summer: '☀️ 여름 바닷가', autumn: '🍁 가을 숲', winter: '❄️ 겨울 산' };
+  function regionText(s) {
+    const r = s.r; if (s.kind === 'fossil') return '';
+    if (r.high) return '⛰️ 고지대';
+    const qs = s.kind === 'sea' ? G.tide.regionsOf(r) : G.eco.regionsOf(r);
+    return qs.length >= 4 ? '어느 마을이나' : qs.map((q) => SN[q]).join(' · ');
+  }
   function showCard(s, where, when) {
     const r = s.r, has = donated(s), id = iconId(s), fossil = s.kind === 'fossil';
     const caught = fossil ? has : G.collect.has(s.kind, r.ix);
@@ -137,7 +145,7 @@
       const row = (k, v) => { const d = document.createElement('div'); d.className = 'dexrow'; d.innerHTML = `<b></b><span></span>`; d.querySelector('b').textContent = k; d.querySelector('span').textContent = v; info.append(d); };
       if (!fossil) {
         row('희귀도', '★'.repeat(r.tier || 1) + '☆'.repeat(Math.max(0, 5 - (r.tier || 1))) + ' ' + (TIER[r.tier] || ''));
-        row('만나는 때', r.cloud ? '언제나 (구름섬에서만)' : `${when}${r.hours ? ' · ' + hours(r.hours) : ''}`);
+        row('만나는 곳', r.cloud ? '☁️ 구름섬에서만' : `${when}${r.hours ? ' · ' + hours(r.hours) : ''}`);
         row('만나는 곳', r.cloud ? '☁️ 구름섬' : r.high ? `북쪽 고지대 ${where}` : where);
         if (has || caught) row('크기 기록', best ? `${best}${unit}` : '아직 재 보지 않았어요');
       } else {
@@ -160,10 +168,9 @@
     if (tg.doc) { await G.museum.talk(); slots = buildSlots(MH.hall); return; }
     if (tg.view) { G.museumView.open(MH.hall); return; }
     const s = tg.s, r = s.r, say = (text) => ({ who: 'slowpoke', text });
-    const months = (m) => !m || m.length >= 12 ? '1년 내내' : m.length ? `${m[0]}~${m[m.length - 1]}월` : '';
     const where = LOC[r.loc] || (s.kind === 'sea' ? '썰물 때 바닷가 웅덩이' : s.kind === 'fossil' ? '땅의 금 간 자국' : '');
     // 조립 전엔 조각 하나씩 카드로 보고(오너), 다 모았는데 아직 안 맞췄으면 카드를 닫은 뒤 박사님이 맞출지 물어본다
-    await showCard(s, where, months(r.months));
+    await showCard(s, where, regionText(s));
     if (s.kind === 'fossil' && r.dino && G.museum.dinoDone(r.dino) && !G.museum.dinoBuilt(r.dino)) await G.museum.askBuild(r.dino);
   }
 
@@ -197,7 +204,7 @@
         const dpr = Math.min(globalThis.devicePixelRatio || 1, 2), x = ev.cx * dpr / PXr - ox, y = ev.cy * dpr / PXr - oy;
         const s = slots.find((q) => x > q.x * TILE - 2 && x < (q.x + 1) * TILE + 2 && y > q.y * TILE - 8 && y < (q.y + 1) * TILE + 6);
         if ((MH.hall === 'fish' || MH.hall === 'bug') && y < 2 * TILE && y > -10 && x > 0 && x < RW) { G.museumView.open(MH.hall); return true; }
-        if (s) { const r = s.r; showCard(s, LOC[r.loc] || (s.kind === 'sea' ? '썰물 때 바닷가 웅덩이' : ''), !r.months || r.months.length >= 12 ? '1년 내내' : `${r.months[0]}~${r.months[r.months.length - 1]}월`); return true; }
+        if (s) { const r = s.r; showCard(s, LOC[r.loc] || (s.kind === 'sea' ? '썰물 때 바닷가 웅덩이' : ''), regionText(s)); return true; }
         return false;
       }
       if (ev.type === 'back') { MH.exit(); return true; }
