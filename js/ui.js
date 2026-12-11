@@ -436,21 +436,24 @@
 
   // 잎첩: 탭 4개
   // 잎첩 = 폰 메뉴 (12차 회의: 탭 8개가 한 줄에 붙어 있어 뭐가 어디 있는지 모른다 → 큰 아이콘 메뉴, 고르면 그 화면만)
-  const APPS = [['bag', '🎒', '가방', '물건·도구'], ['me', '👕', '나 꾸미기', '이름·옷·머리'], ['dex', '📖', '도감', '모은 생물'],
+  // 오너: PC는 가방 버튼이 따로 있는데 잎첩에도 또 있다 → 중복 제거. 가방은 🎒(I)로만, 잎첩(Tab)은 늘 수첩 첫 화면
+  const BAG = ['bag', '🎒', '가방', '물건·도구'];
+  const APPS = [['me', '👕', '나 꾸미기', '이름·옷·머리'], ['dex', '📖', '도감', '모은 생물'],
     ['folk', '🐾', '이웃', '친한 정도·선물'], ['friends', '👫', '친구', '같이 놀기'], ['todo', '✅', '할 일', '오늘 할 일'],
     ['grow', '⭐', '성장', '숙련도·별'], ['cat', '🛋️', '카탈로그', '가구 주문'], ['set', '⚙️', '설정', '소리·계정']];
   // 넓은 화면(PC·태블릿 가로): 왼쪽에 늘 보이는 메뉴 + 오른쪽 내용 / 폰: 아이콘 메뉴 → 고르면 그 화면
   const wideNb = () => innerWidth >= 760;
-  UI.notebook = (tab) => { tab = tab || (G.input && G.input.menuTo) || (wideNb() ? 'bag' : 'menu'); if (G.input) G.input.menuTo = null; return UI.modal('잎첩', (body, close, card) => {
+  UI.notebook = (tab) => { tab = tab || (G.input && G.input.menuTo) || 'menu'; if (G.input) G.input.menuTo = null; return UI.modal('잎첩', (body, close, card) => {
     const h2 = card.querySelector('.sheet-head h2'), side = $('nav', 'nbside'), main = $('div', 'nbmain'), pane = $('div', 'pane');
     const sideBtns = {};
-    for (const [k, ic, nm] of APPS) { const b = $('button', 'nbs', `<span>${ic}</span><b>${nm}</b>`); b.onclick = () => { G.audio.sfx('tap'); show(k); }; side.append(b); sideBtns[k] = b; }
+    for (const [k, ic, nm] of [['menu', '🍃', '첫 화면'], ...APPS]) { const b = $('button', 'nbs', `<span>${ic}</span><b>${nm}</b>`); b.onclick = () => { G.audio.sfx('tap'); show(k); }; side.append(b); sideBtns[k] = b; }
     const show = (id) => {
       if (UI._previewStop) { UI._previewStop(); UI._previewStop = null; }
       pane.innerHTML = ''; main.scrollTop = 0; body.scrollTop = 0;
       for (const [k, b] of Object.entries(sideBtns)) b.classList.toggle('on', k === id || (id === 'storage' && k === 'bag'));
       const wide = wideNb();
-      if (id === 'menu' && wide) id = 'bag';
+      // 첫 화면·가방·보관함은 혼자 보는 화면(왼쪽 메뉴 숨김) — 첫 화면이 곧 메뉴, 가방은 🎒 따로
+      body.classList.toggle('solo', id === 'menu' || id === 'bag' || id === 'storage');
       if (id === 'menu') {
         h2.textContent = '🍃 잎첩';
         // 3차(오너: 이거 최선이야?) — 흰 버튼 9개 → 수첩: 위에 내 카드, 칸마다 색·지금 상태·알림 점
@@ -465,7 +468,6 @@
         card0.onclick = () => { G.audio.sfx('tap'); show('me'); };
         const dexAll = safe(() => [['bug', 'bugs'], ['fish', 'fish'], ['sea', 'sea'], ['fossil', 'fossils']].reduce((a, [id, tb]) => { const all = G.data.all(tb); return [a[0] + all.filter((r) => G.collect.has(id, r.ix)).length, a[1] + all.length]; }, [0, 0]), [0, 0]);
         const SUB = {
-          bag: () => `${G.inv.slots.length}/${G.inv.size}칸`,
           me: () => '옷·머리·이름',
           dex: () => `${dexAll[0]}/${dexAll[1]} 모음`,
           folk: () => `주민 ${Object.keys(G.npc.VILLAGERS).filter((id) => G.npc.isResident(id)).length}명`,
@@ -475,7 +477,7 @@
           cat: () => `가구 ${G.house.catalog().length}종`,
           set: () => '소리·계정',
         };
-        const DOT = { todo: () => G.quests && G.quests.readySoon && G.quests.readySoon(), bag: () => G.inv.free() <= 2 };
+        const DOT = { todo: () => G.quests && G.quests.readySoon && G.quests.readySoon() };
         const grid = $('div', 'appgrid nbgrid');
         for (const [k, ic, nm] of APPS) {
           const dot = safe(() => DOT[k] && DOT[k](), false);
@@ -484,9 +486,10 @@
         }
         pane.append(card0, grid); return;
       }
-      const app = APPS.find((x) => x[0] === id) || ['storage', '📦', '보관함'];
+      const app = id === 'bag' ? BAG : APPS.find((x) => x[0] === id) || ['storage', '📦', '보관함'];
       h2.textContent = `${app[1]} ${app[2]}`;
-      if (!wide) { const back = $('button', 'nbback', '◀'); back.title = '메뉴로'; back.onclick = () => { G.audio.sfx('tap'); show('menu'); }; h2.prepend(back); }
+      if (id === 'storage') { const back = $('button', 'nbback', '◀'); back.title = '가방으로'; back.onclick = () => { G.audio.sfx('tap'); show('bag'); }; h2.prepend(back); }
+      else if (!wide && id !== 'bag') { const back = $('button', 'nbback', '◀'); back.title = '메뉴로'; back.onclick = () => { G.audio.sfx('tap'); show('menu'); }; h2.prepend(back); }
       if (id === 'storage') { storagePane(pane, show); return; }
       ({ bag: bagPane, me: mePane, friends: friendsPane, dex: dexPane, folk: folkPane, todo: todoPane, grow: growPane, set: setPane, cat: catalogPane })[id](pane, close, show);
     };
