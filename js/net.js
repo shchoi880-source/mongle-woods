@@ -510,7 +510,7 @@
           if (knocked[f.uid] && Date.now() - knocked[f.uid] < 15 * 60000 && !G.ui.dialogOpen()) {
             delete knocked[f.uid];
             G.ui.confirm(`${ga(f.name)} 마을 문을 열었어요! 지금 놀러 갈까요?`, '놀러 가기', '나중에').then((yes) => { if (yes) N.visit(f, false).catch((e) => G.ui.netErr(e)); });
-          } else G.ui.toast(`${ga(f.name)} 마을 문을 열었어요! 잎첩 👫 친구 탭에서 놀러 갈 수 있어요.`, { icon: '🟢', ms: 4500 });
+          } else G.ui.toast(`${ga(f.name)} 마을 문을 열었어요! 왼쪽 위 이름표 → 👫 친구에서 놀러 갈 수 있어요.`, { icon: '🟢', ms: 4500 });
         }
       }));
     }

@@ -1054,7 +1054,7 @@
       const ins = document.createElement('div'); ins.className = 'cparts'; ins.append(nameIn, townIn); left.append(ins);
       const right = document.createElement('div'); right.className = 'cright';
       right.append(G.ui.postkeeperPicker(look, pv));
-      const note = document.createElement('div'); note.className = 'muted small'; note.textContent = '이름과 모습은 나중에 잎첩 「👕 나」에서 언제든 바꿀 수 있어요.';
+      const note = document.createElement('div'); note.className = 'muted small'; note.textContent = '이름과 모습은 나중에 왼쪽 위 이름표 → 「👕」에서 언제든 바꿀 수 있어요.';
       right.append(note);
       wrap.append(left, right); createEl.append(wrap);
       const next = document.createElement('button'); next.className = 'btn big'; next.textContent = '다음: 지도 고르기';
@@ -1174,7 +1174,7 @@
       G.npc.pop(b, 'heart');
       await GM.introScript();
       b.x = b.homeX; b.y = b.homeY; b.dir = 0;
-      G.ui.hint(G.input.isTouch() ? '왼쪽 화면을 끌어서 걷기 · 노란 버튼으로 행동 · 🏃 달리기 · 🐾 살금' : '방향키/WASD 걷기 · Space 행동·대화 넘기기 · Q 도구 · R 달리기 · C 살금 · M 지도 · Tab 잎첩');
+      G.ui.hint(G.input.isTouch() ? '왼쪽 화면을 끌어서 걷기 · 노란 버튼으로 행동 · 🏃 달리기 · 🐾 살금' : '방향키/WASD 걷기 · Space 행동·대화 넘기기 · Q 도구 · R 달리기 · C 살금 · M 지도 · I 가방 · Tab 내 정보');
       setTimeout(() => G.ui.hint(''), 6000);
     } else if (!fresh) {
       const k = G.time.st.playDays;

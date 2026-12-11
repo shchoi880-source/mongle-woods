@@ -286,9 +286,16 @@
     const cand = [];
     for (let y = Math.round(an[1]) - 12; y <= an[1] + 12; y++) for (let x = Math.round(an[0]) - 16; x <= an[0] + 16; x++) if (open(x, y)) cand.push([x, y, (x - an[0]) ** 2 + (y - an[1]) ** 2 * 1.4]);
     cand.sort((a, b) => a[2] - b[2]);
-    const pick = [];
-    for (const c of cand) { if (pick.length >= RC.PONIES) break; if (pick.every((q) => Math.abs(q[0] - c[0]) + Math.abs(q[1] - c[1]) >= 5)) pick.push(c); }
-    if (!pick.length) pick.push([door.x, door.y + 3]);
+    // 오너: 한곳에 8마리 다 풀지 말고 여기저기 한 마리씩 — 집 옆에 1마리(바로 타기), 나머지는 마을 곳곳 풀밭에 멀리 떨어뜨려 둔다
+    const pick = [cand[0] || [door.x, door.y + 3]];
+    const far = [];
+    for (let y = Math.max(6, (W.HIGH_ROWS || 0) + 3); y < m.h - 6; y += 2) for (let x = 6; x < m.w - 6; x += 2) if (open(x, y)) far.push([x, y]);
+    while (pick.length < RC.PONIES && far.length) {
+      let best = null, bd = -1;
+      for (const c of far) { let d = Infinity; for (const q of pick) d = Math.min(d, Math.hypot(q[0] - c[0], q[1] - c[1])); if (d > bd) { bd = d; best = c; } }
+      if (bd < 14) break;
+      pick.push(best);
+    }
     homeKey = key; homes = pick.map(([x, y]) => ({ x: (x + 0.5) * TILE, y: (y + 0.5) * TILE }));
     return homes;
   };
@@ -320,6 +327,8 @@
     const d = G.time.day();
     for (const a of st.animals) if (KINDS[a.kind].free) { if (d - a.born < 1) a.born = d - 1; a.outside = false; }
     const hs = RC.ponySpots(); if (!hs.length) return;
+    // 예전처럼 집 옆에 몰려 있던 말은 저마다 자리로 바로 옮겨 둔다 (멀리 걸어가며 물·건물을 지나지 않게)
+    st.animals.filter((a) => a.kind === 'pony').forEach((a, i) => { if (a.hi === undefined || a.hi >= hs.length) a.hi = i % hs.length; const h = hs[a.hi]; if (u.dist(a.x, a.y, h.x, h.y) > TILE * 6 && !(RC.ridingAnimal && RC.ridingAnimal() === a)) { a.x = h.x; a.y = h.y; a.tx = 0; a.trip = false; } });
     let n = st.animals.filter((a) => a.kind === 'pony').length;
     const used = st.animals.map((a) => a.name), pool = NAMES.pony.filter((x) => !used.includes(x));
     for (; n < RC.PONIES; n++) {

@@ -133,6 +133,7 @@
         // 13차 회의: 넓은 지도 — 자기 집 가까운 곳(가까운 4곳 중 하나)에서 논다
         const near4 = (list) => (list || []).slice().sort((a, b) => Math.hypot(a.x - home.x, a.y - home.y) - Math.hypot(b.x - home.x, b.y - home.y)).slice(0, 4);
         const pickOf = (list, k) => { const l = near4(list); return l.length ? l[u.hash32(m.seed || 1, k, id.length * 31 + id.charCodeAt(0) * 7 + id.charCodeAt(1)) % l.length] : null; };
+        n.alts = { river: near4(spots.rivers), pond: near4(spots.ponds), beach: near4(spots.beaches) };
         n.spots = Object.assign({ home }, spots, { river: pickOf(spots.rivers, 1) || spots.river, pond: pickOf(spots.ponds, 2) || spots.pond, beach: pickOf(spots.beaches, 3) || spots.beach, walk: spots.walk });
         // 라임의 정원 = 집 근처 꽃밭
         n.spots.garden = nearestObj(m, 'flower', Math.floor(home.x / TILE), Math.floor(home.y / TILE)) || home;
@@ -176,7 +177,19 @@
         if (!n.stroll || u.dist(n.x, n.y, n.stroll.x, n.stroll.y) < TILE * 1.5 || now - (n.strollAt || 0) > 60) { n.stroll = n.spots.walk[Math.floor(Math.random() * n.spots.walk.length)]; n.strollAt = now; }
         return { act: where, ax: n.stroll.x, ay: n.stroll.y, r: 1.2 };
       }
-      const p = n.spots[where] || n.spots.home;
+      let p = n.spots[where] || n.spots.home;
+      // 오너: 정해진 곳만 빙글빙글 도는 느낌 → 같은 활동이라도 1~2분마다 근처 다른 자리로 옮겨 간다
+      //  강·연못·바다: 집 가까운 몇 곳을 돌아가며 / 광장·큰 나무·꽃밭: 둘레를 따라 자리를 바꿈
+      if (where !== 'home') {
+        const now = G.game ? G.game.t : 0;
+        if (n.moveWhere !== where || now - (n.moveAt || 0) > n.moveGap) {
+          n.moveWhere = where; n.moveAt = now; n.moveGap = 60 + Math.random() * 70;
+          const L = n.alts && n.alts[where];
+          if (L && L.length > 1 && Math.random() < 0.6) n.moveP = L[Math.floor(Math.random() * L.length)];
+          else { const a = Math.random() * 6.28, rr = (where === 'plaza' ? 3 : 2.5) * TILE; n.moveP = standNear(p.x + Math.cos(a) * rr, p.y + Math.sin(a) * rr, n.r) || p; }
+        }
+        if (n.moveP) p = n.moveP;
+      }
       return { act: where, ax: p.x, ay: p.y, r: where === 'home' || where === 'garden' ? 2.4 : where === 'plaza' ? 5.5 : 3 };
     },
     update(dt, p, t) {
@@ -198,7 +211,8 @@
         if (!n.vis) continue;
         if (n.id === 'danpung') { N.foxUpdate(n, p, dt); continue; }
         // 플레이어가 1.5타일 안: 바라보기, 3초 머물면 감정 팝 + 깡충
-        if (d < TILE * 1.6) {
+        // 오너: 갑자기 혼자 다가오더니 멈춰 있다 → 인사(3초)하고 조금 더 보다가(7초까지) 하던 일로 돌아간다 (말을 걸면 talking이라 계속 멈춤)
+        if (d < TILE * 1.6 && (n.near < 7 || n.talking)) {
           if (n.near === 0) G.art.actor.forceBlink(n, t);
           n.near += dt;
           if (!n.talking) n.dir = faceDir(p.x - n.x, p.y - n.y, n.behind);
@@ -209,7 +223,7 @@
           }
           n.moving = false;
           continue;
-        } else { n.near = 0; if (d > TILE * 4) n.greeted = false; }
+        } else if (d >= TILE * 1.6) { n.near = 0; if (d > TILE * 4) n.greeted = false; }
         if (n.static || n.talking || !act) { n.moving = false; continue; }
         // 배회
         if (n.wait > 0) { n.wait -= dt; n.moving = false; continue; }
@@ -217,7 +231,7 @@
         // 길 찾기 (오너 친구 제보: 이웃이 걷다가 길에 막혀 그대로 서 있다 — 직선으로만 걷던 탓)
         const pick = (x, y) => { if (G.world.fencedAt(x, y)) return false; const path = G.world.findPath(n.x, n.y, x, y, 9000, true); if (path) { n.tx = x; n.ty = y; n.path = path; n.wait = 0; return true; } return false; };
         if (len < 4 || n.stuck > 1.2 || !n.path) {
-          const wasStuck = n.stuck > 1.2; n.stuck = 0; n.path = null; n.wait = wasStuck ? 0.3 : 1 + Math.random() * 3;
+          const wasStuck = n.stuck > 1.2; n.stuck = 0; n.path = null; n.wait = wasStuck ? 0.3 : 2 + Math.random() * 5;
           const far = u.dist(n.x, n.y, act.ax, act.ay);
           // 활동 장소가 멀면 그쪽으로 (길이 있으면 걸어서). 화면 밖이고 멀면 순간이동으로 따라잡는다
           if (far > act.r * TILE * 1.6) {
@@ -228,7 +242,7 @@
           for (let k = 0; k < 10 && !n.path; k++) {
             const near = k >= 6, a = Math.random() * 6.28, r = Math.random() * (near ? 3 : act.r) * TILE;
             const x = (near ? n.x : act.ax) + Math.cos(a) * r, y = (near ? n.y : act.ay) + Math.sin(a) * r;
-            if (G.world.canStand(x, y, n.r)) pick(x, y);
+            if (G.world.canStand(x, y, n.r) && Math.hypot(x - p.x, y - p.y) > TILE * 2.2) pick(x, y); // 사람 쪽으로 걸어와 서지 않게
           }
           if (!n.path) { n.path = []; n.tx = n.x; n.ty = n.y; }
           n.moving = false;
