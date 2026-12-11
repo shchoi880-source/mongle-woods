@@ -453,9 +453,36 @@
       if (id === 'menu' && wide) id = 'bag';
       if (id === 'menu') {
         h2.textContent = '🍃 잎첩';
-        const grid = $('div', 'appgrid');
-        for (const [k, ic, nm] of APPS) { const b = $('button', 'app', `<span class="ai">${ic}</span><b>${nm}</b>`); b.onclick = () => { G.audio.sfx('tap'); show(k); }; grid.append(b); }
-        pane.append(grid); return;
+        // 3차(오너: 이거 최선이야?) — 흰 버튼 9개 → 수첩: 위에 내 카드, 칸마다 색·지금 상태·알림 점
+        const safe = (f, d = '') => { try { const v = f(); return v == null ? d : v; } catch (e) { return d; } };
+        const pl = G.player, dd = safe(() => G.time.date(), new Date());
+        const card0 = $('div', 'nbcard');
+        const prev = safe(() => UI.lookPreview(pl.look, 64), null);
+        const av = $('div', 'nbav'); if (prev) { av.append(prev.el); UI._previewStop = prev.stop; } card0.append(av);
+        const wk = '일월화수목금토'[dd.getDay()];
+        card0.append($('div', 'nbwho', `<b>${esc(pl.name || '나')}</b><small>🏡 ${esc(pl.town || '몽글숲')} 마을</small><small>📅 ${dd.getMonth() + 1}월 ${dd.getDate()}일 (${wk}) · ${G.fmt.clock(dd.getHours(), dd.getMinutes())}</small>`));
+        card0.append($('div', 'nbmoney', `💧 <b>${G.fmt.num(safe(() => G.wallet.get(), 0))}</b>`));
+        card0.onclick = () => { G.audio.sfx('tap'); show('me'); };
+        const dexAll = safe(() => [['bug', 'bugs'], ['fish', 'fish'], ['sea', 'sea'], ['fossil', 'fossils']].reduce((a, [id, tb]) => { const all = G.data.all(tb); return [a[0] + all.filter((r) => G.collect.has(id, r.ix)).length, a[1] + all.length]; }, [0, 0]), [0, 0]);
+        const SUB = {
+          bag: () => `${G.inv.slots.length}/${G.inv.size}칸`,
+          me: () => '옷·머리·이름',
+          dex: () => `${dexAll[0]}/${dexAll[1]} 모음`,
+          folk: () => `주민 ${Object.keys(G.npc.VILLAGERS).filter((id) => G.npc.isResident(id)).length}명`,
+          friends: () => (G.net && G.net.active ? '같이 노는 중!' : '같이 놀기'),
+          todo: () => `등불 ${G.lantern.count()}/10`,
+          grow: () => `숙련도 ${G.skills.totalLv()}`,
+          cat: () => `가구 ${G.house.catalog().length}종`,
+          set: () => '소리·계정',
+        };
+        const DOT = { todo: () => G.quests && G.quests.readySoon && G.quests.readySoon(), bag: () => G.inv.free() <= 2 };
+        const grid = $('div', 'appgrid nbgrid');
+        for (const [k, ic, nm] of APPS) {
+          const dot = safe(() => DOT[k] && DOT[k](), false);
+          const b = $('button', 'app app-' + k, `<span class="ai">${ic}</span><b>${nm}</b><small>${esc(String(safe(SUB[k], '')))}</small>${dot ? '<i class="appdot"></i>' : ''}`);
+          b.onclick = () => { G.audio.sfx('tap'); show(k); }; grid.append(b);
+        }
+        pane.append(card0, grid); return;
       }
       const app = APPS.find((x) => x[0] === id) || ['storage', '📦', '보관함'];
       h2.textContent = `${app[1]} ${app[2]}`;
