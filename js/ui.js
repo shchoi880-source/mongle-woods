@@ -12,20 +12,30 @@
   UI.init = () => {
     const root = UI.root = document.getElementById('ui');
     // HUD
+    // 오너 시안(v0.23.27): 잎첩 한 겹을 없애고 있어야 할 곳에 — 왼쪽 위 이름표(누르면 내 정보), 오른쪽 위 돈·⚙️, 오른쪽 줄 바로가기
     const top = $('div', 'hud-top');
-    hud.time = $('div', 'hud-time'); hud.money = $('div', 'hud-money');
-    top.append(hud.time, hud.money);
-    hud.bag = $('button', 'btn-round btn-bag', '🎒'); hud.bag.title = '가방 (I)';
-    hud.bag.onclick = () => { press(hud.bag); UI.notebook('bag'); };
-    hud.menu = $('button', 'btn-round btn-menu', '🍃'); hud.menu.title = '잎첩 메뉴 (Tab)';
-    hud.menu.onclick = () => { press(hud.menu); G.input.emit('menu'); };
-    hud.map = $('button', 'btn-round btn-map', '🗺️'); hud.map.title = '지도 (M)';
-    hud.map.onclick = () => { press(hud.map); G.input.emit('map'); };
+    hud.prof = $('button', 'hud-prof'); hud.prof.title = '내 정보 (Tab)';
+    hud.av = $('span', 'hp-av'); hud.time = $('small', 'hp-time');
+    hud.pname = $('b', 'hp-name');
+    const pw = $('span', 'hp-who'); pw.append(hud.pname, hud.time);
+    hud.prof.append(hud.av, pw);
+    hud.prof.onclick = () => { press(hud.prof); UI.profileMenu(); };
+    hud.money = $('div', 'hud-money');
     hud.chat = $('button', 'btn-round btn-chat hidden', '💬'); hud.chat.title = '채팅 (Enter)';
     hud.chat.onclick = () => { press(hud.chat); UI.chat(); };
-    // PC 단축키 표시: 지도 M, 잎첩 Tab
-    for (const [b, k] of [[hud.bag, 'I'], [hud.map, 'M'], [hud.menu, 'Tab']]) b.append($('kbd', 'hud-key mini', k));
-    top.append(hud.chat, hud.bag, hud.map, hud.menu); // 💬는 위쪽 줄로 (오너: 아래 버튼들 사이에 있어 어색)
+    hud.gear = $('button', 'btn-round btn-gear', '⚙️'); hud.gear.title = '설정';
+    hud.gear.onclick = () => { press(hud.gear); UI.notebook('set'); };
+    const right = $('div', 'hud-right'), row = $('div', 'hud-row'), side = $('div', 'hud-side');
+    row.append(hud.chat, hud.money, hud.gear);
+    hud.side = {};
+    for (const [k, ic, nm, key] of [['bag', '🎒', '가방', 'I'], ['dex', '📖', '도감', 'K'], ['todo', '✅', '할 일', 'J'], ['folk', '🐾', '이웃', 'N'], ['map', '🗺️', '지도', 'M']]) {
+      const b = $('button', 'btn-round btn-side btn-' + k, ic); b.title = `${nm} (${key})`;
+      b.onclick = () => { press(b); if (k === 'map') G.input.emit('map'); else UI.notebook(k); };
+      b.append($('kbd', 'hud-key mini', key)); side.append(b); hud.side[k] = b;
+    }
+    hud.bag = hud.side.bag; hud.map = hud.side.map;
+    right.append(row, side);
+    top.append(hud.prof, right);
     hud.log = $('div', 'chatlog'); hud.log.title = '눌러서 대화 전체 보기'; hud.log.onclick = () => UI.chat(); root.append(hud.log);
     chatResize();
     G.on('net:change', () => UI.refreshNet());
@@ -111,6 +121,7 @@
   let lastGoal = '';
   UI.refreshGoal = () => {
     if (!hud.goal) return;
+    if (hud.side) { let d = false; try { d = !!(G.quests && G.quests.readySoon && G.quests.readySoon()); } catch (e) { } const t = hud.side.todo; if (!!t.querySelector('.dot') !== d) { if (d) t.append($('span', 'dot')); else t.querySelector('.dot').remove(); } }
     const o = G.map && G.map.objective && G.map.objective();
     const txt = o ? o.text : '';
     refreshBig();
@@ -137,7 +148,8 @@
     if (!G.time || !hud.time) return;
     const l = G.time.label(), w = G.weather.now();
     const ico = w.fx && G.weather.FX_ICON[w.fx] ? G.weather.FX_ICON[w.fx] : w.type === 'clear' && G.time.isNight() ? '🌙' : G.weather.ICON[w.type];
-    hud.time.innerHTML = `<b>${l.date}</b><span>${ico} ${l.clock}</span>`;
+    hud.time.textContent = `${ico} ${l.date} ${l.clock}`;
+    const pl = G.player; if (pl) { hud.pname.textContent = pl.name || '나'; const lk = JSON.stringify(pl.look || {}); if (lk !== hud.lk && UI.lookPreview) { hud.lk = lk; try { const pv = UI.lookPreview(pl.look, 40); pv.stop(); hud.av.innerHTML = ''; hud.av.append(pv.el); } catch (e) { hud.lk = ''; } } }
     hud.time.title = `마을 하루 = 실제 24분 · 다음 아침까지 약 ${G.time.minsToMorning()}분`;
     hud.money.innerHTML = `<i class="coin"></i>${G.fmt.num(G.wallet.get())}`;
     const tool = G.player ? G.player.tool : 'hand';
@@ -278,6 +290,25 @@
     modalEl.onclick = (e) => { if (e.target === modalEl && downOnBg) close(); downOnBg = false; };
     build(body, close, card);
   });
+  // 이름표를 누르면 내려오는 내 정보 (오너: 좌측 위 캐릭터 이름 누르면 옷 입히기 같은 게 나오게)
+  UI.profileMenu = () => {
+    if (UI.open) { const was = UI.open.prof; UI.open.close(); if (was) return; }
+    const bg = $('div', 'profbg'), pop = $('div', 'profpop');
+    const pl = G.player || {};
+    pop.append($('div', 'pp-head', `<b>${esc(pl.name || '나')}</b><small>🏡 ${esc(pl.town || '몽글숲')} 마을</small>`));
+    const safe = (f, d = '') => { try { const v = f(); return v == null ? d : v; } catch (e) { return d; } };
+    const rows = [['me', '👕', '옷·머리·이름', '나 꾸미기'], ['friends', '👫', '친구', safe(() => (G.net && G.net.active ? '같이 노는 중!' : '같이 놀기'))],
+      ['grow', '⭐', '성장', `숙련도 ${safe(() => G.skills.totalLv(), 0)}`], ['goals', '🎯', '큰 목표', '마을 키우기'], ['cat', '🛋️', '가구 카탈로그', `${safe(() => G.house.catalog().length, 0)}종`]];
+    const close = () => { bg.remove(); pop.remove(); G.input.unlock('modal'); if (UI.open && UI.open.prof) UI.open = null; };
+    for (const [k, ic, nm, sub] of rows) {
+      const b = $('button', 'pp-row', `<span>${ic}</span><b>${nm}</b><small>${esc(String(sub))}</small>`);
+      b.onclick = () => { G.audio.sfx('tap'); close(); if (k === 'goals') { if (G.goals) G.goals.open(); } else UI.notebook(k); };
+      pop.append(b);
+    }
+    bg.onpointerdown = (e) => { e.preventDefault(); close(); G.audio.sfx('close'); };
+    G.input.lock('modal'); UI.open = { close, prof: true, body: pop, card: pop, head: pop };
+    UI.root.append(bg, pop); G.audio.sfx('open');
+  };
   UI.modalInput = (ev) => {
     if (!UI.open) return false;
     if (ev.type === 'back' || ev.type === 'menu' || ev.type === 'map' || (ev.type === 'act' && UI.open.closeOnAct)) UI.open.close();
@@ -436,30 +467,60 @@
 
   // 잎첩: 탭 4개
   // 잎첩 = 폰 메뉴 (12차 회의: 탭 8개가 한 줄에 붙어 있어 뭐가 어디 있는지 모른다 → 큰 아이콘 메뉴, 고르면 그 화면만)
-  const APPS = [['bag', '🎒', '가방', '물건·도구'], ['me', '👕', '나 꾸미기', '이름·옷·머리'], ['dex', '📖', '도감', '모은 생물'],
+  // 오너: PC는 가방 버튼이 따로 있는데 잎첩에도 또 있다 → 중복 제거. 가방은 🎒(I)로만, 잎첩(Tab)은 늘 수첩 첫 화면
+  const BAG = ['bag', '🎒', '가방', '물건·도구'];
+  const APPS = [['me', '👕', '나 꾸미기', '이름·옷·머리'], ['dex', '📖', '도감', '모은 생물'],
     ['folk', '🐾', '이웃', '친한 정도·선물'], ['friends', '👫', '친구', '같이 놀기'], ['todo', '✅', '할 일', '오늘 할 일'],
     ['grow', '⭐', '성장', '숙련도·별'], ['cat', '🛋️', '카탈로그', '가구 주문'], ['set', '⚙️', '설정', '소리·계정']];
   // 넓은 화면(PC·태블릿 가로): 왼쪽에 늘 보이는 메뉴 + 오른쪽 내용 / 폰: 아이콘 메뉴 → 고르면 그 화면
   const wideNb = () => innerWidth >= 760;
-  UI.notebook = (tab) => { tab = tab || (G.input && G.input.menuTo) || (wideNb() ? 'bag' : 'menu'); if (G.input) G.input.menuTo = null; return UI.modal('잎첩', (body, close, card) => {
+  UI.notebook = (tab) => { tab = tab || (G.input && G.input.menuTo); if (G.input) G.input.menuTo = null; if (!tab || tab === 'menu') return UI.profileMenu(); return UI.modal('잎첩', (body, close, card) => {
     const h2 = card.querySelector('.sheet-head h2'), side = $('nav', 'nbside'), main = $('div', 'nbmain'), pane = $('div', 'pane');
     const sideBtns = {};
-    for (const [k, ic, nm] of APPS) { const b = $('button', 'nbs', `<span>${ic}</span><b>${nm}</b>`); b.onclick = () => { G.audio.sfx('tap'); show(k); }; side.append(b); sideBtns[k] = b; }
+    for (const [k, ic, nm] of [['menu', '🍃', '첫 화면'], ...APPS]) { const b = $('button', 'nbs', `<span>${ic}</span><b>${nm}</b>`); b.onclick = () => { G.audio.sfx('tap'); show(k); }; side.append(b); sideBtns[k] = b; }
     const show = (id) => {
       if (UI._previewStop) { UI._previewStop(); UI._previewStop = null; }
       pane.innerHTML = ''; main.scrollTop = 0; body.scrollTop = 0;
       for (const [k, b] of Object.entries(sideBtns)) b.classList.toggle('on', k === id || (id === 'storage' && k === 'bag'));
       const wide = wideNb();
-      if (id === 'menu' && wide) id = 'bag';
+      // 첫 화면·가방·보관함은 혼자 보는 화면(왼쪽 메뉴 숨김) — 첫 화면이 곧 메뉴, 가방은 🎒 따로
+      body.classList.add('solo'); // v0.23.27: 잎첩 메뉴 없이 저마다 한 창
       if (id === 'menu') {
         h2.textContent = '🍃 잎첩';
-        const grid = $('div', 'appgrid');
-        for (const [k, ic, nm] of APPS) { const b = $('button', 'app', `<span class="ai">${ic}</span><b>${nm}</b>`); b.onclick = () => { G.audio.sfx('tap'); show(k); }; grid.append(b); }
-        pane.append(grid); return;
+        // 3차(오너: 이거 최선이야?) — 흰 버튼 9개 → 수첩: 위에 내 카드, 칸마다 색·지금 상태·알림 점
+        const safe = (f, d = '') => { try { const v = f(); return v == null ? d : v; } catch (e) { return d; } };
+        const pl = G.player, dd = safe(() => G.time.date(), new Date());
+        const card0 = $('div', 'nbcard');
+        const prev = safe(() => UI.lookPreview(pl.look, 64), null);
+        const av = $('div', 'nbav'); if (prev) { av.append(prev.el); UI._previewStop = prev.stop; } card0.append(av);
+        const wk = '일월화수목금토'[dd.getDay()];
+        card0.append($('div', 'nbwho', `<b>${esc(pl.name || '나')}</b><small>🏡 ${esc(pl.town || '몽글숲')} 마을</small><small>📅 ${dd.getMonth() + 1}월 ${dd.getDate()}일 (${wk}) · ${G.fmt.clock(dd.getHours(), dd.getMinutes())}</small>`));
+        card0.append($('div', 'nbmoney', `💧 <b>${G.fmt.num(safe(() => G.wallet.get(), 0))}</b>`));
+        card0.onclick = () => { G.audio.sfx('tap'); show('me'); };
+        const dexAll = safe(() => [['bug', 'bugs'], ['fish', 'fish'], ['sea', 'sea'], ['fossil', 'fossils']].reduce((a, [id, tb]) => { const all = G.data.all(tb); return [a[0] + all.filter((r) => G.collect.has(id, r.ix)).length, a[1] + all.length]; }, [0, 0]), [0, 0]);
+        const SUB = {
+          me: () => '옷·머리·이름',
+          dex: () => `${dexAll[0]}/${dexAll[1]} 모음`,
+          folk: () => `주민 ${Object.keys(G.npc.VILLAGERS).filter((id) => G.npc.isResident(id)).length}명`,
+          friends: () => (G.net && G.net.active ? '같이 노는 중!' : '같이 놀기'),
+          todo: () => `등불 ${G.lantern.count()}/10`,
+          grow: () => `숙련도 ${G.skills.totalLv()}`,
+          cat: () => `가구 ${G.house.catalog().length}종`,
+          set: () => '소리·계정',
+        };
+        const DOT = { todo: () => G.quests && G.quests.readySoon && G.quests.readySoon() };
+        const grid = $('div', 'appgrid nbgrid');
+        for (const [k, ic, nm] of APPS) {
+          const dot = safe(() => DOT[k] && DOT[k](), false);
+          const b = $('button', 'app app-' + k, `<span class="ai">${ic}</span><b>${nm}</b><small>${esc(String(safe(SUB[k], '')))}</small>${dot ? '<i class="appdot"></i>' : ''}`);
+          b.onclick = () => { G.audio.sfx('tap'); show(k); }; grid.append(b);
+        }
+        pane.append(card0, grid); return;
       }
-      const app = APPS.find((x) => x[0] === id) || ['storage', '📦', '보관함'];
+      const app = id === 'bag' ? BAG : APPS.find((x) => x[0] === id) || ['storage', '📦', '보관함'];
       h2.textContent = `${app[1]} ${app[2]}`;
-      if (!wide) { const back = $('button', 'nbback', '◀'); back.title = '메뉴로'; back.onclick = () => { G.audio.sfx('tap'); show('menu'); }; h2.prepend(back); }
+      if (id === 'storage') { const back = $('button', 'nbback', '◀'); back.title = '가방으로'; back.onclick = () => { G.audio.sfx('tap'); show('bag'); }; h2.prepend(back); }
+      else if (false) { const back = $('button', 'nbback', '◀'); back.title = '메뉴로'; back.onclick = () => { G.audio.sfx('tap'); show('menu'); }; h2.prepend(back); }
       if (id === 'storage') { storagePane(pane, show); return; }
       ({ bag: bagPane, me: mePane, friends: friendsPane, dex: dexPane, folk: folkPane, todo: todoPane, grow: growPane, set: setPane, cat: catalogPane })[id](pane, close, show);
     };
@@ -1181,7 +1242,7 @@
       const b6 = $('button', 'btn small', '🎒 공룡 화석 가방에'); b6.onclick = () => { const left = G.admin.dinoParts(); G.save.now('admin'); UI.toast(left ? `공룡 화석을 가방에 넣었어요. 가방이 차서 ${left}개는 못 넣었어요.` : '공룡 화석 24조각을 가방에 넣었어요! 박사님께 기증해 보세요.', { icon: '👑' }); };
       r.append(b1, b2, b3, b4, b5, b6); ab.append(r); pane.append(ab);
     }
-    pane.append($('div', 'muted small', `몽글숲 이야기 ${G.VERSION} · 키보드: 방향키/WASD 이동, Shift 달리기, C 살금, Space 행동, Q 도구, Tab 잎첩, M 지도`));
+    pane.append($('div', 'muted small', `몽글숲 이야기 ${G.VERSION} · 키보드: 방향키/WASD 이동, Shift 달리기, C 살금, Space 행동, Q 도구, Tab 내 정보, I 가방, K 도감, J 할 일, N 이웃, M 지도`));
   }
 
   function cloudSummary(s, title) {
@@ -1421,8 +1482,8 @@
           if (e.kind === 'animal') { tip(r.first ? `${e.name}가 집 옆 목장에 왔어요! 쓰다듬으면 몇 분 뒤 선물을 줘요.` : `${e.name}가 목장에 도착했어요!`, '🐣', 4000); }
           else if (r.gift) { tip('씨앗 첫 손님 덤으로 물뿌리개를 받았어요! 텃밭은 집 옆에 있어요.', '🚿', 4000); }
           else if (e.kind === 'tool') { G.player.setTool(e.id); tip(e.id === 'axe' ? '도끼를 샀어요! 나무를 찍으면 목재가 나와요.' : e.id === 'can' ? '물뿌리개를 샀어요! 텃밭에 물을 줘요.' : '삽을 샀어요! 땅의 금(✕)을 파 보세요.', '🧰'); }
-          else if (e.kind === 'pk') tip(`「${e.name}」을 샀어요! 잎첩 👕 나에서 꾸며 봐요.`, '👕', 3800);
-          else if (e.kind === 'look') tip(`「${e.name}」을 샀어요! 잎첩 👕 나에서 입어 봐요.`, '👕', 3600);
+          else if (e.kind === 'pk') tip(`「${e.name}」을 샀어요! 왼쪽 위 이름표 → 👕에서 꾸며 봐요.`, '👕', 3800);
+          else if (e.kind === 'look') tip(`「${e.name}」을 샀어요! 왼쪽 위 이름표 → 👕에서 입어 봐요.`, '👕', 3600);
           else if (e.kind === 'bag') tip(`가방이 ${G.inv.size}칸이 됐어요!`, '🎒');
           else if (e.kind === 'pen') tip(r.moved ? `더 넓은 땅으로 목장을 옮겼어요! 이제 ${r.cap}마리까지 키울 수 있어요. 🗺️ 지도에서 위치를 확인해요.` : r.crowded ? `목장 자리가 늘었어요! 이제 ${r.cap}마리까지 키울 수 있어요. (울타리 둘레가 막혀 크기는 그대로예요)` : `목장이 넓어졌어요! 이제 ${r.cap}마리까지 키울 수 있어요.`, '🐑', 4200);
           else if (e.kind === 'plot') tip(`텃밭이 ${r.n}칸 넓어졌어요! (모두 ${G.farm.st.plots.length}칸)`, '🥕');

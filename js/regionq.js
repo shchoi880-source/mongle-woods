@@ -99,7 +99,7 @@
       if (!RQ.isOpen(q)) continue;
       if (!st.opened[q]) {
         st.opened[q] = 1; G.save.mark('rquest');
-        if (q !== 'spring' && !first) { const v = RQ.villagers(q)[0]; G.ui.say([{ who: v || 'sys', text: `${ICON[q]} 안녕! 여기 ${NAME[q]}에도 놀러 와. 이웃들이 기다리고 있어!` }, { who: 'sys', text: `📜 ${NAME[q]} 이야기가 열렸어요. 잎첩 ✅ 할 일에서 볼 수 있어요.` }]); }
+        if (q !== 'spring' && !first) { const v = RQ.villagers(q)[0]; G.ui.say([{ who: v || 'sys', text: `${ICON[q]} 안녕! 여기 ${NAME[q]}에도 놀러 와. 이웃들이 기다리고 있어!` }, { who: 'sys', text: `📜 ${NAME[q]} 이야기가 열렸어요. 오른쪽 ✅ 할 일 버튼에서 볼 수 있어요.` }]); }
       }
       const got = st.got[q] || (st.got[q] = {});
       const steps = RQ.steps(q);

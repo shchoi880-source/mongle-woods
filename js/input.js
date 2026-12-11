@@ -30,6 +30,7 @@
     addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') kb(true); else kb(false); }, true);
     addEventListener('keydown', () => kb(true), true);
     addEventListener('pointerdown', (e) => { I.lastInputAt = Date.now(); I.lastTouch = e.pointerType === 'touch' || e.pointerType === 'pen'; if (I.lastTouch) I.lastKey = false; }, true);
+    const NBKEY = { KeyI: 'bag', KeyB: 'bag', KeyK: 'dex', KeyJ: 'todo', KeyN: 'folk' };
     addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
       I.lastTouch = false; I.lastKey = true; I.lastInputAt = Date.now();
@@ -38,7 +39,7 @@
         if ((e.code === 'Enter' || e.code === 'NumpadEnter') && G.net && G.net.active) { I.emit('chat'); e.preventDefault(); }
         else if (ACTION_KEYS.has(e.code)) { I.emit('act'); e.preventDefault(); }
         else if (TOOL_KEYS.has(e.code)) I.emit('tool');
-        else if (e.code === 'Tab' || e.code === 'KeyI' || e.code === 'KeyB') { I.menuTo = e.code === 'Tab' ? null : 'bag'; I.emit('menu'); e.preventDefault(); }
+        else if (e.code === 'Tab' || NBKEY[e.code]) { I.menuTo = NBKEY[e.code] || null; I.emit('menu'); e.preventDefault(); }
         else if (e.code === 'KeyM') I.emit('map');
         else if (e.code === 'KeyR') { if (G.house && G.house.editing) I.emit('tool'); else I.toggleMode('run'); } // 꾸미기 중 R = 돌리기
         else if (e.code === 'KeyC') I.toggleMode('sneak');

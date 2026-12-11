@@ -944,7 +944,7 @@
   function editInput(ev) {
     if (ev.type === 'tool') { rotateSel(); return true; }          // Q·R
     if (ev.type === 'back') { if (ed.wall) setWall(null); else if (ed.sel) { ed.sel = null; } else endEdit(); return true; }
-    if (ev.type === 'menu') { openPicker(); return true; }
+    if (ev.type === 'menu') { G.input.menuTo = null; openPicker(); return true; }
     if (ev.type === 'act') { if (ed.wall) setWall(null); else if (!ed.sel) endEdit(); else ed.sel = null; return true; }
     return true;
   }
