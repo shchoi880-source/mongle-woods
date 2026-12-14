@@ -46,7 +46,7 @@
   RC.adult = (a) => G.time.day() - a.born >= 1;
   RC.TROUGH_MIN = 720;
   // 쓰다듬을 수 있나: 생산물을 기다리는 중이 아니고, 거둘 것도 없을 때
-  RC.canPet = (a) => !a.ready && !(a.petAt > 0);
+  RC.canPet = (a) => !(KINDS[a.kind] && KINDS[a.kind].free) && !a.ready && !(a.petAt > 0);
   RC.minsLeft = (a) => a.petAt > 0 ? Math.max(1, Math.ceil((a.petAt + KINDS[a.kind].hrs * 60 - G.time.pmin()) / G.time.SPEED)) : 0;
   RC.troughFull = () => (st.troughUntil || 0) > G.time.pmin();
 

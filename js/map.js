@@ -85,7 +85,7 @@
     }
     // 3.4) 목장
     const ra = G.ranch.st.animals;
-    const rr = ra.find((x) => x.ready);
+    const rr = ra.find((x) => x.ready && !(G.ranch.KINDS && G.ranch.KINDS[x.kind] && G.ranch.KINDS[x.kind].free));
     if (rr) return { text: `목장에서 ${rr.name}의 선물 거두기 🧺`, pos: at(rr.x, rr.y) };
     const rp = ra.find((x) => G.ranch.canPet(x) && !G.ranch.st.riding);
     if (rp) return { text: `목장의 ${rp.name} 쓰다듬기 🤲`, pos: at(rp.x, rp.y) };
