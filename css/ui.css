@@ -669,3 +669,19 @@ html.kb .chattools + .chatline { margin-top: auto; } /* 대화는 아래쪽부�
   .hud-side { flex-direction: row; }
   .hud-side .hud-key.mini { left: 50%; top: auto; bottom: -8px; transform: translateX(-50%); }
 }
+/* 오너: 모바일에서 아이콘이 잘린다 — 작은 폰 가로·노치 화면에서도 한 줄에 들어가게 줄이고, 모자라면 이름표가 먼저 줄어든다 */
+.hud-prof { min-width: 0; flex-shrink: 1; } .hp-who { overflow: hidden; } .hp-time { overflow: hidden; text-overflow: ellipsis; }
+.hud-right { flex-shrink: 0; }
+@media (max-height: 520px) {
+  .hud-top { gap: 8px; } .hud-right { gap: 8px; } .hud-side { gap: 6px; } .hud-row { gap: 6px; }
+  .hud-top .btn-side, .hud-top .btn-gear, .hud-top .btn-chat { width: 40px; height: 40px; font-size: 18px; }
+  .hud-prof { max-width: none; padding: 3px 10px 3px 3px; } .hp-av { width: 34px; height: 34px; } .hp-av canvas { width: 40px !important; height: 40px !important; }
+  .hp-name { font-size: 13px; } .hp-time { font-size: 11px; }
+  .hud-money { padding: 6px 10px; font-size: 14px; }
+}
+@media (max-height: 520px) and (max-width: 700px) {
+  .hud-top .btn-side, .hud-top .btn-gear, .hud-top .btn-chat { width: 34px; height: 34px; font-size: 16px; }
+  .hud-side { gap: 4px; } .hud-right, .hud-top, .hud-row { gap: 5px; }
+  .hud-money { padding: 5px 8px; font-size: 13px; }
+}
+@media (max-width: 340px) { .hud-modes { margin-left: 0; } .hud-br { gap: 6px; } }
