@@ -294,17 +294,22 @@
   // 옷마다 그림 속 주먹 자리(144칸 좌표, 자동으로 찾음). 도구는 이 손에 쥐어 그린다
   const POSE_HAND = {"cardigan":[[[69,18],[71,104],[54,79]],[[74,19],[76,102],[92,76]],[[70,18],[69,105],[84,77]]],"female-dress":[[[71,18],[72,98],[50,76]],[[74,18],[78,98],[96,76]],[[72,17],[73,99],[87,78]]],"female-pajamas":[[[72,18],[72,98],[54,81]],[[75,18],[80,97],[100,79]],[[70,18],[71,98],[91,77]]],"female-raincoat":[[[71,17],[70,95],[53,81]],[[75,18],[78,94],[101,79]],[[73,17],[72,98],[94,77]]],"male-onepiece":[[[71,17],[72,96],[54,78]],[[77,17],[81,96],[95,78]],[[72,17],[80,90],[97,76]]],"male-pajamas":[[[72,18],[73,98],[55,79]],[[76,20],[82,98],[96,80]],[[73,18],[72,98],[88,78]]],"male-raincoat":[[[70,17],[71,100],[54,80]],[[73,17],[87,98],[96,79]],[[70,17],[72,98],[88,73]]],"overalls":[[[70,16],[71,95],[51,77]],[[73,17],[76,95],[100,76]],[[71,16],[80,92],[88,85]]]};
   // 도구별 [시작, 끝, 열(0 치켜들기·1 내리찍기·2 내밀기)] — 보는 방향마다
+  // 오너: 머리 위로 치켜들면 머리가 커서 도구가 머리에 꽂힌 것처럼 보인다 → 치켜들기 대신
+  //  팔을 옆으로 뻗어 도구를 어깨 너머로 젖혔다가(W) 내리찍는다. W = 내민 팔 그림 + 도구를 뒤로 젖힌 각도
   const POSE_USE = {
-    axe: { all: [[0.14, 0.4, 0], [0.4, 0.8, 1]] },
+    axe: { all: [[0.14, 0.4, 2, 1], [0.4, 0.8, 1]] },
     shovel: { all: [[0.3, 0.74, 1]] },
-    net: { front: [[0.12, 0.44, 0], [0.44, 0.82, 1]], all: [[0.12, 0.44, 0], [0.44, 0.82, 2]] },
-    rod: { all: [[0.12, 0.4, 0], [0.4, 0.74, 2]] },
+    net: { front: [[0.12, 0.44, 2, 1], [0.44, 0.82, 1]], all: [[0.12, 0.44, 2, 1], [0.44, 0.82, 2]] },
+    rod: { all: [[0.12, 0.4, 2, 1], [0.4, 0.74, 2]] },
     can: { side: [[0.28, 0.86, 2]] },
   };
+  const WINDUP = { front: -0.75, side: -0.55, back: 0.75 };
+  let poseWind = false;
   function poseCol(tool, view, p) {
+    poseWind = false;
     const u0 = POSE_USE[tool]; if (!u0 || !(p > 0)) return -1;
     const L = u0[view] || u0.all; if (!L) return -1;
-    for (const [a, b, c] of L) if (p >= a && p < b) return c;
+    for (const [a, b, c, w] of L) if (p >= a && p < b) { poseWind = !!w; return c; }
     return -1;
   }
   // 144칸 좌표 → 캐릭터(발 기준) 좌표
@@ -435,7 +440,7 @@
         ctx.closePath(); ctx.fill(); ctx.restore();
       }
     }
-    if (grip) { st[0] = grip[0]; st[1] = grip[1]; } // 팔 자세 그림의 주먹에 쥐기
+    if (grip) { st[0] = grip[0]; st[1] = grip[1]; if (grip[2] !== undefined) { st[2] = grip[2]; st[3] = grip[3]; } } // 팔 자세 그림의 주먹에 쥐기
     const [x, y, th, sy] = st;
     ctx.save(); ctx.translate(x, y); ctx.scale(1, sy); ctx.rotate(th);
     let bend = 0;
@@ -539,6 +544,7 @@
       a.moving ? WALK_FRAMES[Math.floor(phase * 4) % 4] : 0;
     const height = H || 72;
     const grip = pcol >= 0 ? poseHand(im.body, row, pcol, height) : null;
+    if (grip && poseWind) { grip[2] = WINDUP[viewK]; grip[3] = 1; }
     const hop = a.hop || 0;
     const squash = a.squash || 0;
     const breath = a.moving ? 0 : Math.sin(t * 2.4 + (a.seed || 0)) * 0.012;
@@ -577,7 +583,7 @@
     const toolBehind = back || raised;
     if (hasTool && toolBehind) tool();
     // 아틀라스에서 발바닥이 셀 바닥보다 6px 위에 등록되어 있다.
-    if (im.outfit) drawPostkeeperParts(ctx, pcol >= 0 ? Object.assign({}, im, { outfit: im.pose }) : im, row, col, height, pcol === 0);
+    if (im.outfit) drawPostkeeperParts(ctx, pcol >= 0 ? Object.assign({}, im, { outfit: im.pose }) : im, row, col, height, false);
     else {
       const size = im.naturalWidth / 3;
       ctx.drawImage(im, col * size, row * size, size, size, -height / 2, -height + 3, height, height);
