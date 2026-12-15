@@ -100,6 +100,9 @@
       if (t === G.TERR.WATER && NEAR4.some(([ax, ay]) => W.walkableTile(tx + ax, ty + ay))) add('surface', [tx, ty, 0]);
     }
     const ls = lampsNear(ptx, pty, 16); if (ls.length) out.lamp = ls.map((o) => [o.tx, o.ty + 1, 26]);
+    // 마당 등불 (작은 집부터)
+    const yl = G.house && G.house.yardLamp && G.house.yardLamp();
+    if (yl) { const lx = Math.floor(yl.x / TILE), ly = Math.floor(yl.y / TILE) - 1; if (Math.abs(lx - ptx) <= 16 && Math.abs(ly - pty) <= 16) (out.lamp || (out.lamp = [])).push([lx, ly + 1, 26], [lx, ly + 1, 26]); }
     return out;
   }
 
@@ -153,7 +156,7 @@
       // 낚싯대 업그레이드(희귀 배율)는 그림자가 생길 때 반영 — 예전엔 그림자 때 종이 정해져서 마을에선 낚싯대 효과가 없었다(구름섬만 있었음)
       const look = u.pickW(F.rodWeights(townFishWeights(wk, month, hour)), R())?.s;
       if (!look) continue;
-      fish.push({ kind: 'fish', loc: wk, sp: look, shadow: look.shadow || 2, slim: look.shape === 'eel' || look.shape === 'long', fin: /shark|shark$/.test(look.id) || look.fin, len: fishLen(look), x: tx * TILE + 16, y: ty * TILE + 16, ang: R() * 6.28, spd: 0, t: 0, seed: R() * 10, state: 'swim', fade: 0 });
+      fish.push({ kind: 'fish', loc: wk, sp: look, shadow: look.shadow || 2, slim: look.shape === 'eel' || look.shape === 'long', fin: /shark|shark$/.test(look.id) || look.fin, len: fishLen(look), x: tx * TILE + 16, y: ty * TILE + 16, ang: R() * 6.28, spd: 0, t: 0, seed: R() * 10, state: 'swim', fade: 0, age: 0, life: 70 + R() * 70 });
       return;
     }
   }
@@ -188,7 +191,9 @@
       }
       // 물고기
       for (let i = fish.length - 1; i >= 0; i--) {
-        const f = fish[i]; f.t += dt; f.fade = Math.min(1, f.fade + dt);
+        const f = fish[i]; f.t += dt; f.fade = Math.min(1, f.fade + dt); f.age = (f.age || 0) + dt;
+        // 그림자 새로 고침: 오래 머문 그림자(1~2분)는 슬며시 헤엄쳐 사라지고 새 그림자가 온다 — 시간·계절이 바뀌어도 늘 그때 물고기로 (낚는 중인 것은 그대로)
+        if (f.state === 'swim' && f.age > (f.life || 120) && F.target !== f) { f.state = 'flee'; f.t = 0; }
         const d = u.dist(f.x, f.y, p.x, p.y);
         if (d > TILE * 18 || (f.state === 'flee' && f.t > 1.2)) { fish.splice(i, 1); continue; }
         if (f.state === 'flee') { f.fade = Math.max(0, 1 - f.t / 1.2); moveFish(f, dt, 150); continue; }

@@ -348,7 +348,7 @@
         };
         return b;
       };
-      // 순간이동 (오너: 지역마다 텔레포트) — 건물·장소 표시만. 밖에서, 내 마을에서
+      // 순간이동 (오너: 지역마다 텔레포트) — v0.23.32: 건물뿐 아니라 등불·웅덩이·이웃·친구·지금 할 일 자리까지 모든 표시에서. 밖에서, 내 마을에서
       const tpBtn = (k) => {
         const b = document.createElement('button'); b.className = 'btn small'; b.textContent = '✨ 순간이동';
         b.onclick = () => { if (MP.teleport(k.tx, k.ty)) close(); };
@@ -356,10 +356,10 @@
       };
       const showInfo = () => {
         info.innerHTML = '';
-        if (sel) { const t = document.createElement('b'); t.textContent = sel.name; info.append(t); if (!sel.me) { info.append(' ', goBtn(sel)); if (sel.kind === 'bld' || sel.kind === 'home' || (sel.kind === 'stairs' && G.world.highOpen())) info.append(' ', tpBtn(sel)); } return; }
+        if (sel) { const t = document.createElement('b'); t.textContent = sel.name; info.append(t); if (!sel.me) { info.append(' ', goBtn(sel)); if (sel.kind !== 'stairs' || G.world.highOpen()) info.append(' ', tpBtn(sel.player ? (friendMarkers().find((f) => f.player === sel.player) || sel) : sel)); } return; }
         if (obj) {
           const t = document.createElement('span'); t.innerHTML = `<b>📌 지금 할 일</b> ${obj.text}${obj.pos ? ' <span class="muted">(⭐ 위치)</span>' : ' <span class="muted">(어디서든 할 수 있어요)</span>'}`; info.append(t);
-          if (obj.pos) info.append(' ', goBtn({ tx: obj.pos.x / TILE, ty: obj.pos.y / TILE, short: '목적지' }));
+          if (obj.pos) info.append(' ', goBtn({ tx: obj.pos.x / TILE, ty: obj.pos.y / TILE, short: '목적지' }), ' ', tpBtn({ tx: obj.pos.x / TILE, ty: obj.pos.y / TILE - 2 }));
         } else info.innerHTML = '<span class="muted">표시를 누르면 이름이 보이고 걸어갈 수 있어요.</span>';
       };
       showInfo();

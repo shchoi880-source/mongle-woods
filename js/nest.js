@@ -233,3 +233,24 @@
   });
   G.modules.add('nest');
 })(globalThis.G);
+// 집 단계 보상 (v0.23.32, 오너: 업그레이드할 때마다 뭔가 달라지면 좋겠다) — 완공 아침에 보리 할멈 소포 + 새로 생긴 것 안내
+(function (G) {
+  'use strict';
+  const GIFTS = {
+    1: { furn: ['rocking_chair'], text: '오두막 완공을 축하한다! 마을 목수들이 만든 흔들의자를 보낸다. 창가에 두면 낮잠이 솔솔 온단다.', news: '방이 넓어졌어요 · 마당에 장작더미 · 목장 +2칸' },
+    2: { furn: ['fireplace'], text: '작은 집이라니, 제법이구나! 겨울을 위해 벽난로를 보낸다. 그리고 마당에 가로등을 하나 세워 두었단다. 밤이면 곤충들이 불빛에 모여들 게다.', news: '방이 넓어졌어요 · 마당 꽃밭 · 🏮 마당 가로등(밤에 곤충이 모여요) · 목장 +2칸' },
+    3: { furn: ['aquarium'], text: '큰 집이구나! 낚시 좋아하는 우리 우편지기를 위해 물방울 어항을 보낸다. 거실에 두면 아주 근사할 거란다.', news: '방이 넓어졌어요 · 생울타리·꽃밭 · 목장 +2칸' },
+    4: { furn: ['piano', 'garden_swing'], text: '꿈의 집! 마을 모두가 기뻐한단다. 꼬마 피아노와 정원 그네를 보낸다. 오래오래 행복하게 살거라. 콕!', news: '방이 가장 넓어졌어요 · 분수와 꽃나무 마당 · 목장 +2칸' },
+  };
+  G.on('house:stage', (p) => {
+    const g = GIFTS[p.stage]; if (!g || !G.mail || (G.net && G.net.guest)) return;
+    const box = G.mail.st.box, day = G.time.day();
+    g.furn.forEach((id, i) => {
+      box.unshift({ n: ++G.mail.st.seq, from: 'bori', day, body: i === 0 ? g.text : '하나 더 있단다. 콕콕!', ps: i === 0 ? '추신. 새 집에서도 편지 자주 확인하렴.' : '', gift: { id: 'furn:' + id, x: { c: 0 } }, read: false, house: p.stage });
+    });
+    G.save.mark('mail');
+    const nm = G.nest.STAGES[p.stage] && G.nest.STAGES[p.stage].name;
+    setTimeout(() => { G.ui.toast(`🏡 ${nm} 완공! ${g.news}`, { icon: '🎉', ms: 6000 }); setTimeout(() => G.ui.toast('보리 할멈이 축하 소포를 보냈어요. 우편함을 열어 보세요!', { icon: '💌', ms: 4500 }), 6200); }, 1500);
+  });
+  G.nest.GIFTS = GIFTS;
+})(globalThis.G);
