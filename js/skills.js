@@ -79,6 +79,12 @@
     const sp = spOf(p.kind, p.ix), tier = (sp && sp.tier) || 1, xp = 8 + tier * 8 + (p.v ? 15 : 0);
     if (p.kind === 'bug') SK.add('bug', xp); else if (p.kind === 'fish') SK.add('fish', xp); else if (p.kind === 'sea') SK.add('gather', xp * 0.8);
   });
+  // 처음 낚거나 잡았을 때 숙련도가 무엇인지 한 번 알려 준다 (예전엔 몰라서 그냥 지나쳤다)
+  G.on('eco:caught', (p) => {
+    const T = { fish: ['fishskill', '🎣 낚시 숙련도가 올랐어요! 많이 낚을수록 희귀한 물고기 그림자가 더 자주 나와요. 5레벨마다 선물도 있어요. (이름표 → ⭐ 성장)'],
+      bug: ['bugskill', '🦋 곤충 채집 숙련도가 올랐어요! 많이 잡을수록 희귀한 곤충이 더 자주 나와요. 5레벨마다 선물도 있어요. (이름표 → ⭐ 성장)'] }[p.kind];
+    if (T && G.events && G.events.tip) setTimeout(() => G.events.tip(T[0], T[1]), 2600);
+  });
   G.on('farm:harvest', (p) => { const it = G.items.get('crop:' + p.crop); SK.add('farm', (p.giant ? 40 : 0) + Math.max(4, ((it && it.val) || 60) / 15) * (p.n || 1)); });
   G.on('craft:make', (p) => {
     const r = G.craft && G.craft.RECIPES.find((x) => x.id === p.rid); if (!r) return;

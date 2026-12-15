@@ -871,6 +871,8 @@
       if (o.kind === 'lamp') put(o.tx * TILE + 16, o.ty * TILE - 22, 70, 'rgba(255,214,140,0.55)', a * (0.92 + Math.sin(t * 3 + o.i) * 0.04));
       else if (o.kind === 'lantern' && o.n <= G.lantern.count()) put(o.tx * TILE + 16, o.ty * TILE - 26, 90, 'rgba(255,226,140,0.6)', a * (0.9 + Math.sin(t * 2 + o.n) * 0.08));
     }
+    { const yl = G.house.yardLamp && G.house.yardLamp(); if (yl) put(yl.x, yl.y - 26, 70, 'rgba(255,214,140,0.55)', a * (0.92 + Math.sin(t * 3) * 0.04));
+    }
     // 창문 불빛: 건물 창 자리에 따뜻한 빛 번짐 (예전엔 엉뚱한 높이에 작게 떠 있었다)
     const wins = [];
     for (const o of m.objs) {

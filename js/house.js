@@ -696,6 +696,12 @@
   }
   // ---------- 마당 꾸밈(오너 아이디어: 업그레이드마다 집 밖도 달라지게) ----------
   // 집 부지 양옆 빈 칸(배치 여백)에만 그린다. 그림만 — 길막·충돌 없음
+  // 마당 등불 (집 단계 보상, v0.23.32): 작은 집부터 마당 오른쪽에 가로등 — 밤엔 불이 켜지고 가로등 곤충이 모여든다
+  H.yardLamp = () => {
+    if (!G.nest || (G.nest.st.stage || 0) < 2 || (G.net && G.net.guest)) return null;
+    const p = G.world.map && G.world.map.plots.tent; if (!p) return null;
+    return { x: p.x * TILE + 184, y: (p.y + p.h) * TILE + 2 };
+  };
   H.drawYard = (c, stage, bx, foot, t) => {
     const P = G.art.paint, Lx = bx - 22, Rx = bx + 112;
     const flower = (x, y, col) => { c.fillStyle = '#6fae5a'; c.fillRect(x - 0.6, y - 7, 1.2, 7); P.blob(c, x, y - 8, 2.6, 2.6, col); P.blob(c, x, y - 8, 1, 1, '#fff6c8'); };
@@ -731,6 +737,8 @@
       for (const [dx, dy] of [[-5, -22], [4, -27], [5, -19]]) P.blob(c, Rx + dx, foot + dy, 1.8, 1.8, '#ff8aa8');
       bed(Rx + 2, foot + 2, 26, ['#ff8aa8', '#fff6c8', '#ff8aa8']);
     }
+    const lp = stage >= 2 && H.yardLamp();
+    if (lp) { const sp = G.art.prop('lamp', G.world.seasonAt(Math.floor(lp.x / TILE), Math.floor(lp.y / TILE)), G.art.gradeAt(G.time.date().getHours()).a > 0.35); if (sp) c.drawImage(sp, lp.x - 32, lp.y - 4 - 76, 96, 80); }
   };
   // ---------- 칸막이 벽 ----------
   // 한 칸에 가운데 굵기 12 기둥 + 이웃 벽 쪽으로 팔. 위에서 본 윗면(cap)을 R만큼 올려 그리고, 아래로 앞면(face)
