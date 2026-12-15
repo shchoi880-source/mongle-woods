@@ -157,12 +157,14 @@
       const image = A.pkPart('accessory', fileOf('acc', name, gender), pk[k + 'C']);
       if (image) accessories.push({ slot: k, name, image });
     }
-    return outfit && head ? { outfit, head, headId, gender, accessories } : null;
+    const pose = A.pkPart('pose', fileOf('body', pk.body || 'overalls', gender), pk.bc);
+    return outfit && head ? { outfit, head, headId, gender, accessories, pose, body: fileOf('body', pk.body || 'overalls', gender) } : null;
   };
 
   // 144px 셀에서 정면·옆·뒷면별 [목 x, 턱 y, 두피 x, 두피 y, 안경 중심 x, 안경 중심 y].
   // 배율은 머리카락 전체가 아니라 얼굴 크기에 맞춘다. 똥머리나 꽁지는 두피 위로 따로 올라온다.
   const PART_SIZE = 144;
+  const FIST_UP = 13;
   const OUTFIT_NECK = [[72, 71], [71, 71], [72, 70]];
   const HEAD_FIT = {
     'female-bob':           [0.99, [73, 70, 72, 23, 73, 53], [73, 70, 66, 23, 85, 52], [71, 71, 71, 23]],
@@ -203,7 +205,7 @@
     'hair-bow': { x: [54, 51, 70], y: 27, dx: [-17, -17, -2], dy: 11 },
     'sakura-pin': { x: [53, 83, 91], y: 31, dx: [-18, 15, 19], dy: 14 },
   };
-  function drawPostkeeperParts(ctx, parts, row, col, height) {
+  function drawPostkeeperParts(ctx, parts, row, col, height, fistsOver) {
     const fit = HEAD_FIT[parts.headId] || HEAD_FIT['female-wavy'];
     const scale = fit[0];
     const [neckX, chin, scalpX, scalpY, eyeX, eyeY] = fit[row + 1];
@@ -254,6 +256,14 @@
         draw(image);
       }
     }
+    // 치켜든 주먹은 머리(모자) 위로 보이게 — 팔 자세 그림의 윗부분(주먹)만 머리 위에 한 번 더
+    if (fistsOver) {
+      // 머리가 커서 그림 속 주먹이 모자에 묻힌다 → 주먹만 모자 위로 FIST_UP칸 올려 그린다 (팔은 머리 뒤로 가려짐)
+      draw(parts.outfit, 0, -FIST_UP, 1, 0, 22);
+      const a0 = ctx.globalAlpha; // 아래로 갈수록 흐리게 (잘린 줄이 보이지 않게)
+      for (let y = 22, i = 0; y < 32; y += 2, i++) { ctx.globalAlpha = a0 * (1 - (i + 1) / 6); draw(parts.outfit, 0, -FIST_UP, 1, y, y + 2); }
+      ctx.globalAlpha = a0;
+    }
   }
 
   // 각 행은 정면·오른쪽·뒷면, 각 열은 서기·왼발·오른발이다.
@@ -280,6 +290,25 @@
     const k = q * q * (3 - 2 * q);
     return a.slice(1).map((value, n) => u.lerp(value, b[n + 1], k));
   }
+  // GPT 팔 자세 그림 (assets/chars/parts/pose-*.webp): 열 = 치켜들기·내리찍기·앞으로 내밀기, 줄 = 앞·옆·뒤
+  // 옷마다 그림 속 주먹 자리(144칸 좌표, 자동으로 찾음). 도구는 이 손에 쥐어 그린다
+  const POSE_HAND = {"cardigan":[[[69,18],[71,104],[54,79]],[[74,19],[76,102],[92,76]],[[70,18],[69,105],[84,77]]],"female-dress":[[[71,18],[72,98],[50,76]],[[74,18],[78,98],[96,76]],[[72,17],[73,99],[87,78]]],"female-pajamas":[[[72,18],[72,98],[54,81]],[[75,18],[80,97],[100,79]],[[70,18],[71,98],[91,77]]],"female-raincoat":[[[71,17],[70,95],[53,81]],[[75,18],[78,94],[101,79]],[[73,17],[72,98],[94,77]]],"male-onepiece":[[[71,17],[72,96],[54,78]],[[77,17],[81,96],[95,78]],[[72,17],[80,90],[97,76]]],"male-pajamas":[[[72,18],[73,98],[55,79]],[[76,20],[82,98],[96,80]],[[73,18],[72,98],[88,78]]],"male-raincoat":[[[70,17],[71,100],[54,80]],[[73,17],[87,98],[96,79]],[[70,17],[72,98],[88,73]]],"overalls":[[[70,16],[71,95],[51,77]],[[73,17],[76,95],[100,76]],[[71,16],[80,92],[88,85]]]};
+  // 도구별 [시작, 끝, 열(0 치켜들기·1 내리찍기·2 내밀기)] — 보는 방향마다
+  const POSE_USE = {
+    axe: { all: [[0.14, 0.4, 0], [0.4, 0.8, 1]] },
+    shovel: { all: [[0.3, 0.74, 1]] },
+    net: { front: [[0.12, 0.44, 0], [0.44, 0.82, 1]], all: [[0.12, 0.44, 0], [0.44, 0.82, 2]] },
+    rod: { all: [[0.12, 0.4, 0], [0.4, 0.74, 2]] },
+    can: { side: [[0.28, 0.86, 2]] },
+  };
+  function poseCol(tool, view, p) {
+    const u0 = POSE_USE[tool]; if (!u0 || !(p > 0)) return -1;
+    const L = u0[view] || u0.all; if (!L) return -1;
+    for (const [a, b, c] of L) if (p >= a && p < b) return c;
+    return -1;
+  }
+  // 144칸 좌표 → 캐릭터(발 기준) 좌표
+  const poseHand = (body, row, col, height) => { const h = (POSE_HAND[body] || POSE_HAND.overalls)[row][col], k = (height || 72) / PART_SIZE; return [-height / 2 + h[0] * k, -height + 3 + (h[1] - (col === 0 ? FIST_UP : 0)) * k]; };
   const SLEEVE = { cardigan: '#b8917d', dress: '#ca898e', onepiece: '#9c9b67',
     raincoat: '#dbac58', pajamas: '#b6a4c1' };
   const SLEEVE_DYES = ['','#d6a2a7','#9ebdca','#abc397','#dec482','#b4a1c7','#c68469','#8492a7','#879e73','#e6caa5'];
@@ -388,7 +417,7 @@
     return [p.x + (p.dir === 1 ? -x : x), p.y + y];
   };
   function headAt(st, L) { const [x, y, th, sy] = st; return [x + Math.sin(th) * L, y - Math.cos(th) * L * sy]; }
-  function drawHeldTool(ctx, a, view, phase, fishingHold) {
+  function drawHeldTool(ctx, a, view, phase, fishingHold, grip) {
     const g = TOOL_GRIP[a.tool], tr = TOOL_TRACK[a.tool][view];
     const swinging = phase > 0, k = swinging || fishingHold ? 1 : 0.85;
     const st = swinging ? trackAt(tr, phase) : fishingHold ? tr[tr.length - 1].slice(1) : tr[0].slice(1);
@@ -406,6 +435,7 @@
         ctx.closePath(); ctx.fill(); ctx.restore();
       }
     }
+    if (grip) { st[0] = grip[0]; st[1] = grip[1]; } // 팔 자세 그림의 주먹에 쥐기
     const [x, y, th, sy] = st;
     ctx.save(); ctx.translate(x, y); ctx.scale(1, sy); ctx.rotate(th);
     let bend = 0;
@@ -427,8 +457,9 @@
     back: [[0, -4, -16, 0, 0.9], [0.3, 4, -28, -0.1, 1], [0.45, 4, -29, 0.7, 1], [0.8, 4, -29, 0.8, 1], [1, -4, -16, 0, 0.9]],
   };
   const CAN_TARGET = { side: [26, -4], front: [9, 12], back: [6, -30] };
-  function drawCanPour(ctx, a, view, phase, t) {
-    const [x, y, rot, k] = trackAt(CAN_TRACK[view], phase);
+  function drawCanPour(ctx, a, view, phase, t, grip) {
+    let [x, y, rot, k] = trackAt(CAN_TRACK[view], phase);
+    if (grip) { x = grip[0]; y = grip[1] + 10 * k; }
     const c = Math.cos(rot), s2 = Math.sin(rot), sx = x + (13 * c + 10 * s2) * k, sy = y + (13 * s2 - 10 * c) * k;
     const flow = phase > 0.42 && phase < 0.84 ? Math.min(1, (phase - 0.42) / 0.06, (0.84 - phase) / 0.06) : 0;
     if (flow > 0) {
@@ -502,9 +533,12 @@
     const phase = a.walk || 0;
     const action = a.actionPhase > 0 && ACTION_POSES[a.tool] ? a.actionPhase : 0;
     const pose = action ? actionPose(a.tool, action) : null;
-    const col = pose ? (action > 0.34 && action < 0.85 ? 2 : 0) :
+    const viewK = back ? 'back' : side ? 'side' : 'front';
+    const pcol = im.outfit && im.pose ? poseCol(a.tool, viewK, action) : -1; // 팔 자세 그림이 있으면 그 칸
+    const col = pcol >= 0 ? pcol : pose ? (action > 0.34 && action < 0.85 ? 2 : 0) :
       a.moving ? WALK_FRAMES[Math.floor(phase * 4) % 4] : 0;
     const height = H || 72;
+    const grip = pcol >= 0 ? poseHand(im.body, row, pcol, height) : null;
     const hop = a.hop || 0;
     const squash = a.squash || 0;
     const breath = a.moving ? 0 : Math.sin(t * 2.4 + (a.seed || 0)) * 0.012;
@@ -529,8 +563,8 @@
     const view = back ? 'back' : side ? 'side' : 'front';
     const fishingHold = a.kind === 'player' && a.tool === 'rod' && G.fishing && G.fishing.state && G.fishing.state !== 'idle';
     const tool = () => {
-      if (TOOL_GRIP[a.tool]) { drawHeldTool(ctx, a, view, action, fishingHold); return; }
-      if (pose && a.tool === 'can') { drawCanPour(ctx, a, view, action, t); return; }
+      if (TOOL_GRIP[a.tool]) { drawHeldTool(ctx, a, view, action, fishingHold, grip); return; }
+      if (pose && a.tool === 'can') { drawCanPour(ctx, a, view, action, t, grip); return; }
       if (pose) { drawSwing(ctx, a, action, pose, side, back); return; }
       ctx.save();
       if (a.tool === 'can' && !using) { const hx = back ? -4 : side ? 4 : 2; ctx.translate(hx, -16); ctx.scale(0.9, 0.9); paintTool(ctx, 'can'); ctx.restore(); if (!back) handBlob(ctx, hx, -26); return; }
@@ -543,7 +577,7 @@
     const toolBehind = back || raised;
     if (hasTool && toolBehind) tool();
     // 아틀라스에서 발바닥이 셀 바닥보다 6px 위에 등록되어 있다.
-    if (im.outfit) drawPostkeeperParts(ctx, im, row, col, height);
+    if (im.outfit) drawPostkeeperParts(ctx, pcol >= 0 ? Object.assign({}, im, { outfit: im.pose }) : im, row, col, height, pcol === 0);
     else {
       const size = im.naturalWidth / 3;
       ctx.drawImage(im, col * size, row * size, size, size, -height / 2, -height + 3, height, height);
