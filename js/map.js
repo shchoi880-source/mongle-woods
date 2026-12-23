@@ -52,7 +52,10 @@
     const parcel = G.inv.slots.find((s) => s.id === 'parcel' && s.x);
     if (parcel) { const v = G.npc.VILLAGERS[parcel.x.to]; return { text: `${v.name}에게 소포 배달하기`, pos: npcAt(parcel.x.to) || plotAt(v.plot) }; }
     // 3) 첫날 할 일 카드
-    const card = q.CARDS.find((c) => !q.isDone(c.id));
+    // 팔 게 하나도 없으면 「팔아 보기」는 뒤로 미룬다 (봇 플레이 테스트: 아무것도 안 잡았는데 팔러 가라고 해서 막힘)
+    const canSell = G.inv.slots.some((x) => x && G.items.sellPrice(x.id, x.x));
+    const todo = q.CARDS.filter((c) => !q.isDone(c.id));
+    const card = todo.find((c) => c.id !== 'sell' || canSell) || todo[0];
     if (card && G.time.st.playDays <= 3) {
       const map = {
         sell: ['잡은 걸 땅굴상점에서 팔아 보기', plotAt('shop')],
