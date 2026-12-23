@@ -225,6 +225,8 @@
           continue;
         } else if (d >= TILE * 1.6) { n.near = 0; if (d > TILE * 4) n.greeted = false; }
         if (n.static || n.talking || !act) { n.moving = false; continue; }
+        // 토요 운동회 중엔 호떡이 출발 자리(결승점)에서 기다린다 (풀테스트: 돌아와 보니 호떡이 산책 가 버려서 못 끝냄)
+        if (n.id === 'hotteok' && G.events.race && G.events.race.on) { n.moving = false; n.path = null; n.dir = faceDir(p.x - n.x, p.y - n.y, n.behind); continue; }
         // 배회
         if (n.wait > 0) { n.wait -= dt; n.moving = false; continue; }
         const dx = n.tx - n.x, dy = n.ty - n.y, len = Math.hypot(dx, dy);
