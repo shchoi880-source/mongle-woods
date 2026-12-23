@@ -47,7 +47,8 @@
   }
   // 이웃 걷기 그림 (우편지기와 같은 3×3 시트: 줄 = 정면·오른쪽·뒷면, 칸 = 서기·왼발·오른발).
   // assets/chars/s/<id>-walk.png 를 올리면 코드 수정 없이 그 이웃은 발을 떼며 걷는다. 없으면 정면 그림으로
-  A.walkSheet = (id) => (ILLU.includes(id) && G.settings.get('illu') !== false ? characterImage(`assets/chars/s/${id}-walk.webp`) : null);
+  const NOWALK = new Set(['tosil', 'todak', 'slowpoke', 'danpung']); // 걷기 그림이 아직 없는 이웃(없는 파일을 매번 불러오지 않게)
+  A.walkSheet = (id) => (ILLU.includes(id) && !NOWALK.has(id) && G.settings.get('illu') !== false ? characterImage(`assets/chars/s/${id}-walk.webp`) : null);
   const WALK_H = { rabbit: 78, hedgehog: 70, human: 72 };
   A.charImg = (id) => ILLU.includes(id) && G.settings.get('illu') !== false ? characterImage(A.illuURL(id)) : null;
   A.postkeeperId = (look) => look && look.illu === 'postkeeper-male' ? 'postkeeper-male' : 'postkeeper';

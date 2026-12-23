@@ -685,3 +685,22 @@ html.kb .chattools + .chatline { margin-top: auto; } /* 대화는 아래쪽부�
   .hud-money { padding: 5px 8px; font-size: 13px; }
 }
 @media (max-width: 340px) { .hud-modes { margin-left: 0; } .hud-br { gap: 6px; } }
+
+/* 터치 기기: 작은 버튼도 손가락으로 누르기 쉽게(최소 34px) */
+@media (pointer: coarse) {
+  .btn.small { min-height: 34px; padding: 7px 12px; }
+  .palette .dot { width: 28px; height: 28px; }
+}
+
+/* 높이가 낮은 화면(휴대폰 가로): 이름표 메뉴와 지도 아래쪽이 잘리지 않게 */
+.profpop { max-height: calc(100% - 82px - var(--safe-t)); overflow-y: auto; }
+@media (max-height: 520px) {
+  .profpop { top: calc(62px + var(--safe-t)); max-height: calc(100% - 68px - var(--safe-t)); padding-top: 6px; padding-bottom: 6px; }
+  .profpop .pp-row { padding: 6px 10px; }
+  .mapwrap { height: calc(92vh - 168px); min-height: 150px; }
+  .mapinfo { margin-top: 6px; }
+}
+/* 창이 열려 있으면 알림은 아래쪽에(창 위 탭·버튼을 가리지 않게) */
+body:has(.modal:not(.hidden)) .toasts { top: auto; bottom: calc(14px + var(--safe-b, 0px)); }
+/* 도구 이름이 글자 중간에서 끊기지 않게(「기본 잠자리 / 채」 방지) */
+.btn-tool small { word-break: keep-all; text-align: center; max-width: 100%; }
