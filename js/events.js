@@ -74,7 +74,7 @@
     if (nextMeteor <= 0) {
       nextMeteor = 5 + Math.random() * 9;
       meteors.push({ x: rect.x + rect.w * (0.3 + Math.random() * 0.7), y: rect.y + rect.h * Math.random() * 0.3, t: 0 });
-      EV.tip('meteor', '별똥별이다! 지나가는 동안 노란 버튼을 누르면 소원을 빌어요.', '별똥별이다! 지나가는 동안 Space를 누르면 소원을 빌어요.');
+      EV.tip('meteor', '별똥별이다! 주변에 아무것도 없는 탁 트인 곳에서, 지나가는 동안 노란 버튼을 누르면 소원을 빌어요.', '별똥별이다! 주변에 아무것도 없는 탁 트인 곳에서, 지나가는 동안 Space를 누르면 소원을 빌어요.');
     }
   };
   EV.drawMeteors = (ctx) => {
