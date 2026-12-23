@@ -1525,7 +1525,7 @@
       }
     };
     render();
-  }, { wide: true });
+  }, { wide: true, cls: 'shop-sheet' });
 
   G.modules.add('ui');
 })(globalThis.G);

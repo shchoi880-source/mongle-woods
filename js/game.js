@@ -147,11 +147,16 @@
     // 2.6) 건물·등불 기둥·게시판: 도구를 들고 있어도 먼저 (오너 제보: 등불 앞인데 원이 안 생긴다 — 잠자리채를 들고 있으면 등불을 못 봤다)
     const so = objAhead();
     if (so && STRUCT.has(so.kind)) { const r = objTarget(so); if (r) return r; }
+    // 2.7) 조랑말을 타고 있으면 도구 대신 내리기 (봇 플레이 테스트: 도구를 들고 있으면 내릴 방법이 없었다)
+    if (G.ranch.st.riding) return { kind: 'none', icon: '🐴', label: '내리기', name: '' };
     // 3) 도구별
-    if (pl.tool === 'net') { const b = G.eco.nearest('bug', f.x, f.y, 56); return { kind: 'net', ref: b, icon: 'tool:net', label: '휘두르기', name: b && b.fade > 0.5 ? b.sp.name : '' }; }
+    // 잠자리채·낚싯대를 들고도 나무 앞이면 흔들 수 있게 (봇 플레이 테스트: 첫 도구가 이 둘뿐이라 「나무 흔들기」 할 일을 못 깼다)
+    const treeAhead = () => { const o = objAhead(); return o && (o.kind === 'tree' || o.kind === 'fruit' || o.kind === 'pine' || o.kind === 'bigoak') ? objTarget(o) : null; };
+    if (pl.tool === 'net') { const b = G.eco.nearest('bug', f.x, f.y, 56); if (!b) { const tr = treeAhead(); if (tr) return tr; } return { kind: 'net', ref: b, icon: 'tool:net', label: '휘두르기', name: b && b.fade > 0.5 ? b.sp.name : '' }; }
     if (pl.tool === 'rod') {
       if (G.fishing.state !== 'idle') return { kind: 'rod', icon: 'tool:rod', label: G.fishing.state === 'reel' ? '영차!' : G.fishing.state === 'bite' ? '당기기!' : '거두기' };
       const water = waterAhead();
+      if (!water) { const tr = treeAhead(); if (tr) return tr; }
       return { kind: 'rod', icon: 'tool:rod', label: '던지기', name: water ? ({ river: '강', pond: '연못', sea: '바다' })[water] : '' };
     }
     const ft = { x: Math.floor(f.x / TILE), y: Math.floor(f.y / TILE) };

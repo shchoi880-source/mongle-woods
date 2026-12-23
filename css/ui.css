@@ -704,3 +704,5 @@ html.kb .chattools + .chatline { margin-top: auto; } /* 대화는 아래쪽부�
 body:has(.modal:not(.hidden)) .toasts { top: auto; bottom: calc(14px + var(--safe-b, 0px)); }
 /* 도구 이름이 글자 중간에서 끊기지 않게(「기본 잠자리 / 채」 방지) */
 .btn-tool small { word-break: keep-all; text-align: center; max-width: 100%; }
+/* 상점 창: 팔기·사기 탭을 바꿔도 창 높이가 그대로(탭이 위아래로 움직여 엉뚱한 탭이 눌리던 것) */
+.sheet.shop-sheet { height: min(92%, 760px); }
