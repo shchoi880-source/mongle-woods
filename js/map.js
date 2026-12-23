@@ -119,7 +119,12 @@
     const head = `${R.ICON[q]} ${R.NAME[q]} ${R.done(q)}/5 · ${s.text}${s.need > 1 ? ` (${Math.min(s.cur, s.need)}/${s.need})` : ''}`;
     const npcAt = (id) => { const n = G.npc.get(id); return n && n.vis ? { x: n.x, y: n.y } : null; };
     const plotOf = (id) => { const p = G.world.map.plots[G.npc.VILLAGERS[id].plot]; return p ? { x: (p.door.x + 0.5) * TILE, y: (p.door.y + 1.5) * TILE } : null; };
-    if (s.id === 'greet') { const id = R.villagers(q).find((x) => !G.npc.st[x].met); if (id) return { text: head, pos: npcAt(id) || plotOf(id) }; }
+    if (s.id === 'greet') {
+      // 지금 밖에 나와 있는 이웃 먼저 (풀테스트: 밤에 자는 이웃 집만 가리켜서 인사를 못 하고 맴돎)
+      const un = R.villagers(q).filter((x) => !G.npc.st[x].met), up = un.find((x) => npcAt(x));
+      if (up) return { text: head, pos: npcAt(up) };
+      if (un.length) return { text: head + ' — 다들 자는 중, 아침에 만나요', pos: plotOf(un[0]) };
+    }
     if (s.id === 'req') {
       const rq = G.requests.st, r = rq.day === G.time.day() && rq.list.find((x) => x.state !== 'done' && R.homeOf(x.who) === q);
       if (r) return { text: head, pos: npcAt(r.who) || plotOf(r.who) };
